@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { SITE_CONFIG } from '../data/site';
-import { scrollToTop } from '../utils/scroll';
 import { playSuccessChime, playTick } from '../utils/soundEngine';
 import { showToast } from '../utils/toast';
 import { useResolvedTheme } from '../utils/useAppearance';
@@ -8,7 +7,7 @@ import { useSoundEnabled } from '../utils/useSoundEnabled';
 import { Copier } from '../copier/Copier';
 import { AppleTooltip } from './AppleTooltip';
 import { GlobalPreferencesPopover } from './GlobalPreferencesPopover';
-import { ArrowUp, Info } from 'lucide-react';
+import { Info } from 'lucide-react';
 import { AnimatedCheckIcon, AnimatedCopyIcon } from './icons/AnimatedLucide';
 
 interface FooterProps {
@@ -125,34 +124,30 @@ export function Footer({ onNavigate, onOpenColophon }: FooterProps) {
     onNavigate(path);
   };
 
-  const handleBackToTop = () => {
-    scrollToTop('smooth');
-  };
-
   return (
     <footer className="overflow-x-clip bg-[var(--apple-bg-secondary)] print:hidden">
-      <div className="mx-auto max-w-[1160px] px-5 py-16 sm:px-8 sm:py-20">
-        <div className="grid grid-cols-1 gap-12 border-t border-[var(--apple-separator)] pt-12 lg:grid-cols-12 lg:items-center lg:gap-10">
+      <div className="mx-auto max-w-[1160px] px-5 py-14 sm:px-8 sm:py-16">
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-center lg:gap-10">
           {/* Left Editorial Column: Identity, Navigation, Direct Contact */}
-          <div className="flex flex-col justify-between gap-10 lg:col-span-7 lg:py-4">
+          <div className="flex flex-col justify-between gap-9 lg:col-span-7 lg:py-2">
             <div>
               <a
                 href="/"
                 onClick={(e) => handleLinkClick(e, '/')}
-                className="apple-link type-headline font-display text-[var(--apple-label-primary)] hover:opacity-75"
+                className="apple-link font-display text-[20px] font-semibold tracking-[-0.026em] text-[var(--apple-label-primary)] hover:opacity-75"
               >
                 {SITE_CONFIG.name}
               </a>
-              <p className="type-callout mt-2.5 max-w-[38ch]">
+              <p className="font-display mt-2 max-w-[40ch] text-[15.5px] font-normal leading-[1.48] tracking-[-0.012em] text-[var(--apple-label-secondary)]">
                 {SITE_CONFIG.roleTitle}. {SITE_CONFIG.location}.
               </p>
-              <p className="type-footnote mt-4 max-w-[44ch] text-[var(--apple-label-tertiary)]">
-                Take a fresh copy of my email from the desk copier — drop the card onto the scanner glass or press Start, then pull a sheet from the tray.
+              <p className="mt-3.5 max-w-[44ch] text-[13.5px] font-normal leading-[1.54] tracking-[-0.006em] text-[var(--apple-label-tertiary)]">
+                Take a fresh copy of my email from the desk copier. Drop the card onto the scanner glass or press Start, then pull a sheet from the tray.
               </p>
             </div>
 
             <div className="grid grid-cols-1 gap-8 border-t border-[var(--apple-separator-subtle)] pt-8 sm:grid-cols-12">
-              {/* Public Navigation Only */}
+              {/* Site Navigation (including Contact & Design System) */}
               <div className="sm:col-span-5">
                 <p className="type-caption text-[var(--apple-label-primary)]">
                   Explore
@@ -162,36 +157,45 @@ export function Footer({ onNavigate, onOpenColophon }: FooterProps) {
                     <a
                       href="/work"
                       onClick={(e) => handleLinkClick(e, '/work')}
-                      className="apple-link hover:text-[var(--apple-label-primary)]"
+                      className="apple-link cursor-pointer hover:text-[var(--apple-label-primary)]"
                     >
                       Work
                     </a>
                   </li>
                   <li>
                     <a
-                      href="/notes"
-                      onClick={(e) => handleLinkClick(e, '/notes')}
-                      className="apple-link hover:text-[var(--apple-label-primary)]"
-                    >
-                      Notes
-                    </a>
-                  </li>
-                  <li>
-                    <a
                       href="/about"
                       onClick={(e) => handleLinkClick(e, '/about')}
-                      className="apple-link hover:text-[var(--apple-label-primary)]"
+                      className="apple-link cursor-pointer hover:text-[var(--apple-label-primary)]"
                     >
                       About
                     </a>
                   </li>
                   <li>
                     <a
+                      href="/play"
+                      onClick={(e) => handleLinkClick(e, '/play')}
+                      className="apple-link cursor-pointer hover:text-[var(--apple-label-primary)]"
+                    >
+                      Play
+                    </a>
+                  </li>
+                  <li>
+                    <a
                       href="/contact"
                       onClick={(e) => handleLinkClick(e, '/contact')}
-                      className="apple-link hover:text-[var(--apple-label-primary)]"
+                      className="apple-link cursor-pointer hover:text-[var(--apple-label-primary)]"
                     >
                       Contact
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="/design-system"
+                      onClick={(e) => handleLinkClick(e, '/design-system')}
+                      className="apple-link cursor-pointer hover:text-[var(--apple-label-primary)]"
+                    >
+                      Design System
                     </a>
                   </li>
                 </ul>
@@ -306,20 +310,12 @@ export function Footer({ onNavigate, onOpenColophon }: FooterProps) {
                 onOpenColophon();
               }}
               aria-label="Open craft colophon"
-              className="type-footnote inline-flex min-h-[44px] w-fit items-center gap-1.5 rounded-full px-3.5 py-1 text-[var(--apple-label-secondary)] transition-[background-color,color,transform] duration-150 hover:bg-[var(--apple-control-hover)] hover:text-[var(--apple-label-primary)] active:scale-[0.97] sm:min-h-[34px] sm:px-3"
+              className="type-footnote inline-flex min-h-[44px] w-fit items-center gap-1.5 rounded-full px-3.5 py-1 text-[var(--apple-label-secondary)] transition-[background-color,color,transform] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[var(--apple-control-hover)] hover:text-[var(--apple-label-primary)] active:scale-[0.97] sm:min-h-[34px] sm:px-3"
             >
               <Info size={14} strokeWidth={1.75} aria-hidden="true" />
               <span>Colophon</span>
             </button>
             <GlobalPreferencesPopover placement="top-right" variant="pill" />
-            <button
-              type="button"
-              onClick={handleBackToTop}
-              className="type-footnote inline-flex min-h-[44px] w-fit items-center gap-1.5 rounded-full px-3.5 py-1 text-[var(--apple-label-secondary)] transition-[background-color,color,transform] duration-150 hover:bg-[var(--apple-control-hover)] hover:text-[var(--apple-label-primary)] active:scale-[0.97] sm:min-h-[34px] sm:px-3"
-            >
-              <span>Back to top</span>
-              <ArrowUp size={13} strokeWidth={2} aria-hidden="true" />
-            </button>
           </div>
         </div>
       </div>

@@ -7,9 +7,9 @@ import { CaseStudyDiagram } from '../components/CaseStudyDiagrams';
 import { Lightbox, type LightboxImage } from '../components/Lightbox';
 import { AudioPlayer } from '../components/AudioPlayer';
 import { MiniAudioEqualizer } from '../components/AudioWaveform';
-import { Breadcrumbs } from '../components/Breadcrumbs';
 import { ProjectCreditsSection } from '../components/ProjectCreditsSection';
 import { RelatedProjectsSection } from '../components/RelatedProjectsSection';
+import { CaseStudyShareBar } from '../components/CaseStudyShareBar';
 import { TestimonialsSection } from '../components/TestimonialsSection';
 import { ReaderComfortPopover } from '../components/ReaderComfortPopover';
 import { BeforeAfterComparator } from '../components/BeforeAfterComparator';
@@ -36,6 +36,10 @@ import {
 import { playTap, playTick } from '../utils/soundEngine';
 import { showToast } from '../utils/toast';
 import { EASE_APPLE, SPRING_SEGMENT, VIEWPORT_REVEAL } from '../utils/motion';
+import {
+  getActiveCaseStudyTransition,
+  subscribeCaseStudyTransition,
+} from '../utils/caseStudyTransition';
 
 interface CaseStudyPageProps {
   project: CaseStudyProject;
@@ -65,6 +69,24 @@ export function CaseStudyPage({
     project.exploration.iterations.length - 1,
   );
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [heroMorphFlying, setHeroMorphFlying] = useState<boolean>(() => {
+    const active = getActiveCaseStudyTransition();
+    return Boolean(active && active.slug === project.slug && active.phase === 'flying');
+  });
+  const arrivedViaMorphRef = useRef<boolean>(heroMorphFlying);
+
+  useEffect(() => {
+    const sync = (req: ReturnType<typeof getActiveCaseStudyTransition>) => {
+      const flying = Boolean(req && req.slug === project.slug && req.phase === 'flying');
+      if (flying) {
+        arrivedViaMorphRef.current = true;
+      }
+      setHeroMorphFlying(flying);
+    };
+    sync(getActiveCaseStudyTransition());
+    return subscribeCaseStudyTransition(sync);
+  }, [project.slug]);
+
   const coverDims =
     project.slug === 'stallsync' || project.slug === 'mycroharvest'
       ? { width: 1376, height: 768 }
@@ -250,20 +272,62 @@ export function CaseStudyPage({
     [project, readingDepth],
   );
 
-  // Build deduplicated Lightbox image collection from genuine project assets only
+  // Build complete Lightbox media collection (cover artwork, distinct gallery plates,
+  // live interactive prototype, and system diagram when available) so keyboard arrows
+  // step smoothly through all visual & interactive media in the case study.
   const lightboxImages: LightboxImage[] = useMemo(() => {
     const items: LightboxImage[] = [
       {
         src: project.coverImage,
         alt: project.coverAlt,
         caption: project.coverCaption,
+        label: 'Cover',
+        kind: 'image',
       },
     ];
-    project.solution.gallery.forEach((g) => {
+
+    project.solution.gallery.forEach((g, idx) => {
       if (!items.some((existing) => existing.src === g.src)) {
-        items.push({ src: g.src, alt: g.alt, caption: g.caption });
+        items.push({
+          src: g.src,
+          alt: g.alt,
+          caption: g.caption,
+          label: `Visual Study ${idx + 1}`,
+          kind: 'image',
+        });
       }
     });
+
+    items.push({
+      src: `prototype:${project.slug}`,
+      alt: `${project.title} interactive prototype`,
+      caption: project.solution.prototypeCaption,
+      label: 'Interactive Prototype',
+      kind: 'node',
+      render: () => <CaseStudyPrototype kind={project.prototypeKind} />,
+    });
+
+    if (
+      project.prototypeKind === 'stallsync' ||
+      project.prototypeKind === 'precognition-labs' ||
+      project.prototypeKind === 'hubapps'
+    ) {
+      items.push({
+        src: `diagram:${project.slug}`,
+        alt: `${project.title} system architecture diagram`,
+        caption:
+          project.prototypeKind === 'hubapps'
+            ? 'Interactive spacing, surface elevation, and corner-radius token study.'
+            : 'System architecture and interaction state flow.',
+        label:
+          project.prototypeKind === 'hubapps'
+            ? 'Design Tokens'
+            : 'System Architecture',
+        kind: 'node',
+        render: () => <CaseStudyDiagram kind={project.prototypeKind} />,
+      });
+    }
+
     return items;
   }, [project]);
 
@@ -329,20 +393,15 @@ export function CaseStudyPage({
   return (
     <article className="bg-[var(--apple-bg)] pb-20 md:pb-0">
       {/* Project Introduction */}
-      <header className="mx-auto max-w-[1160px] px-5 pb-12 pt-5 sm:px-8 sm:pb-14 sm:pt-6">
-        <Breadcrumbs
-          items={[
-            { label: 'Work', href: '/work' },
-            { label: project.title },
-          ]}
-          onNavigate={onNavigate}
-        />
-
+      <header className="mx-auto max-w-[1160px] px-5 pb-12 pt-8 sm:px-8 sm:pb-14 sm:pt-10">
         <motion.div
-          initial={{ opacity: 0, y: 12 }}
+          initial={arrivedViaMorphRef.current ? { opacity: 0, y: 16 } : false}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, ease: EASE_APPLE }}
-          className="mt-7 sm:mt-9"
+          transition={{
+            duration: 0.58,
+            delay: arrivedViaMorphRef.current ? 0.26 : 0,
+            ease: EASE_APPLE,
+          }}
         >
           <h1 className="font-display max-w-[16ch] text-[clamp(3.25rem,7.2vw,6.25rem)] font-semibold leading-[0.98] tracking-[-0.04em] text-[var(--apple-label-primary)]">
             {project.title}
@@ -353,8 +412,62 @@ export function CaseStudyPage({
           </p>
         </motion.div>
 
-        {/* Clean 4-Column Metadata Strip */}
-        <dl className="mt-10 grid grid-cols-2 gap-6 border-y border-[var(--apple-separator)] py-6 sm:grid-cols-4">
+        {/* Elevated Cover Visual — directly under Title & Byline, with single-line caption */}
+        <figure className="mt-8">
+          <button
+            type="button"
+            data-case-study-hero-frame={project.slug}
+            onClick={() => {
+              playTap();
+              setLightboxIndex(0);
+            }}
+            aria-label={`Inspect ${project.title} cover image and case study media`}
+            style={{ opacity: heroMorphFlying ? 0 : 1 }}
+            className="group relative block w-full cursor-zoom-in overflow-hidden rounded-[20px] bg-[var(--apple-bg-secondary)] text-left ring-1 ring-inset ring-black/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--apple-bg)] dark:ring-white/[0.07]"
+          >
+            <div className="aspect-[16/9] w-full overflow-hidden sm:aspect-[21/10]">
+              <img
+                src={project.coverImage}
+                alt={project.coverAlt}
+                width={coverDims.width}
+                height={coverDims.height}
+                decoding="sync"
+                fetchPriority="high"
+                referrerPolicy="no-referrer"
+                className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.018]"
+              />
+            </div>
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute bottom-4 right-4 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.16] bg-black/45 text-white/90 backdrop-blur-md transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-active:scale-95 print:hidden ${
+                heroMorphFlying
+                  ? 'opacity-0'
+                  : 'opacity-75 sm:translate-y-1 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-visible:translate-y-0 sm:group-focus-visible:opacity-100'
+              }`}
+            >
+              <Maximize2 size={14.5} strokeWidth={1.75} />
+            </span>
+          </button>
+          <figcaption
+            className={`type-footnote mt-3.5 font-normal text-[var(--apple-label-tertiary)] transition-opacity duration-300 ${
+              heroMorphFlying ? 'opacity-0' : 'opacity-100'
+            }`}
+          >
+            {project.coverCaption}
+          </figcaption>
+        </figure>
+
+        {/* Clean 4-Column Metadata Strip positioned underneath the hero image & caption */}
+        <motion.dl
+          initial={arrivedViaMorphRef.current ? { opacity: 0, y: 10 } : false}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{
+            duration: 0.5,
+            delay: arrivedViaMorphRef.current ? 0.36 : 0,
+            ease: EASE_APPLE,
+          }}
+          className="mt-7 grid grid-cols-2 gap-x-6 gap-y-5 py-1.5 sm:grid-cols-4"
+        >
           <div>
             <dt className="type-caption text-[var(--apple-label-tertiary)]">Role</dt>
             <dd className="mt-1.5 text-[15px] font-medium tracking-[-0.014em] text-[var(--apple-label-primary)]">
@@ -379,48 +492,10 @@ export function CaseStudyPage({
               {project.industry}
             </dd>
           </div>
-        </dl>
+        </motion.dl>
 
-        {/* Genuine Client, Collaborators & Tools Metadata (hidden when fields are absent — P1.9) */}
+        {/* Genuine Client, Collaborators & Tools Metadata */}
         <ProjectCreditsSection credits={project.credits} />
-
-        {/* Elevated Cover Visual */}
-        <motion.figure
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.56, delay: 0.08, ease: EASE_APPLE }}
-          className="mt-10"
-        >
-          <button
-            type="button"
-            onClick={() => {
-              playTap();
-              setLightboxIndex(0);
-            }}
-            aria-label={`Inspect ${project.title} cover image full screen`}
-            className="apple-card group relative block w-full overflow-hidden rounded-[20px] bg-[var(--apple-bg-secondary)] text-left"
-          >
-            <div className="aspect-[16/9] w-full overflow-hidden sm:aspect-[21/10]">
-              <img
-                src={project.coverImage}
-                alt={project.coverAlt}
-                width={coverDims.width}
-                height={coverDims.height}
-                decoding="async"
-                fetchPriority="high"
-                referrerPolicy="no-referrer"
-                className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.02]"
-              />
-            </div>
-            <span className="apple-pill-shadow absolute bottom-5 right-5 inline-flex items-center gap-1.5 rounded-full bg-[var(--apple-surface-elevated)] px-4 py-2 text-[13px] font-medium text-[var(--apple-label-primary)] transition-transform duration-200 group-hover:scale-[1.03] print:hidden">
-              <Maximize2 size={14} strokeWidth={1.75} aria-hidden="true" className="text-[var(--apple-blue)]" />
-              <span>Inspect full size</span>
-            </span>
-          </button>
-          <figcaption className="type-footnote measure-prose mt-3.5 font-normal text-[var(--apple-label-tertiary)]">
-            {project.coverCaption}
-          </figcaption>
-        </motion.figure>
       </header>
 
       {/* Full-width Sticky Local Ribbon when selected in TOC Lab */}
@@ -1047,7 +1122,7 @@ export function CaseStudyPage({
                               setLightboxIndex(lbIdx);
                             }}
                             aria-label={`Inspect ${item.alt} full screen`}
-                            className="apple-card group relative block w-full overflow-hidden rounded-[20px] bg-[var(--apple-bg-secondary)] text-left"
+                            className="group relative block w-full cursor-zoom-in overflow-hidden rounded-[20px] bg-[var(--apple-bg-secondary)] text-left ring-1 ring-inset ring-black/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--apple-bg)] dark:ring-white/[0.07]"
                           >
                             <div
                               className={
@@ -1064,17 +1139,14 @@ export function CaseStudyPage({
                                 loading="lazy"
                                 decoding="async"
                                 referrerPolicy="no-referrer"
-                                className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.02]"
+                                className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.018]"
                               />
                             </div>
-                            <span className="apple-pill-shadow absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-full bg-[var(--apple-surface-elevated)] px-3.5 py-1.5 text-[12.5px] font-medium text-[var(--apple-label-primary)] print:hidden">
-                              <Maximize2
-                                size={13}
-                                strokeWidth={2}
-                                aria-hidden="true"
-                                className="text-[var(--apple-blue)]"
-                              />
-                              <span>Zoom</span>
+                            <span
+                              aria-hidden="true"
+                              className="pointer-events-none absolute bottom-3.5 right-3.5 inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.16] bg-black/45 text-white/90 opacity-75 backdrop-blur-md transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-active:scale-95 sm:translate-y-1 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-visible:translate-y-0 sm:group-focus-visible:opacity-100 print:hidden"
+                            >
+                              <Maximize2 size={13.5} strokeWidth={1.75} />
                             </span>
                           </button>
                           <figcaption className="type-footnote measure-prose mt-3 font-normal text-[var(--apple-label-tertiary)]">
@@ -1188,6 +1260,9 @@ export function CaseStudyPage({
                 </div>
               </motion.section>
             )}
+
+            {/* Quiet end-of-reading social sharing strip */}
+            <CaseStudyShareBar project={project} />
           </div>
         </div>
 

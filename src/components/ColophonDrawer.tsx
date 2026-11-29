@@ -18,7 +18,7 @@ const COLOPHON_SECTIONS = [
     summary:
       'Set in optical SF Pro Display (20pt+) and SF Pro Text (<20pt) with Inter fallback for cross-platform consistency.',
     details: [
-      'Fluid clamp() Dynamic Type scale from Display (2.75–4.5rem) down to 12px Captions, with tabular numerals across dates, reading times, and audio timecodes.',
+      'Fluid clamp() Dynamic Type scale from Display (2.75 to 4.5rem) down to 12px Captions, with tabular numerals across dates, reading times, and audio timecodes.',
       'Disciplined editorial line lengths: 20ch display measure, 50ch leads, and ~60ch long-form case study prose.',
       'Persistent Reader Comfort controls allow switching between Default and Larger body scales plus Focus Reading mode.',
     ],
@@ -29,7 +29,7 @@ const COLOPHON_SECTIONS = [
     summary:
       'Production runs on Warm Gallery Paper (#FAF8F6 / #FFFFFF) in Light mode and Warm Obsidian (#11100E / #1D1B18) in Dark mode, paired with editorial ink CTAs, refined cobalt interactive accents, and a restrained warm editorial accent.',
     details: [
-      'Architectural elevation pairs a crisp 0.5px hairline border with a tightened two-tier ambient shadow stack—reserving elevated cards for interactive case studies, forms, and overlays while text sections breathe between horizontal rules.',
+      'Architectural elevation pairs a crisp 0.5px hairline border with a tightened two-tier ambient shadow stack, reserving elevated cards for interactive case studies, forms, and overlays while text sections breathe between horizontal rules.',
       'All foreground label, link, button, and error tokens are calibrated to pass WCAG 2.2 AA (≥ 4.5:1) contrast ratios across primary, secondary, and elevated surfaces.',
       'Navigation glass uses an opaque baseline with progressive @supports (backdrop-filter) frosting and @media (prefers-reduced-transparency: reduce) solid overrides, while all interface icons run on a unified Lucide system at 1.75 default stroke weight.',
     ],
@@ -40,7 +40,7 @@ const COLOPHON_SECTIONS = [
     summary:
       'Motion explains spatial change and stays out of the way of reading.',
     details: [
-      'Interruptible spring physics govern segmented controls while a restrained Apple deceleration curve (cubic-bezier(0.22, 1, 0.36, 1)) handles route transitions and disclosures.',
+      'Mindful editorial deceleration (cubic-bezier(0.22, 1, 0.36, 1)) governs segmented controls, layout reflow, route transitions, and disclosures with calm, bounce-free pacing.',
       'Interactive controls provide tactile press feedback (scale 0.97) with consistent hover, focus-visible, disabled, and loading states.',
       'All transitions honor prefers-reduced-motion via MotionConfig reducedMotion="user" and dedicated CSS overrides.',
     ],
@@ -49,9 +49,9 @@ const COLOPHON_SECTIONS = [
     index: '04',
     title: 'Procedural UI Sound Design',
     summary:
-      'Subtle mechanical cues synthesized directly in the browser via the Web Audio API—zero external audio files.',
+      'Subtle mechanical cues synthesized directly in the browser via the Web Audio API, with zero external audio files.',
     details: [
-      'AudioContext initializes lazily after the first user gesture and fires only on intentional state changes or confirmations—never on page navigation, scrolling, or hover.',
+      'AudioContext initializes lazily after the first user gesture and fires only on intentional state changes or confirmations, never on page navigation, scrolling, or hover.',
       'A persisted global UI sound toggle in Preferences stays completely independent from the AudioPlayer speech narration controls.',
     ],
   },

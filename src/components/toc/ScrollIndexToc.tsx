@@ -38,13 +38,12 @@ interface MeasuredSection {
   pos: number;
 }
 
-// Kokonut UI Scroll Index geometry & tactile physics constants
-const RAIL_HEIGHT = 280;
+// Proportional rail geometry & silky scroll-damping physics
+const RAIL_HEIGHT = 264;
 const JUMP_OFFSET = STICKY_HEADER_HEIGHT_PX + ANCHOR_BREATHING_ROOM_PX;
-const SWELL = 1.6;
-const REACH = 26;
+const SWELL = 1.45;
+const REACH = 28;
 const SNAP_PX = 18;
-const FLASH_MS = 900;
 
 /**
  * Marks each tick ahead, current, or passed and maintains a single roving tab stop.
@@ -69,11 +68,13 @@ function markTicks(ticks: (HTMLButtonElement | null)[], activeIndex: number) {
 }
 
 /**
- * Kokonut UI Scroll Index adapted for Case Study & TOC Lab chapter navigation.
- * Preserves the exact proportional rail layout, continuous playhead indicator,
- * Gaussian dock-swell pointer magnification, direct drag scrubbing with flick
- * momentum snap, 900ms passive section-change label flash, and roving tabindex
- * keyboard navigation — harmonized with Apple HIG semantic tokens and Lenis.
+ * Proportional Scroll Index Table of Contents.
+ * - On Overview (first chapter): displays all chapter labels cleanly so readers immediately
+ *   see the full story outline and can jump directly to any section.
+ * - Past Overview: smoothly dissolves inactive chapter labels away, keeping only the
+ *   current active chapter visible until hovered, focused, or scrubbed.
+ * - Continuous damped 60fps playhead + per-chapter GPU cross-fade transitions ensure
+ *   scrolling between chapters glides effortlessly without abrupt cuts.
  */
 export function ScrollIndexToc({
   chapters,
@@ -85,8 +86,6 @@ export function ScrollIndexToc({
 }: ScrollIndexTocProps) {
   const railRef = useRef<HTMLDivElement>(null);
   const headRef = useRef<HTMLSpanElement>(null);
-  const labelRef = useRef<HTMLSpanElement>(null);
-  const labelTextRef = useRef<HTMLSpanElement>(null);
   const tickRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const onSelectRef = useRef(onSelectChapter);
@@ -98,7 +97,14 @@ export function ScrollIndexToc({
   const readingProgressRef = useRef(readingProgress);
   readingProgressRef.current = readingProgress;
 
-  const [labelChapterId, setLabelChapterId] = useState<string | null>(null);
+  const [isHovered, setIsHovered] = useState(false);
+  const [isFocusWithin, setIsFocusWithin] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const [hoveredChapterIndex, setHoveredChapterIndex] = useState<number | null>(null);
+  const [liveActiveIndex, setLiveActiveIndex] = useState<number>(() => {
+    const idx = chapters.findIndex((c) => c.id === activeChapter);
+    return idx >= 0 ? idx : 0;
+  });
 
   const fallbackSections = useMemo(
     () =>
@@ -117,18 +123,16 @@ export function ScrollIndexToc({
 
   const api = useRef<{
     jump: (index: number) => void;
-    show: (index: number) => void;
+    focusIndex: (index: number) => void;
   }>({
     jump: () => undefined,
-    show: () => undefined,
+    focusIndex: () => undefined,
   });
 
   useEffect(() => {
     const rail = railRef.current;
     const head = headRef.current;
-    const label = labelRef.current;
-    const labelText = labelTextRef.current;
-    if (!(rail && head && label && labelText)) return;
+    if (!(rail && head)) return;
 
     const reduceMotion =
       typeof window !== 'undefined' &&
@@ -142,10 +146,9 @@ export function ScrollIndexToc({
     let active = -1;
     let height = RAIL_HEIGHT;
     let raf = 0;
-    let flashTimer = 0;
-    let painted = false;
     let hover: number | null = null;
     let lastScrubbedId: string | null = null;
+    let displayHeadY: number | null = null;
     let drag: {
       id: number;
       moved: boolean;
@@ -211,11 +214,22 @@ export function ScrollIndexToc({
           };
         });
 
-        // Guarantee minimum visual legibility if two headings sit very close together
-        const minGap = 0.055;
+        // Guarantee generous vertical breathing room so all chapter labels read cleanly
+        // without collisions on Overview or when expanded on hover.
+        const minGap =
+          rawList.length > 1
+            ? Math.min(0.14, 0.92 / (rawList.length - 1))
+            : 0;
         for (let i = 1; i < rawList.length; i++) {
           if (rawList[i].pos - rawList[i - 1].pos < minGap) {
-            rawList[i].pos = Math.min(1, rawList[i - 1].pos + minGap);
+            rawList[i].pos = rawList[i - 1].pos + minGap;
+          }
+        }
+        // Normalize smoothly back into [0, 1] if spacing pushed the tail past 1
+        const maxPos = rawList[rawList.length - 1]?.pos ?? 1;
+        if (maxPos > 1) {
+          for (let i = 0; i < rawList.length; i++) {
+            rawList[i].pos = rawList[i].pos / maxPos;
           }
         }
 
@@ -261,21 +275,6 @@ export function ScrollIndexToc({
       return { index: best, distance };
     };
 
-    const placeLabel = (index: number, visible: boolean) => {
-      const section = list[index];
-      if (!section) {
-        label.style.opacity = '0';
-        setLabelChapterId(null);
-        return;
-      }
-      if (labelText.textContent !== section.text) {
-        labelText.textContent = section.text;
-      }
-      setLabelChapterId(section.id);
-      label.style.transform = `translate3d(0, ${(section.pos * height).toFixed(1)}px, 0) translateY(-50%)`;
-      label.style.opacity = visible ? '1' : '0';
-    };
-
     const currentIndex = () => {
       if (!hasDomAnchors) {
         const propIdx = list.findIndex((s) => s.id === activeChapterRef.current);
@@ -293,27 +292,32 @@ export function ScrollIndexToc({
 
     const paint = () => {
       raf = 0;
-      head.style.transform = `translate3d(0, ${(fraction() * height).toFixed(1)}px, 0)`;
+      let moving = false;
+
+      // Damped continuous 60fps playhead interpolation so scroll-wheel steps
+      // glide like fluid rather than stepping abruptly.
+      const targetHeadY = fraction() * height;
+      if (displayHeadY === null || reduceMotion || drag) {
+        displayHeadY = targetHeadY;
+      } else {
+        const delta = targetHeadY - displayHeadY;
+        if (Math.abs(delta) < 0.25) {
+          displayHeadY = targetHeadY;
+        } else {
+          displayHeadY += delta * 0.16;
+          moving = true;
+        }
+      }
+      head.style.transform = `translate3d(0, ${displayHeadY.toFixed(2)}px, 0)`;
 
       const now = currentIndex();
       if (now !== active) {
         active = now;
         markTicks(tickRefs.current, active);
-
-        // Briefly flash section label when passively scrolling across chapter boundaries
-        if (painted && hasDomAnchors && hover === null && !drag && active >= 0) {
-          placeLabel(active, true);
-          window.clearTimeout(flashTimer);
-          flashTimer = window.setTimeout(() => {
-            if (hover === null && !drag) {
-              label.style.opacity = '0';
-            }
-          }, FLASH_MS);
-        }
+        setLiveActiveIndex(active);
       }
 
       // Smooth Gaussian dock-swell magnification around pointer
-      let moving = false;
       tickRefs.current.forEach((tick, i) => {
         if (!tick) return;
         const y = (list[i]?.pos ?? 0) * height;
@@ -321,13 +325,12 @@ export function ScrollIndexToc({
           hover === null || reduceMotion
             ? 1
             : 1 + SWELL * Math.exp(-((hover - y) ** 2) / (2 * REACH * REACH));
-        const value = (swell[i] ?? 1) + (target - (swell[i] ?? 1)) * 0.35;
+        const value = (swell[i] ?? 1) + (target - (swell[i] ?? 1)) * 0.24;
         swell[i] = Math.abs(value - target) < 0.005 ? target : value;
         moving ||= swell[i] !== target;
         tick.style.setProperty('--swell', swell[i].toFixed(3));
       });
 
-      painted = true;
       if (moving) {
         schedule();
       }
@@ -346,9 +349,9 @@ export function ScrollIndexToc({
         playTick();
         onSelectRef.current(section.id);
       },
-      show: (index) => {
+      focusIndex: (index) => {
         hover = (list[index]?.pos ?? 0) * height;
-        placeLabel(index, true);
+        setHoveredChapterIndex(index);
         schedule();
       },
     };
@@ -378,7 +381,8 @@ export function ScrollIndexToc({
       drag = { id: event.pointerId, moved: false, y, t: event.timeStamp, v: 0 };
       hover = y;
       rail.dataset.dragging = '';
-      placeLabel(nearest(y).index, true);
+      setIsDragging(true);
+      setHoveredChapterIndex(nearest(y).index);
       schedule();
     };
 
@@ -397,7 +401,7 @@ export function ScrollIndexToc({
         return;
       }
       hover = y;
-      placeLabel(nearest(y).index, true);
+      setHoveredChapterIndex(nearest(y).index);
       schedule();
     };
 
@@ -406,9 +410,10 @@ export function ScrollIndexToc({
       const { moved, y, v } = drag;
       drag = null;
       delete rail.dataset.dragging;
+      setIsDragging(false);
       if (event.pointerType !== 'mouse') {
         hover = null;
-        placeLabel(-1, false);
+        setHoveredChapterIndex(null);
       }
 
       // Project flick momentum and snap magnetically to nearest chapter within SNAP_PX
@@ -423,7 +428,7 @@ export function ScrollIndexToc({
     const onLeave = () => {
       if (drag) return;
       hover = null;
-      placeLabel(-1, false);
+      setHoveredChapterIndex(null);
       schedule();
     };
 
@@ -448,7 +453,6 @@ export function ScrollIndexToc({
 
     return () => {
       window.cancelAnimationFrame(raf);
-      window.clearTimeout(flashTimer);
       resizeObserver.disconnect();
       window.removeEventListener('resize', measure);
       window.removeEventListener('scroll', onScroll);
@@ -460,16 +464,17 @@ export function ScrollIndexToc({
     };
   }, [chapters]);
 
-  // Keep ticks trimmed and synced whenever chapters/sections or specimen props change
+  // Keep ticks and controlled active state synced whenever props change
   useEffect(() => {
     tickRefs.current.length = sections.length;
     const idx = sections.findIndex((c) => c.id === activeChapter);
     if (idx >= 0) {
       markTicks(tickRefs.current, idx);
+      setLiveActiveIndex(idx);
     }
     if (headRef.current && sections.length > 0 && !document.getElementById(sections[0].id)) {
       const clamped = Math.min(Math.max(readingProgress, 0), 1);
-      headRef.current.style.transform = `translate3d(0, ${(clamped * RAIL_HEIGHT).toFixed(1)}px, 0)`;
+      headRef.current.style.transform = `translate3d(0, ${(clamped * RAIL_HEIGHT).toFixed(2)}px, 0)`;
     }
   }, [activeChapter, readingProgress, sections]);
 
@@ -483,68 +488,126 @@ export function ScrollIndexToc({
     tickRefs.current[next]?.focus();
   };
 
-  const isNarratingLabel =
-    narratingChapterId !== null && labelChapterId === narratingChapterId;
+  // Show every chapter label while on Overview (index 0) so readers see the complete arc,
+  // then gently dissolve inactive chapters past Overview until hovered, focused, or dragged.
+  const isOnOverview = liveActiveIndex === 0;
+  const showAllLabels = isOnOverview || isHovered || isFocusWithin || isDragging;
 
   return (
     <nav
       aria-label="Table of contents"
-      className={cn('relative z-10 flex w-full flex-col items-start', className)}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => {
+        setIsHovered(false);
+        setHoveredChapterIndex(null);
+      }}
+      onFocus={() => setIsFocusWithin(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          setIsFocusWithin(false);
+          setHoveredChapterIndex(null);
+        }
+      }}
+      className={cn('relative z-10 flex w-full max-w-[228px] flex-col items-start', className)}
     >
-      <div
-        ref={railRef}
-        className="relative w-12 cursor-pointer touch-none select-none data-[dragging]:cursor-grabbing"
-        style={{ height: RAIL_HEIGHT }}
-      >
-        {sections.map((section, index) => (
-          <button
-            key={section.id}
-            type="button"
-            aria-label={section.text}
-            data-state="ahead"
-            tabIndex={index === 0 ? 0 : -1}
-            style={{ top: `${(section.pos * 100).toFixed(3)}%` }}
-            ref={(el) => {
-              tickRefs.current[index] = el;
-            }}
-            onFocus={() => api.current.show(index)}
-            onBlur={() => labelRef.current?.style.setProperty('opacity', '0')}
-            onClick={(event) => {
-              // Pointer clicks are handled by the rail; this handles keyboard activation.
-              if (event.detail === 0) {
-                api.current.jump(index);
-              }
-            }}
-            onKeyDown={(event) => onTickKey(index, event)}
-            className="group absolute left-0 h-4 w-3.5 -translate-y-1/2 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)]"
-          >
-            <span className="absolute left-0 top-1/2 h-[1.5px] w-full origin-left -translate-y-1/2 scale-x-[var(--swell,1)] rounded-full bg-[var(--apple-separator-strong)] transition-colors duration-200 ease-out group-data-[state=current]:bg-[var(--apple-blue)] group-data-[state=passed]:bg-[var(--apple-label-primary)]" />
-          </button>
-        ))}
-
-        {/* Continuous reading playhead — tracks reader position smoothly between ticks */}
-        <span
-          ref={headRef}
-          aria-hidden="true"
-          className="pointer-events-none absolute left-0 top-0 h-[2px] w-6 -translate-y-1/2 rounded-full bg-[var(--apple-label-primary)] will-change-transform"
-        />
-
-        {/* Floating chapter label pill — follows hovered/dragged tick or flashes on section enter */}
-        <span
-          ref={labelRef}
-          aria-hidden="true"
-          className="pointer-events-none absolute left-9 top-0 inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--apple-separator)] bg-[var(--apple-surface-elevated)] px-2.5 py-1 text-[12px] font-medium tracking-[-0.008em] text-[var(--apple-label-primary)] opacity-0 shadow-sm transition-[opacity,transform] duration-150 ease-out"
+      <div className="relative w-full" style={{ height: RAIL_HEIGHT }}>
+        {/* Left interactive scrub rail with proportional ticks and damped continuous playhead */}
+        <div
+          ref={railRef}
+          className="absolute inset-y-0 left-0 z-20 w-9 cursor-pointer touch-none select-none data-[dragging]:cursor-grabbing"
         >
-          <span ref={labelTextRef} />
-          {isNarratingLabel && (
-            <AudioLines
-              size={12}
-              strokeWidth={2}
-              aria-hidden="true"
-              className="shrink-0 text-[var(--apple-blue)]"
-            />
-          )}
-        </span>
+          {sections.map((section, index) => (
+            <button
+              key={section.id}
+              type="button"
+              aria-label={section.text}
+              data-state="ahead"
+              tabIndex={index === 0 ? 0 : -1}
+              style={{ top: `${(section.pos * 100).toFixed(3)}%` }}
+              ref={(el) => {
+                tickRefs.current[index] = el;
+              }}
+              onFocus={() => api.current.focusIndex(index)}
+              onClick={(event) => {
+                if (event.detail === 0) {
+                  api.current.jump(index);
+                }
+              }}
+              onKeyDown={(event) => onTickKey(index, event)}
+              className="group absolute left-0 h-5 w-4 -translate-y-1/2 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)]"
+            >
+              <span className="absolute left-0 top-1/2 h-[1.5px] w-full origin-left -translate-y-1/2 scale-x-[var(--swell,1)] rounded-full bg-[var(--apple-separator-strong)] transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[state=current]:bg-[var(--apple-blue)] group-data-[state=passed]:bg-[var(--apple-label-primary)]/55" />
+            </button>
+          ))}
+
+          {/* Continuous damped reading playhead — glides smoothly between chapters */}
+          <span
+            ref={headRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute left-0 top-0 h-[2px] w-6 -translate-y-1/2 rounded-full bg-[var(--apple-blue)] will-change-transform"
+          />
+        </div>
+
+        {/* Positioned chapter labels aligned to each tick — silky GPU cross-fade without hard cuts */}
+        <div className="pointer-events-none absolute inset-y-0 left-9 right-0">
+          {sections.map((section, index) => {
+            const isActive = index === liveActiveIndex;
+            const isRowHovered = hoveredChapterIndex === index;
+            const isVisible = isActive || showAllLabels;
+            const isNarrating = narratingChapterId === section.id;
+
+            // Delicate stagger when expanding/collapsing Overview <-> deep reading
+            const staggerMs = isActive ? 0 : Math.min(index * 20, 120);
+
+            return (
+              <button
+                key={section.id}
+                type="button"
+                tabIndex={-1}
+                aria-hidden={!isVisible}
+                onMouseEnter={() => {
+                  setHoveredChapterIndex(index);
+                  api.current.focusIndex(index);
+                }}
+                onMouseLeave={() => {
+                  setHoveredChapterIndex((prev) => (prev === index ? null : prev));
+                }}
+                onClick={() => api.current.jump(index)}
+                style={{
+                  top: `${(section.pos * 100).toFixed(3)}%`,
+                  opacity: isActive
+                    ? 1
+                    : isVisible
+                      ? isRowHovered
+                        ? 1
+                        : 0.62
+                      : 0,
+                  transform: isVisible
+                    ? 'translate3d(0, -50%, 0)'
+                    : 'translate3d(-7px, -50%, 0)',
+                  transitionDelay: `${staggerMs}ms`,
+                }}
+                className={cn(
+                  'absolute left-0 right-0 flex items-center gap-1.5 py-1 text-left text-[13.5px] font-medium leading-[1.3] tracking-[-0.014em] will-change-[transform,opacity] transition-[opacity,transform,color] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+                  isVisible ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none',
+                  isActive || isRowHovered
+                    ? 'text-[var(--apple-label-primary)]'
+                    : 'text-[var(--apple-label-secondary)]',
+                )}
+              >
+                <span className="truncate">{section.text}</span>
+                {isNarrating && (
+                  <AudioLines
+                    size={12}
+                    strokeWidth={2}
+                    aria-hidden="true"
+                    className="shrink-0 text-[var(--apple-blue)]"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </nav>
   );

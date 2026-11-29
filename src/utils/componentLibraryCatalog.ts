@@ -2358,6 +2358,7 @@ export const COMPONENT_LIBRARY_ITEMS: readonly ComponentLibraryItem[] = [
     },
     usageGuidance: [
       'Use the Component Library studio controls to explore cover finishes (such as Deep Brown or Fawn), textures, foil inks, and paper rulings, then click Copy Config to apply those exact settings to the Homepage.',
+      'Mount one active WebGL book canvas per viewport section to stay comfortably within mobile GPU context budgets.',
     ],
     doDonts: [
       {
@@ -2365,6 +2366,292 @@ export const COMPONENT_LIBRARY_ITEMS: readonly ComponentLibraryItem[] = [
           'Pair light covers like Fawn or Raw Linen with Auto or Blind Deboss stamping so typography remains legible.',
         dontText:
           'Mount multiple simultaneous WebGL book canvases inside tight scrolling lists without clean disposal.',
+      },
+    ],
+    supportsViewportPreview: true,
+  },
+  {
+    id: 'folded-letter',
+    categoryId: 'media-interactive',
+    name: 'Tri-Fold 3D Letter',
+    shortTitle: 'Tri-Fold Letter',
+    status: 'production',
+    purpose:
+      'Tactile zero-dependency A4 tri-fold paper letter that unfolds panel-by-panel with damped spring stagger, directional crease shading, cast shadows, ink bleed-through, and pointer-tracked 3D hover tilt.',
+    anatomy: [
+      'Outer perspective stage with ambient paper elevation and pointer-tilt controller',
+      'Three synchronized A4 horizontal panels (top p1, center anchor p2, bottom p3) folded via preserve-3d',
+      'Front/back paper grain overlay with faint reversed handwritten ink bleed-through when closed',
+      'Optional multi-sheet pagination strip & progressive-disclosure settings accordion in the studio',
+    ],
+    variants: [
+      {
+        name: 'Single Handwritten Letter Sheet',
+        usage:
+          'Personal greeting or studio colophon note that rests sealed on screen and unfolds cleanly on click or Enter/Space.',
+      },
+      {
+        name: 'Multi-Sheet Correspondence Stack',
+        usage:
+          'Pairs page switcher controls with automatic refold-before-turn choreography across two or more sheets.',
+      },
+      {
+        name: 'Tunable Paper, Ink & Spring Choreography',
+        usage:
+          'Adjust sheet width, paper stock, ink tone, handwritten typeface, spring duration, stagger delay, and hover tilt inside the collapsible settings accordion.',
+      },
+    ],
+    interactionStates: [
+      {
+        state: 'Default',
+        trigger: 'Folded A4 envelope rest state',
+        treatment:
+          'Displays sealed front panel with faint reversed handwriting bleed-through, subtle crease shadow, and soft resting elevation.',
+      },
+      {
+        state: 'Hover',
+        trigger: 'Fine pointer moving over folded sheet',
+        treatment:
+          'Smoothly lerps 3D rotateX/rotateY tilt toward the cursor and shifts specular sheen across the paper surface.',
+      },
+      {
+        state: 'Pressed / Active',
+        trigger: 'Click or keyboard Enter/Space toggle',
+        treatment:
+          'Unfolds top flap first, then bottom flap after a configurable stagger delay using a damped spring curve; refolds in reverse order.',
+      },
+      {
+        state: 'Focus-visible',
+        trigger: 'Keyboard Tab navigation',
+        treatment:
+          'Clear 2px --apple-blue focus outline with full Enter/Space toggle parity and accessible aria-expanded state.',
+      },
+    ],
+    behavior:
+      'Drives unfold and refold timing deterministically via CSS spring transitions paired with requestAnimationFrame-lerped pointer tilt; supports custom children or structured multi-page arrays and exports live JSON configs.',
+    animation:
+      'Compositor-only 3D CSS rotateX transforms with staggered panel sequencing, smooth tilt interpolation, and instant reduced-motion fallback.',
+    responsiveBehavior:
+      'Scales smoothly across viewports via fluid maxWidth and A4 aspect ratio preservation without horizontal clipping.',
+    accessibility: [
+      'Exposes semantic button role, keyboard Enter/Space toggling, and live aria-expanded / aria-label state announcements.',
+      'Honors prefers-reduced-motion by disabling damped overshoot and hover tilt.',
+    ],
+    tokensUsed: [
+      '--apple-blue',
+      '--apple-blue-fill',
+      '--apple-surface-elevated',
+      '--apple-bg-secondary',
+      '--apple-separator',
+      '--apple-label-primary',
+      '--apple-label-secondary',
+      '--apple-focus-ring',
+    ],
+    implementation: {
+      sourcePath: 'src/letter/FoldedLetter.tsx',
+      exportName: 'FoldedLetter / FoldedLetterProps',
+      cssClasses: [],
+      snippet: `<FoldedLetter width={360} fontFace="patrick" paperColor="#faf8f4" inkColor="#1c1b18" />`,
+    },
+    usageGuidance: [
+      'Use the collapsed Settings accordion in the Component Library or Custom Interactive Components tab to tune width, paper tint, ink, font, and spring feel, then copy the JSON configuration.',
+      'Reserve generous vertical breathing room above and below the folded sheet so both flaps unfold unobstructed.',
+    ],
+    doDonts: [
+      {
+        doText:
+          'Keep letter copy concise enough to breathe inside the A4 210:297 proportion without scrolling.',
+        dontText:
+          'Disable overflow headroom around the unfolded sheet — leave enough vertical space for top and bottom flaps to swing open.',
+      },
+    ],
+    supportsViewportPreview: true,
+  },
+  {
+    id: 'crumpled-paper',
+    categoryId: 'media-interactive',
+    name: '3D Crumpled Paper Reveal',
+    shortTitle: 'Crumpled Paper',
+    status: 'production',
+    purpose:
+      'Real-time WebGL2 3D paper-ball physics component that unfolds crumpled editorial prints, letters, and postcards into crisp flat sheets with residual crease memory and cursor-driven raking light.',
+    anatomy: [
+      'Shared WebGL2 offscreen/viewport renderer with high-density triangulated cloth/paper mesh',
+      'Procedural crumple-seed deformation field (12 distinct ball geometries) + optional half/thirds fold creases',
+      'Cursor-reactive raking light specular shader (Matte, Satin, Gloss paper finishes)',
+      'Progressive-disclosure Settings accordion exposing trigger, fold, creases, finish, ball size, aspect ratio, border, radius, and manual scrub',
+    ],
+    variants: [
+      {
+        name: 'Click, Hover, In-View & Scroll Triggers',
+        usage:
+          'Choose direct click toggling, hover peek, viewport entrance reveal, or scroll-linked unfolding depending on narrative rhythm.',
+      },
+      {
+        name: 'Artwork Presets & Custom Image Support',
+        usage:
+          'Ships with self-contained archival SVG letter and studio postcard prints (zero broken external assets) and accepts any image URL.',
+      },
+      {
+        name: 'Full Physical Parameter Controls',
+        usage:
+          'Configure 12 crumple seeds, crease memory (0–100%), raking light intensity, matte/satin/gloss sheen, paper margin, corner radius, and transition duration.',
+      },
+    ],
+    interactionStates: [
+      {
+        state: 'Default',
+        trigger: 'Crumpled 3D paper ball at rest',
+        treatment:
+          'Renders sculpted paper facets with soft ambient cast shadow and subtle specular edge catching.',
+      },
+      {
+        state: 'Hover',
+        trigger: 'Pointer moving across canvas',
+        treatment:
+          'Raking directional light tracks the pointer across ridges and folds; unfolds automatically when trigger is set to hover.',
+      },
+      {
+        state: 'Pressed / Active',
+        trigger: 'Click, keyboard activation, or manual scrub',
+        treatment:
+          'Smoothly interpolates mesh vertices from crumpled ball to flat sheet while preserving chosen residual crease depth.',
+      },
+      {
+        state: 'Focus-visible',
+        trigger: 'Keyboard Tab focus',
+        treatment:
+          'Renders configurable --apple-blue focus halo and allows Enter/Space to unfold or re-crumple.',
+      },
+    ],
+    behavior:
+      'Shares a pooled WebGL2 rendering context with clean mount/unmount disposal, supports controlled manualProgress scrubbing, and lets designers export the exact props JSON from the collapsible settings accordion.',
+    animation:
+      '60fps GPU-accelerated vertex morphing with customizable tween duration and easing curves plus automatic reduced-motion snap.',
+    responsiveBehavior:
+      'Maintains crisp device-pixel-ratio rendering across 4:5, 3:4, 2:3, 1:1, 4:3, and 3:2 ratios on desktop and mobile.',
+    accessibility: [
+      'Provides keyboard-activatable interaction target, descriptive alt text, and accessible unfold/crumple status cues.',
+      'Cleanly falls back to flat image presentation if WebGL2 is unavailable.',
+    ],
+    tokensUsed: [
+      '--apple-blue',
+      '--apple-blue-fill',
+      '--apple-surface-elevated',
+      '--apple-bg-secondary',
+      '--apple-separator',
+      '--apple-label-primary',
+      '--apple-label-secondary',
+      '--apple-focus-ring',
+    ],
+    implementation: {
+      sourcePath: 'src/crumpled/CrumpledPaper.tsx',
+      exportName: 'CrumpledPaper / CrumpledPaperProps',
+      cssClasses: [],
+      snippet: `<CrumpledPaper trigger="click" startState="crumpled" fold="thirds" creases={45} finish="matte" shape={3} />`,
+    },
+    usageGuidance: [
+      'Open the progressive-disclosure Settings accordion to experiment with crumple seeds, crease memory, paper finishes, and manual scrub before copying the JSON props.',
+      'Pair click or inView triggers with moderate crease memory (30–50%) so typography remains effortless to read after unfolding.',
+    ],
+    doDonts: [
+      {
+        doText:
+          'Use subtle crease memory (25–55%) so unfolded letters retain tactile authenticity without obscuring typography.',
+        dontText:
+          'Render dozens of simultaneous WebGL canvases on one page — keep active crumpled sheets focused and intentional.',
+      },
+    ],
+    supportsViewportPreview: true,
+  },
+  {
+    id: 'desk-copier',
+    categoryId: 'media-interactive',
+    name: 'JB·01 Desk Copier & Receipt Printer',
+    shortTitle: 'Desk Copier',
+    status: 'production',
+    purpose:
+      'Industrial-design tactile desk copier that feeds freshly printed archival sheets out of a physical paper slot with realistic stepper-motor Web Audio acoustics, copy counter LEDs, and tear-off sheet stack.',
+    anatomy: [
+      'Precision-modeled Braun-inspired matte chassis with intake slot, output tray, and mechanical buttons',
+      'Interactive copy count selector, contrast dial, paper stock toggle, and tactile green PRINT actuator',
+      'Animated paper feed extrusion with live printable sheet preview and sound synthesis',
+      'Progressive-disclosure Settings accordion for tuning hardware shell finish, default paper stock, contrast, and print acoustics',
+    ],
+    variants: [
+      {
+        name: 'Interactive Studio Desk Copier',
+        usage:
+          'Full tactile printer machine capable of queueing and printing custom archival sheets on demand.',
+      },
+      {
+        name: 'Tactile Hardware & Acoustic Controls',
+        usage:
+          'Configure chassis finish, paper tint, print speed, and sound effects inside the collapsible studio settings accordion.',
+      },
+    ],
+    interactionStates: [
+      {
+        state: 'Default',
+        trigger: 'Standby machine with illuminated ready indicator',
+        treatment:
+          'Soft chassis shading, crisp typography legends, and gentle green ready LED pulse.',
+      },
+      {
+        state: 'Hover',
+        trigger: 'Pointer over control keys or output sheet',
+        treatment:
+          'Subtle keycap highlight and lifted edge feedback on freshly printed sheets.',
+      },
+      {
+        state: 'Pressed / Active',
+        trigger: 'Press PRINT or adjust copy count',
+        treatment:
+          'Physical key depression, synthesized mechanical feed audio, and step-by-step paper extrusion out of the tray.',
+      },
+      {
+        state: 'Focus-visible',
+        trigger: 'Keyboard Tab across machine controls',
+        treatment:
+          'Accessible focus rings around mechanical buttons and interactive paper controls.',
+      },
+    ],
+    behavior:
+      'Encapsulates copier state machine (idle, warming, feeding, printed, stack) with synthesized Web Audio foley and clean timer/audio cleanup on unmount.',
+    animation:
+      'Mechanical stepped feed motion, keycap depression spring, and smooth sheet extraction transitions.',
+    responsiveBehavior:
+      'Centers cleanly inside a responsive studio stage with proportional scaling on narrower viewports.',
+    accessibility: [
+      'All mechanical controls use real semantic buttons with descriptive aria-labels and keyboard activation.',
+      'Web Audio sound synthesis respects user interaction policies and can be muted cleanly.',
+    ],
+    tokensUsed: [
+      '--apple-blue',
+      '--apple-blue-fill',
+      '--apple-surface-elevated',
+      '--apple-bg-secondary',
+      '--apple-separator',
+      '--apple-label-primary',
+      '--apple-label-secondary',
+      '--apple-focus-ring',
+    ],
+    implementation: {
+      sourcePath: 'src/copier/Copier.tsx',
+      exportName: 'Copier',
+      cssClasses: [],
+      snippet: `<Copier />`,
+    },
+    usageGuidance: [
+      'Use inside the Custom Interactive Components showcase or experimental studio views to deliver playful, physical print-out interactions.',
+      'Open the Settings accordion to preview matte chassis finishes, archival paper stocks, contrast calibration, and synthesized print acoustics.',
+    ],
+    doDonts: [
+      {
+        doText:
+          'Give the copier generous vertical runway below the output slot so extruded sheets are clearly visible.',
+        dontText:
+          'Auto-trigger printer audio before an explicit user button press.',
       },
     ],
     supportsViewportPreview: true,

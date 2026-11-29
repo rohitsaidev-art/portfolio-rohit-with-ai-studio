@@ -43,11 +43,11 @@ export const NOTE_TOPICS: readonly NoteTopic[] = [
 export const JOURNAL_NOTES: readonly JournalArticle[] = [
   {
     slug: 'calm-density-in-operational-software',
-    title: 'Calm Density in Operational Software',
+    title: "Why busy dashboards feel exhausting (it isn't the data)",
     subtitle:
-      'Why dense professional tools feel overwhelming—and how spatial grouping, restrained color, and honest defaults restore clarity without hiding capability.',
+      'Why dense professional tools feel overwhelming, and how spatial grouping, restrained color, and honest defaults restore clarity without hiding capability.',
     excerpt:
-      'Operational tools rarely fail because they show too much information. They fail when every metric, status badge, and button shouts at the exact same visual volume.',
+      'Operational tools rarely fail from showing too much. They fail when every metric, badge, and action shouts at the same volume.',
     topic: 'Product Thinking',
     status: 'draft',
     updatedLabel: 'Working draft',
@@ -59,7 +59,7 @@ export const JOURNAL_NOTES: readonly JournalArticle[] = [
         heading: 'Density is not the enemy; undifferentiated noise is',
         paragraphs: [
           'When product teams redesign complex operational tools, the first instinct is often to strip fields away and wrap whatever survives inside oversized cards. That approach looks tidy in a slide deck, yet it usually slows down the people who rely on the tool every day.',
-          'Experienced operators actually appreciate density when the page has predictable structure. What causes fatigue is not the number of data points on screen—it is forcing the eye to re-parse inconsistent typography, competing border weights, and saturated status pills on every row.',
+          'Experienced operators actually appreciate density when the page has predictable structure. What causes fatigue is not the number of data points on screen, it is forcing the eye to re-parse inconsistent typography, competing border weights, and saturated status pills on every row.',
         ],
         callout:
           'Quiet baselines make real exceptions unmistakable. When normal states sit calmly in neutral ink, a single escalation carries immediate weight.',
@@ -70,7 +70,7 @@ export const JOURNAL_NOTES: readonly JournalArticle[] = [
         heading: 'Anchor workflows around a stable mental map',
         paragraphs: [
           'Whether someone is assigning physical exhibition stalls, reviewing trust signals, or tracking cultivation batches, orientation matters before action. Jumping between nested modals forces people to hold spatial context in short-term memory.',
-          'Pairing a steady primary canvas—a floor grid, triage ledger, or stage timeline—with a predictable detail inspector lets users explore freely without ever wondering where they are in the system.',
+          'Pairing a steady primary canvas (a floor grid, triage ledger, or stage timeline) with a predictable detail inspector lets users explore freely without ever wondering where they are in the system.',
         ],
       },
       {
@@ -86,11 +86,11 @@ export const JOURNAL_NOTES: readonly JournalArticle[] = [
   },
   {
     slug: 'interruptible-motion-and-physical-trust',
-    title: 'Interruptible Motion and Physical Trust',
+    title: "Interfaces break trust the moment you can't interrupt them",
     subtitle:
       'Notes on velocity-preserving springs, sub-200ms feedback budgets, and why interfaces feel calmer when animation explains rather than performs.',
     excerpt:
-      'People rarely notice great interface motion directly. They notice its absence—the small stall when a drawer resists being closed mid-flight, or a sudden jump with no spatial cue.',
+      'Great interface motion goes unnoticed. What people feel is its absence: a drawer resisting mid-flight or a jump with no spatial cue.',
     topic: 'Interaction Design',
     status: 'draft',
     updatedLabel: 'Working draft',
@@ -129,11 +129,11 @@ export const JOURNAL_NOTES: readonly JournalArticle[] = [
   },
   {
     slug: 'designing-for-probabilistic-inputs',
-    title: 'Designing for Probabilistic Inputs',
+    title: 'What a webcam taught me about designing past binary clicks',
     subtitle:
       'Lessons from building webcam gesture interfaces: handling confidence thresholds, sensor jitter, and forgiving timing windows.',
     excerpt:
-      'A mouse click is binary—either it fired or it did not. Camera vision, voice, and ambient sensors live on a continuous spectrum of certainty, which changes how feedback must work.',
+      'A click is binary, while cameras and voice live on a spectrum of certainty, transforming how interface feedback has to respond.',
     topic: 'Experimentation',
     status: 'draft',
     updatedLabel: 'Working draft',
@@ -153,7 +153,7 @@ export const JOURNAL_NOTES: readonly JournalArticle[] = [
         num: '02',
         heading: 'Hold thresholds and debounce as ergonomic craft',
         paragraphs: [
-          'A short lock-in window—roughly 250 to 300 milliseconds with a visible progressive indicator—transforms mid-air gestures from fragile tricks into deliberate actions. Players can pass through intermediate finger shapes naturally without triggering accidental casts.',
+          'A short lock-in window of roughly 250 to 300 milliseconds with a visible progressive indicator transforms mid-air gestures from fragile tricks into deliberate actions. Players can pass through intermediate finger shapes naturally without triggering accidental casts.',
           'Equally important is designing fewer, unmistakably distinct poses rather than an ambitious catalog that collapses under real laptop webcams.',
         ],
         callout:
@@ -164,7 +164,7 @@ export const JOURNAL_NOTES: readonly JournalArticle[] = [
         num: '03',
         heading: 'Make recovery effortless when tracking drops',
         paragraphs: [
-          'Permission prompts, framing calibration, and low-light warnings are not edge cases in camera-based products—they are the opening chapter of the user experience.',
+          'Permission prompts, framing calibration, and low-light warnings are not edge cases in camera-based products. They are the opening chapter of the user experience.',
           'Explaining clearly that processing runs locally in the browser and offering calm peripheral cues when hands drift out of frame preserves both trust and flow.',
         ],
       },
@@ -172,11 +172,11 @@ export const JOURNAL_NOTES: readonly JournalArticle[] = [
   },
   {
     slug: 'type-measure-and-reading-comprehension',
-    title: 'Why Type Measure and Spacing Shape Comprehension',
+    title: 'Most layout problems are actually line-length problems',
     subtitle:
       'Practical observations on line length, dynamic type scales, and unboxed metadata in editorial product interfaces.',
     excerpt:
-      'Before adjusting colors or adding visual flourishes, tightening line length and calibrating vertical rhythm often accounts for most of what makes a page feel composed.',
+      'Before reaching for color or flourishes, disciplined line length and vertical rhythm quietly carry most of a page’s clarity.',
     topic: 'UX & Systems',
     status: 'draft',
     updatedLabel: 'Working draft',
@@ -188,7 +188,7 @@ export const JOURNAL_NOTES: readonly JournalArticle[] = [
         heading: 'The quiet physics of a 60-character line',
         paragraphs: [
           'On wide desktop monitors, unconstrained paragraphs stretch effortlessly past 110 characters per line. As the eye finishes a line and sweeps back to the left edge, long horizontal travel introduces tiny tracking errors that compound into reading fatigue.',
-          'Constraining narrative prose to roughly 58 to 68 characters—paired with generous line height around 1.6—gives long case studies and technical notes an immediate editorial calm.',
+          'Constraining narrative prose to roughly 58 to 68 characters, paired with generous line height around 1.6, gives long case studies and technical notes an immediate editorial calm.',
         ],
       },
       {

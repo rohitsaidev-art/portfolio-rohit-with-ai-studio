@@ -38,12 +38,12 @@ export interface PhilosophyPrinciple {
  * Update copy, contact details, or availability here without touching page layouts.
  */
 export const SITE_CONFIG = {
-  name: 'Aarav Sen',
+  name: 'Rohit Sai',
   roleTitle: 'Independent UX & Product Designer',
-  location: 'Bengaluru, India · Working globally',
+  location: 'Hyderabad, India · Working globally',
   availabilityShort: 'Available for Q1 2027',
   availabilityFull: 'Currently booking select product and web design collaborations for early 2027.',
-  email: 'hello@aaravsen.design',
+  email: 'rohitsaidev@gmail.com',
   responseTime: 'Usually replies within two business days.',
   hero: {
     headline: 'Designing thoughtful digital products, end to end.',
@@ -55,7 +55,7 @@ export const SITE_CONFIG = {
   aboutPreview: {
     heading: 'Design as clarity, structure, and restraint.',
     paragraphs: [
-      'My work sits between product architecture and interaction craft. Before touching visual styling, I spend time untangling how a system behaves—where people hesitate, what information earns attention, and how small transitions make complex tools feel calm.',
+      'My work sits between product architecture and interaction craft. Before touching visual styling, I spend time untangling how a system behaves: where people hesitate, what information earns attention, and how small transitions make complex tools feel calm.',
       'Across web platforms, experimental interfaces, and enterprise workflows, I care about details that rarely announce themselves: legible typographic hierarchy, dependable component foundations, and motion that responds like a physical object rather than an ornament.',
     ],
     ctaLabel: 'Read more about my practice',
@@ -65,10 +65,10 @@ export const SITE_CONFIG = {
     body: 'Whether you are defining a zero-to-one interface, refining an existing product workflow, or building an interactive web experience, I would be glad to hear what you are working on.',
   },
   socials: [
-    { label: 'LinkedIn', href: 'https://linkedin.com', handle: '/in/aaravsen' },
-    { label: 'X / Twitter', href: 'https://x.com', handle: '@aaravsen_ux' },
-    { label: 'Read.cv', href: 'https://read.cv', handle: 'read.cv/aaravsen' },
-    { label: 'GitHub', href: 'https://github.com', handle: 'github.com/aaravsen' },
+    { label: 'LinkedIn', href: 'https://linkedin.com', handle: '/in/rohitsai' },
+    { label: 'X / Twitter', href: 'https://x.com', handle: '@rohitsai_ux' },
+    { label: 'Read.cv', href: 'https://read.cv', handle: 'read.cv/rohitsai' },
+    { label: 'GitHub', href: 'https://github.com', handle: 'github.com/rohitsai' },
   ] as SocialLink[],
 };
 
@@ -152,7 +152,7 @@ export const EXPERIMENTS: ExperimentItem[] = [
     discipline: 'CSS & Surface Craft',
     summary: 'A small calibration bench for composing multi-layer contact and ambient light shadows on light surfaces.',
     notes:
-      'Standard single-layer box shadows flatten elevation hierarchy. This exploration tests three-stop luminance curves—tight contact darkening paired with wide atmospheric diffusion—so surfaces read naturally on high-density displays.',
+      'Standard single-layer box shadows flatten elevation hierarchy. This exploration tests three-stop luminance curves, pairing tight contact darkening with wide atmospheric diffusion so surfaces read naturally on high-density displays.',
     stack: 'CSS Custom Properties · TypeScript',
   },
   {
@@ -172,7 +172,7 @@ export const EXPERIMENTS: ExperimentItem[] = [
     discipline: 'Audio UI Exploration',
     summary: 'Minimalist acoustic timeline exploration built around subtle haptic-like visual resistance at chapter boundaries.',
     notes:
-      'Tested how restrained visual density—hairline amplitude bars and tabular timecodes—can make audio navigation legible without resorting to neon spectrum visualizers.',
+      'Tested how restrained visual density, using hairline amplitude bars and tabular timecodes, can make audio navigation legible without resorting to neon spectrum visualizers.',
     stack: 'Web Audio API · Canvas',
   },
   {
@@ -190,10 +190,10 @@ export const EXPERIMENTS: ExperimentItem[] = [
 export const ABOUT_CONTENT = {
   eyebrow: 'About',
   headline: 'Thoughtful interfaces come from paying attention to how people actually work.',
-  lead: 'I am an independent UX and product designer focused on software clarity, interactive systems, and editorial web craft. My background spans product workflows, interactive prototyping, and front-end implementation—allowing me to stay close to the finished experience rather than handing off static artifacts.',
+  lead: 'I am an independent UX and product designer focused on software clarity, interactive systems, and editorial web craft. My background spans product workflows, interactive prototyping, and front-end implementation, allowing me to stay close to the finished experience rather than handing off static artifacts.',
   storyParagraphs: [
     'Good digital products rarely feel loud. The tools we return to every day earn trust through predictable structure, honest typography, and interactions that respond immediately without getting in the way.',
-    'Over the course of independent projects and product collaborations, I have worked across varied domains—from event logistics and enterprise trust tooling to music discovery and camera-driven gesture play. Switching contexts keeps my assumptions honest: every domain teaches a different lesson about cognitive load, speed, and restraint.',
+    'Over the course of independent projects and product collaborations, I have worked across varied domains, from event logistics and enterprise trust tooling to music discovery and camera-driven gesture play. Switching contexts keeps my assumptions honest: every domain teaches a different lesson about cognitive load, speed, and restraint.',
     'Because I prototype directly in code alongside Figma and Framer, I treat layout rhythm, responsive behavior, and motion physics as core design materials rather than engineering afterthoughts.',
   ],
   philosophy: [

@@ -10,10 +10,18 @@ import {
   type LiquidLensOpticalConfig,
 } from './LiquidLens';
 
+export interface HomeLiquidLensDeckHandle {
+  prev: () => void;
+  next: () => void;
+}
+
 export interface HomeLiquidLensDeckProps {
   projects: readonly CaseStudyProject[];
   styledTextureMap: Record<string, string>;
+  cardLayout?: string;
   texturesReady?: boolean;
+  paused?: boolean;
+  controlsRef?: React.MutableRefObject<HomeLiquidLensDeckHandle | null>;
   onNavigate: (path: string) => void;
   onPrefetchCaseStudy?: () => void;
 }
@@ -50,11 +58,11 @@ function wrapSigned(value: number, span: number): number {
 }
 
 /**
- * Matches v1 FlexCarousel's exact responsive 16:9 widescreen card dimensions:
- * - xl (>=1280px): 1054 × 593px
- * - lg (>=1024px):  887 × 499px
- * - sm (>=640px):   665 × 374px
- * - mobile (<640px): 392 × 220px (clamped cleanly to viewport width)
+ * Responsive 16:10 widescreen editorial card dimensions matching the baked texture:
+ * - xl (>=1280px): 1040 × 650px
+ * - lg (>=1024px):  880 × 550px
+ * - sm (>=640px):   664 × 415px
+ * - mobile (<640px): 392 × 245px (clamped cleanly to viewport width)
  *
  * Stage height adds tight vertical breathing room for card drop shadows so
  * the subtle switcher sits right below the cards without excess empty space.
@@ -65,22 +73,22 @@ function getResponsiveStageMetrics(viewportWidth: number): {
   cardH: number;
 } {
   if (viewportWidth >= 1280) {
-    const cardH = 593;
-    const cardW = Math.round(cardH * (16 / 9)); // 1054px
+    const cardH = 650;
+    const cardW = Math.round(cardH * (16 / 10)); // 1040px
     return { stageHeight: cardH + 16, cardW, cardH };
   }
   if (viewportWidth >= 1024) {
-    const cardH = 499;
-    const cardW = Math.round(cardH * (16 / 9)); // 887px
+    const cardH = 550;
+    const cardW = Math.round(cardH * (16 / 10)); // 880px
     return { stageHeight: cardH + 16, cardW, cardH };
   }
   if (viewportWidth >= 640) {
-    const cardH = 374;
-    const cardW = Math.round(cardH * (16 / 9)); // 665px
+    const cardH = 415;
+    const cardW = Math.round(cardH * (16 / 10)); // 664px
     return { stageHeight: cardH + 14, cardW, cardH };
   }
   const cardW = Math.min(392, Math.max(280, Math.round(viewportWidth * 0.88)));
-  const cardH = Math.round(cardW * (9 / 16));
+  const cardH = Math.round(cardW * (10 / 16));
   return { stageHeight: cardH + 12, cardW, cardH };
 }
 
@@ -94,7 +102,10 @@ function getResponsiveStageMetrics(viewportWidth: number): {
 export function HomeLiquidLensDeck({
   projects,
   styledTextureMap,
+  cardLayout = 'bottom-anchor',
   texturesReady = true,
+  paused = false,
+  controlsRef,
   onNavigate,
   onPrefetchCaseStudy,
 }: HomeLiquidLensDeckProps) {
@@ -156,6 +167,9 @@ export function HomeLiquidLensDeck({
   const lastPointerXRef = useRef(0);
   const lastPointerTimeRef = useRef(0);
   const isHoveringStageRef = useRef(false);
+  const horizontalLockUntilRef = useRef(0);
+  const verticalIntentAccumRef = useRef(0);
+  const lastWheelTsRef = useRef(0);
 
   const [activeIndex, setActiveIndex] = useState(0);
   const activeIndexRef = useRef(0);
@@ -164,6 +178,8 @@ export function HomeLiquidLensDeck({
   strideRef.current = stride;
   const totalSpanRef = useRef(totalSpan);
   totalSpanRef.current = totalSpan;
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
 
   const applyCardTransforms = useCallback(() => {
     const s = strideRef.current;
@@ -226,6 +242,7 @@ export function HomeLiquidLensDeck({
           velocityRef.current = 0;
           if (
             HOME_LIQUID_LENS_DECK.autoGlide &&
+            !pausedRef.current &&
             !isHoveringStageRef.current &&
             !prefersReducedMotion()
           ) {
@@ -250,6 +267,77 @@ export function HomeLiquidLensDeck({
         : Math.round(offsetRef.current / s);
     targetSnapRef.current = (baseSlot + delta) * s;
     velocityRef.current = 0;
+  }, []);
+
+  useEffect(() => {
+    if (!controlsRef) return;
+    controlsRef.current = {
+      prev: () => stepByCard(-1),
+      next: () => stepByCard(1),
+    };
+    return () => {
+      controlsRef.current = null;
+    };
+  }, [controlsRef, stepByCard]);
+
+  // Native non-passive wheel handler on the showcase stage so horizontal trackpad
+  // swipes (even slightly diagonal) & active card drags NEVER scroll the page vertically,
+  // while vertical scroll inside this stage is deprioritized until clear vertical intent.
+  useEffect(() => {
+    const el = stageContainerRef.current;
+    if (!el) return;
+
+    const onNativeWheel = (e: WheelEvent) => {
+      const now = performance.now();
+      const absX = Math.abs(e.deltaX);
+      const absY = Math.abs(e.deltaY);
+
+      // Reset accumulated vertical intent between distinct trackpad gestures
+      if (now - lastWheelTsRef.current > 180) {
+        verticalIntentAccumRef.current = 0;
+      }
+      lastWheelTsRef.current = now;
+
+      // 1. Never let the page scroll vertically while the user is actively dragging a card
+      if (isDraggingRef.current) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+
+      // 2. Generous horizontal intent cone (absX >= absY * 0.32) OR active horizontal
+      // momentum lock so slightly diagonal two-finger trackpad swipes ONLY scroll cards.
+      const isHorizontalLocked = now < horizontalLockUntilRef.current;
+      const isHorizontalIntent =
+        absX >= 1.5 && (absX >= absY * 0.32 || (absX >= 3 && absY < 16));
+
+      if (isHorizontalIntent || (isHorizontalLocked && (absX > 0.5 || absY < 26))) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (absX >= 1.5) {
+          horizontalLockUntilRef.current = now + 280;
+          verticalIntentAccumRef.current = 0;
+          targetSnapRef.current = null;
+          offsetRef.current += e.deltaX * 0.92;
+        }
+        return;
+      }
+
+      // 3. Deprioritize vertical scroll inside the deck: absorb small accidental vertical
+      // micro-drifts from trackpad palm/finger placement until clear vertical intent builds.
+      if (absY > 0) {
+        verticalIntentAccumRef.current += absY;
+        if (verticalIntentAccumRef.current < 24 || absX > absY * 0.22) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }
+    };
+
+    el.addEventListener('wheel', onNativeWheel, { passive: false });
+    return () => {
+      el.removeEventListener('wheel', onNativeWheel);
+    };
   }, []);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -303,14 +391,6 @@ export function HomeLiquidLensDeck({
     pointerCapturedRef.current = false;
   };
 
-  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 1) {
-      e.preventDefault();
-      targetSnapRef.current = null;
-      offsetRef.current += e.deltaX * 0.9;
-    }
-  };
-
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'ArrowRight') {
       e.preventDefault();
@@ -355,6 +435,7 @@ export function HomeLiquidLensDeck({
       startCaseStudyTransition({
         slug: project.slug,
         imageSrc: styledTextureMap[project.slug] ?? project.coverImage,
+        coverImageSrc: project.coverImage,
         title: project.title,
         rect: {
           left: bounds.left,
@@ -371,17 +452,18 @@ export function HomeLiquidLensDeck({
     [onNavigate, onPrefetchCaseStudy, styledTextureMap],
   );
 
-  // Build host-supplied descriptors for LiquidLens
+  // Build host-supplied descriptors for LiquidLens (keyed by cardLayout so switching layouts updates WebGL strips immediately)
   const lensCards = useMemo<LiquidLensCardDescriptor[]>(() => {
+    const variantKey = `styled-card:${cardLayout}`;
     return ringSlots.map(({ slotId, project }, idx) => {
       const rawDist = Math.abs(idx - activeIndex);
       const ringDist = Math.min(rawDist, count - rawDist);
       return {
         id: slotId,
         getElement: () => cardElRefs.current[idx] ?? null,
-        variant: HOME_LIQUID_LENS_DECK.cardVariant,
+        variant: variantKey,
         textures: {
-          'styled-card': styledTextureMap[project.slug] ?? project.coverImage,
+          [variantKey]: styledTextureMap[project.slug] ?? project.coverImage,
           'cover-only': project.coverImage,
         },
         near: ringDist <= 2,
@@ -389,7 +471,7 @@ export function HomeLiquidLensDeck({
         borderRadius: HOME_LIQUID_LENS_DECK.cardRadius,
       };
     });
-  }, [ringSlots, activeIndex, count, styledTextureMap]);
+  }, [ringSlots, activeIndex, count, styledTextureMap, cardLayout]);
 
   return (
     <div
@@ -402,7 +484,6 @@ export function HomeLiquidLensDeck({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
-      onWheel={handleWheel}
       onMouseEnter={() => {
         isHoveringStageRef.current = true;
         onPrefetchCaseStudy?.();
@@ -410,7 +491,11 @@ export function HomeLiquidLensDeck({
       onMouseLeave={() => {
         isHoveringStageRef.current = false;
       }}
-      style={{ height: metrics.stageHeight }}
+      style={{
+        height: metrics.stageHeight,
+        overscrollBehaviorX: 'contain',
+        touchAction: 'pan-y',
+      }}
       className="relative w-full cursor-grab select-none overflow-hidden bg-[var(--apple-bg)] outline-none active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--apple-focus-ring)]"
     >
       {/* Live Interactive DOM Deck Layer (Center remains 100% clear & clickable) */}
@@ -439,14 +524,14 @@ export function HomeLiquidLensDeck({
                   alt={project.coverAlt}
                   draggable={false}
                   referrerPolicy="no-referrer"
-                  className="pointer-events-none h-full w-full object-cover"
+                  className="pointer-events-none h-full w-full object-cover transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] group-active:scale-[0.99]"
                 />
               ) : null}
               <a
                 href={`/work/${project.slug}`}
                 draggable={false}
                 onClick={(e) => handleOpenCaseStudy(e, project, idx)}
-                aria-label={`Open ${project.title} case study`}
+                aria-label={`Read ${project.title} case study`}
                 className="absolute inset-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/80"
               />
             </article>

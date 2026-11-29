@@ -40,7 +40,7 @@ const SAMPLE_CHAPTERS: readonly SampleChapter[] = [
     lead: 'Navigation in long-form case studies should orient without competing for attention.',
     body: [
       'A Table of Contents plays a quiet supporting role. When a reader is absorbed in a case study, a heavy bordered sidebar steals visual weight from photography, prototypes, and typographic rhythm.',
-      'This sandbox lets us test seven distinct Apple-inspired navigation architectures on a live scrolling document—comparing peripheral notch minimaps, floating iOS capsules, sticky local ribbons, macOS inspector rails, draggable detent scrubbers, minimalist editorial chapter scrubbers, and spring-driven wave chapter scrubbers.',
+      'This sandbox lets us test seven distinct Apple-inspired navigation architectures on a live scrolling document, comparing peripheral notch minimaps, floating iOS capsules, sticky local ribbons, macOS inspector rails, draggable detent scrubbers, minimalist editorial chapter scrubbers, and wave chapter scrubbers.',
     ],
     note: 'Scroll naturally, click any chapter, or test the Read Aloud scrubber above to watch both systems stay synchronized.',
   },
@@ -94,8 +94,8 @@ const SAMPLE_CHAPTERS: readonly SampleChapter[] = [
     label: 'Applying Your Choice',
     lead: 'Pick whichever TOC feels sharpest and promote it live across every case study.',
     body: [
-      'Whenever you find a pattern that feels right, use the "Apply to Case Studies" action at the top of the lab. Every project page—StallSync, Music Discovery PWA, The Curse of the Mudradhaar, Precognition Labs, HubApps, and MycroHarvest—will immediately adopt that TOC architecture.',
-      'We can continue iterating on micro-details—notch lengths, translucent materials, hover radii, or mobile drawer choreography—as we refine the portfolio together.',
+      'Whenever you find a pattern that feels right, use the "Apply to Case Studies" action at the top of the lab. Every project page (StallSync, Music Discovery PWA, The Curse of the Mudradhaar, Precognition Labs, HubApps, and MycroHarvest) will immediately adopt that TOC architecture.',
+      'We can continue iterating on micro-details like notch lengths, translucent materials, hover radii, or mobile drawer choreography as we refine the portfolio together.',
     ],
     note: 'Click "Preview on StallSync" after applying your favorite TOC variant to evaluate it against a full project case study.',
   },

@@ -7,6 +7,7 @@ export type DesignWorkshopSection =
   | 'spacing-layout'
   | 'surfaces-elevation'
   | 'components'
+  | 'custom-interactive'
   | 'patterns'
   | 'page-templates'
   | 'interaction-states'
@@ -14,6 +15,7 @@ export type DesignWorkshopSection =
   | 'icons-sound'
   | 'effects'
   | 'toc-lab'
+  | 'carousel-lab'
   | 'experiments'
   | 'documentation'
   | 'decisions';
@@ -122,7 +124,18 @@ export const STUDIO_NAV_GROUPS: readonly StudioNavGroup[] = [
         status: 'live',
         supportsSandboxContext: true,
         description:
-          'Visual inventory of all 43 portfolio components across eight categories. Select any tile to inspect variants and live states.',
+          'Visual inventory of all 47 portfolio components across eight categories. Select any tile to inspect variants and live states.',
+      },
+      {
+        id: 'custom-interactive',
+        label: 'Custom Interactive Components',
+        path: '/design-system/custom-interactive',
+        groupId: 'library',
+        groupLabel: 'Library',
+        status: 'live',
+        supportsSandboxContext: true,
+        description:
+          'Dedicated showcase for every bespoke tactile and WebGL2 component — Tri-Fold Letter, Crumpled Paper, 3D Book, Cassette Deck, iPod Classic, JB·01 Copier, and Liquid Lens.',
       },
       {
         id: 'patterns',
@@ -214,6 +227,17 @@ export const STUDIO_NAV_GROUPS: readonly StudioNavGroup[] = [
           'Compare seven case-study Table of Contents architectures on a live scrolling reading layout.',
       },
       {
+        id: 'carousel-lab',
+        label: 'Carousel Lab',
+        path: '/design-system/carousel-lab',
+        groupId: 'exploration',
+        groupLabel: 'Exploration',
+        status: 'live',
+        supportsSandboxContext: false,
+        description:
+          'Interactive WebGL2 optical playground for tuning FlexCarousel and Liquid Lens parameters in real time.',
+      },
+      {
         id: 'experiments',
         label: 'Experiments & Versions',
         path: '/design-system/experiments',
@@ -280,14 +304,14 @@ export const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
     match: (r) => r.page === 'work' || r.page === 'case-study',
   },
   {
-    label: 'Notes',
-    path: '/notes',
-    match: (r) => r.page === 'notes' || r.page === 'note-detail',
-  },
-  {
     label: 'About',
     path: '/about',
     match: (r) => r.page === 'about',
+  },
+  {
+    label: 'Play',
+    path: '/play',
+    match: (r) => r.page === 'notes' || r.page === 'note-detail',
   },
   {
     label: 'Contact',
@@ -301,9 +325,21 @@ export const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
   },
 ];
 
+export const HEADER_NAV_ITEMS: readonly PrimaryNavItem[] = PRIMARY_NAV_ITEMS.filter(
+  (item) => item.path !== '/contact' && item.path !== '/design-system',
+);
+
 /**
- * Returns the primary global navigation items, including the first-class
- * "Design System" entry linking to /design-system.
+ * Returns the streamlined top navbar links (Work, About, Play).
+ * Contact and Design System live cleanly in the site footer.
+ */
+export function getHeaderNavItems(): PrimaryNavItem[] {
+  return [...HEADER_NAV_ITEMS];
+}
+
+/**
+ * Returns the complete primary site navigation destinations (including
+ * Contact and Design System in the footer).
  */
 export function getPrimaryNavItems(): PrimaryNavItem[] {
   return [...PRIMARY_NAV_ITEMS];

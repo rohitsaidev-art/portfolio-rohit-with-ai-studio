@@ -14,7 +14,7 @@ const DEFAULT_LABEL_FONT = '"Inter", ui-sans-serif, system-ui, sans-serif';
 
 const DEFAULTS = {
   label: 'Email',
-  value: 'justyna@justbuilt.it',
+  value: 'rohitsaidev@gmail.com',
   mark: 'JB·01 COPIER',
   light: {
     body: 'rgb(231, 229, 224)',

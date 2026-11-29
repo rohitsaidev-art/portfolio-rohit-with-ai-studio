@@ -7,8 +7,15 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentProps,
+  type ComponentType,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { MotionConfig, motion } from 'motion/react';
+import {
+  DEFAULT_HALO_CONFIG,
+  runFullPageHaloTransition,
+} from './transition/haloTransition';
 import { PROJECTS } from './data/projects';
 import { JOURNAL_NOTES } from './data/notes';
 import { Navbar } from './components/Navbar';
@@ -43,36 +50,108 @@ import {
   scrollToTop,
 } from './utils/scroll';
 
-// Route-level code splitting with reusable loaders for idle + hover prefetching
-const loadWorkPage = () =>
-  import('./pages/WorkPage').then((m) => ({ default: m.WorkPage }));
-const loadCaseStudyPage = () =>
-  import('./pages/CaseStudyPage').then((m) => ({ default: m.CaseStudyPage }));
-const loadNotesPage = () =>
-  import('./pages/NotesPage').then((m) => ({ default: m.NotesPage }));
-const loadNoteDetailPage = () =>
-  import('./pages/NoteDetailPage').then((m) => ({ default: m.NoteDetailPage }));
-const loadAboutPage = () =>
-  import('./pages/AboutPage').then((m) => ({ default: m.AboutPage }));
-const loadContactPage = () =>
-  import('./pages/ContactPage').then((m) => ({ default: m.ContactPage }));
-const loadDesignWorkshopPage = () =>
+// Route-level code splitting with synchronous post-preload rendering so
+// native View Transitions always snapshot the destination page cleanly.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function createPreloadableLazy<T extends ComponentType<any>>(
+  loader: () => Promise<{ default: T }>,
+) {
+  let loaded: T | null = null;
+  let pending: Promise<{ default: T }> | null = null;
+
+  const load = () => {
+    if (!pending) {
+      pending = loader().then((mod) => {
+        loaded = mod.default;
+        return mod;
+      });
+    }
+    return pending;
+  };
+
+  const LazyComp = lazy(load);
+
+  const PreloadableComponent = (props: ComponentProps<T>) => {
+    const Resolved = loaded;
+    if (Resolved) {
+      return <Resolved {...props} />;
+    }
+    return <LazyComp {...props} />;
+  };
+
+  return {
+    Component: PreloadableComponent,
+    preload: () => (loaded ? Promise.resolve() : load().then(() => undefined)),
+  };
+}
+
+const workRoute = createPreloadableLazy(() =>
+  import('./pages/WorkPage').then((m) => ({ default: m.WorkPage })),
+);
+const caseStudyRoute = createPreloadableLazy(() =>
+  import('./pages/CaseStudyPage').then((m) => ({ default: m.CaseStudyPage })),
+);
+const notesRoute = createPreloadableLazy(() =>
+  import('./pages/NotesPage').then((m) => ({ default: m.NotesPage })),
+);
+const noteDetailRoute = createPreloadableLazy(() =>
+  import('./pages/NoteDetailPage').then((m) => ({ default: m.NoteDetailPage })),
+);
+const aboutRoute = createPreloadableLazy(() =>
+  import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })),
+);
+const contactRoute = createPreloadableLazy(() =>
+  import('./pages/ContactPage').then((m) => ({ default: m.ContactPage })),
+);
+const designWorkshopRoute = createPreloadableLazy(() =>
   import('./pages/DesignWorkshopPage').then((m) => ({
     default: m.DesignWorkshopPage,
-  }));
-const loadFlexCarouselLabPage = () =>
+  })),
+);
+const flexCarouselLabRoute = createPreloadableLazy(() =>
   import('./pages/FlexCarouselLabPage').then((m) => ({
     default: m.FlexCarouselLabPage,
-  }));
+  })),
+);
 
-const WorkPage = lazy(loadWorkPage);
-const CaseStudyPage = lazy(loadCaseStudyPage);
-const NotesPage = lazy(loadNotesPage);
-const NoteDetailPage = lazy(loadNoteDetailPage);
-const AboutPage = lazy(loadAboutPage);
-const ContactPage = lazy(loadContactPage);
-const DesignWorkshopPage = lazy(loadDesignWorkshopPage);
-const FlexCarouselLabPage = lazy(loadFlexCarouselLabPage);
+const WorkPage = workRoute.Component;
+const CaseStudyPage = caseStudyRoute.Component;
+const NotesPage = notesRoute.Component;
+const NoteDetailPage = noteDetailRoute.Component;
+const AboutPage = aboutRoute.Component;
+const ContactPage = contactRoute.Component;
+const DesignWorkshopPage = designWorkshopRoute.Component;
+const FlexCarouselLabPage = flexCarouselLabRoute.Component;
+
+function preloadRouteChunk(match: RouteMatch): Promise<void> {
+  switch (match.page) {
+    case 'work':
+      return workRoute.preload();
+    case 'case-study':
+      return caseStudyRoute.preload();
+    case 'notes':
+      return notesRoute.preload();
+    case 'note-detail':
+      return noteDetailRoute.preload();
+    case 'about':
+      return aboutRoute.preload();
+    case 'contact':
+      return contactRoute.preload();
+    case 'design-system':
+      return designWorkshopRoute.preload();
+    case 'flex-carousel':
+      return flexCarouselLabRoute.preload();
+    default:
+      return Promise.resolve();
+  }
+}
+
+function getRouteGroupKey(match: RouteMatch): string {
+  if (match.page === 'case-study') return `case-study-${match.slug}`;
+  if (match.page === 'note-detail') return `note-detail-${match.slug}`;
+  if (match.page === 'design-system') return 'design-system';
+  return match.page;
+}
 
 const prefetchedRouteChunks = new Set<string>();
 
@@ -81,35 +160,7 @@ function prefetchRouteByPath(path: string) {
   const match = parseRoute(clean);
   if (prefetchedRouteChunks.has(match.page)) return;
   prefetchedRouteChunks.add(match.page);
-
-  switch (match.page) {
-    case 'work':
-      void loadWorkPage();
-      break;
-    case 'case-study':
-      void loadCaseStudyPage();
-      break;
-    case 'notes':
-      void loadNotesPage();
-      break;
-    case 'note-detail':
-      void loadNoteDetailPage();
-      break;
-    case 'about':
-      void loadAboutPage();
-      break;
-    case 'contact':
-      void loadContactPage();
-      break;
-    case 'design-system':
-      void loadDesignWorkshopPage();
-      break;
-    case 'flex-carousel':
-      void loadFlexCarouselLabPage();
-      break;
-    default:
-      break;
-  }
+  void preloadRouteChunk(match);
 }
 
 const TOC_STORAGE_KEY = 'portfolio_toc_variant_v2';
@@ -151,7 +202,7 @@ function RouteLoadingFallback() {
     <div
       role="status"
       aria-live="polite"
-      className="mx-auto flex min-h-[calc(100dvh-52px)] max-w-[1160px] items-center justify-center px-5 py-24 sm:px-8"
+      className="mx-auto flex min-h-[calc(100dvh-64px)] max-w-[1160px] items-center justify-center px-5 py-24 sm:px-8"
     >
       <div
         className={`flex items-center gap-2.5 text-[var(--apple-label-tertiary)] transition-opacity duration-200 ${
@@ -181,6 +232,50 @@ export default function App() {
     window.location.hash ? window.location.hash.slice(1) : null,
   );
   const hasMountedRef = useRef(false);
+  const skipRouteMotionRef = useRef(false);
+  const lastClickOriginRef = useRef<{ x: number; y: number; time: number } | null>(
+    null,
+  );
+
+  // Capture pointer & keyboard click coordinates so the Optical Halo wave radiates
+  // directly from the link/button the user interacted with.
+  useEffect(() => {
+    const handlePointerDown = (event: PointerEvent) => {
+      if (event.clientX === 0 && event.clientY === 0) return;
+      lastClickOriginRef.current = {
+        x: event.clientX,
+        y: event.clientY,
+        time: performance.now(),
+      };
+    };
+
+    const handleClick = (event: MouseEvent) => {
+      if (event.clientX !== 0 || event.clientY !== 0) {
+        lastClickOriginRef.current = {
+          x: event.clientX,
+          y: event.clientY,
+          time: performance.now(),
+        };
+        return;
+      }
+      const targetEl = event.target instanceof Element ? event.target : null;
+      const rect = targetEl?.getBoundingClientRect();
+      if (rect && (rect.width > 0 || rect.height > 0)) {
+        lastClickOriginRef.current = {
+          x: rect.left + rect.width / 2,
+          y: rect.top + rect.height / 2,
+          time: performance.now(),
+        };
+      }
+    };
+
+    window.addEventListener('pointerdown', handlePointerDown, { capture: true });
+    window.addEventListener('click', handleClick, { capture: true });
+    return () => {
+      window.removeEventListener('pointerdown', handlePointerDown, { capture: true });
+      window.removeEventListener('click', handleClick, { capture: true });
+    };
+  }, []);
 
   // Track active FlexCarousel -> CaseStudy card expansion overlay
   useEffect(() => {
@@ -201,7 +296,7 @@ export default function App() {
   useEffect(() => {
     const warmPrimaryRoutes = () => {
       prefetchRouteByPath('/work');
-      prefetchRouteByPath('/notes');
+      prefetchRouteByPath('/play');
       prefetchRouteByPath('/about');
       prefetchRouteByPath('/contact');
       prefetchRouteByPath('/work/stallsync');
@@ -306,7 +401,56 @@ export default function App() {
       }
 
       pendingHashRef.current = hashPart || null;
-      setRoute(nextRoute);
+
+      const currentGroupKey = getRouteGroupKey(route);
+      const nextGroupKey = getRouteGroupKey(nextRoute);
+      const shouldRunHalo =
+        currentGroupKey !== nextGroupKey && !getActiveCaseStudyTransition();
+
+      if (!shouldRunHalo) {
+        setRoute(nextRoute);
+        return;
+      }
+
+      // Resolve transition origin from recent click/pointer, active element, or top-center nav
+      const now = performance.now();
+      const recentClick = lastClickOriginRef.current;
+      let origin: { x: number; y: number };
+      if (recentClick && now - recentClick.time < 650) {
+        origin = { x: recentClick.x, y: recentClick.y };
+      } else {
+        const activeRect =
+          document.activeElement instanceof Element
+            ? document.activeElement.getBoundingClientRect()
+            : null;
+        if (activeRect && activeRect.width > 0 && activeRect.height > 0) {
+          origin = {
+            x: activeRect.left + activeRect.width / 2,
+            y: activeRect.top + activeRect.height / 2,
+          };
+        } else {
+          origin = { x: window.innerWidth / 2, y: 26 };
+        }
+      }
+
+      skipRouteMotionRef.current = true;
+      const started = runFullPageHaloTransition(
+        origin,
+        async () => {
+          try {
+            await preloadRouteChunk(nextRoute);
+            flushSync(() => {
+              setRoute(nextRoute);
+            });
+          } finally {
+            skipRouteMotionRef.current = false;
+          }
+        },
+        DEFAULT_HALO_CONFIG,
+      );
+      if (!started) {
+        skipRouteMotionRef.current = false;
+      }
     },
     [route],
   );
@@ -323,14 +467,7 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  const routeKey =
-    route.page === 'case-study'
-      ? `case-study-${route.slug}`
-      : route.page === 'note-detail'
-        ? `note-detail-${route.slug}`
-        : route.page === 'design-system'
-          ? 'design-system'
-          : route.page;
+  const routeKey = getRouteGroupKey(route);
 
   const prevRouteKeyRef = useRef(routeKey);
 
@@ -343,11 +480,13 @@ export default function App() {
     const targetHash = pendingHashRef.current;
     if (targetHash) {
       pendingHashRef.current = null;
-      window.requestAnimationFrame(() => {
-        if (!scrollToElementById(targetHash)) {
-          scrollToTop('auto');
-        }
-      });
+      if (!scrollToElementById(targetHash, { behavior: 'auto' })) {
+        window.requestAnimationFrame(() => {
+          if (!scrollToElementById(targetHash, { behavior: 'auto' })) {
+            scrollToTop('auto');
+          }
+        });
+      }
       return;
     }
     scrollToTop('auto');
@@ -384,7 +523,7 @@ export default function App() {
         origin:
           typeof window !== 'undefined' && window.location.origin
             ? window.location.origin
-            : 'https://aaravsen.design',
+            : 'https://rohitsai.design',
       }),
     [route, activeProject, activeNote],
   );
@@ -430,18 +569,21 @@ export default function App() {
         <main
           id="main-content"
           tabIndex={-1}
-          className="min-h-[calc(100dvh-52px)] flex-1 scroll-mt-[var(--scroll-offset-header)] focus:outline-none"
+          className="min-h-[calc(100dvh-64px)] flex-1 scroll-mt-[var(--scroll-offset-header)] focus:outline-none"
         >
           <motion.div
             key={routeKey}
             initial={
-              reducedMotion || hasCardTransition || isInitialRouteMount
+              reducedMotion ||
+              hasCardTransition ||
+              isInitialRouteMount ||
+              skipRouteMotionRef.current
                 ? false
                 : { opacity: 0, y: 6 }
             }
             animate={{ opacity: 1, y: 0 }}
             transition={
-              reducedMotion || hasCardTransition
+              reducedMotion || hasCardTransition || skipRouteMotionRef.current
                 ? { duration: 0.01 }
                 : { duration: 0.28, ease: EASE_APPLE }
             }

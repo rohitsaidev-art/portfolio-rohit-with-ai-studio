@@ -46,6 +46,7 @@ import {
 import { showToast } from '../utils/toast';
 import { FoundationsSection } from '../components/workshop/FoundationsSection';
 import { ComponentsSection } from '../components/workshop/ComponentsSection';
+import { CustomInteractiveSection } from '../components/workshop/CustomInteractiveSection';
 import type { InspectedComponentSummary } from '../components/workshop/ComponentLibraryView';
 import { MotionIconsSoundSection } from '../components/workshop/MotionIconsSoundSection';
 import { EffectsLabSection } from '../components/workshop/EffectsLabSection';
@@ -62,6 +63,7 @@ import {
 } from '../components/workshop/WorkbenchArchiveDrawer';
 import type { ArchiveOriginRect } from '../components/workshop/WorkbenchCanvasView';
 import { TocLabPage } from './TocLabPage';
+import { FlexCarouselLabPage } from './FlexCarouselLabPage';
 import { ChevronLeft, Moon, PanelLeft, Sun, X } from 'lucide-react';
 
 interface DesignWorkshopPageProps {
@@ -510,9 +512,9 @@ export function DesignWorkshopPage({
   );
 
   return (
-    <div className="min-h-[calc(100vh-52px)] bg-[var(--apple-bg)] text-[var(--apple-label-primary)]">
+    <div className="min-h-[calc(100vh-64px)] bg-[var(--apple-bg)] text-[var(--apple-label-primary)]">
       {/* Mobile / Tablet Sticky Studio Bar (< lg) */}
-      <div className="editorial-nav-surface sticky top-[52px] z-30 border-b border-[var(--apple-separator)] lg:hidden">
+      <div className="editorial-nav-surface sticky top-[64px] z-30 border-b border-[var(--apple-separator)] lg:hidden">
         <div className="flex h-[48px] items-center justify-between gap-2 px-3 sm:px-6">
           <button
             ref={mobileMenuTriggerRef}
@@ -597,10 +599,10 @@ export function DesignWorkshopPage({
       </AnimatePresence>
 
       {/* Persistent Two-Column Studio Workspace */}
-      <div className="flex min-h-[calc(100vh-52px)]">
+      <div className="flex min-h-[calc(100vh-64px)]">
         <aside
           aria-label="Design Studio sidebar"
-          className="sticky top-[52px] hidden h-[calc(100vh-52px)] w-[248px] shrink-0 border-r border-[var(--apple-separator-subtle)] bg-[var(--apple-bg)] lg:block"
+          className="sticky top-[64px] hidden h-[calc(100vh-64px)] w-[248px] shrink-0 border-r border-[var(--apple-separator-subtle)] bg-[var(--apple-bg)] lg:block"
         >
           {renderSidebarNavigation(false)}
         </aside>
@@ -870,6 +872,14 @@ export function DesignWorkshopPage({
                 />
               )}
 
+              {section === 'custom-interactive' && (
+                <CustomInteractiveSection
+                  sandboxPalette={sandboxPrefs.palette}
+                  sandboxTheme={sandboxPrefs.theme}
+                  onNavigate={onNavigate}
+                />
+              )}
+
               {section === 'patterns' && (
                 <PatternsSection
                   sandboxPalette={sandboxPrefs.palette}
@@ -925,6 +935,10 @@ export function DesignWorkshopPage({
                   }}
                   onNavigate={onNavigate}
                 />
+              )}
+
+              {section === 'carousel-lab' && (
+                <FlexCarouselLabPage embedded onNavigate={onNavigate} />
               )}
 
               {section === 'experiments' && (

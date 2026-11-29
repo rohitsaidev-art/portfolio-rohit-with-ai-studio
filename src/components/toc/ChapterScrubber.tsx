@@ -220,7 +220,8 @@ export function ChapterScrubber({
     return idx >= 0 ? idx : 0;
   }, [chapters, activeChapterId, currentIndex, observedId]);
 
-  const isExpanded = isHovered || isFocusWithin;
+  const isOnOverview = resolvedActiveIndex === 0;
+  const isExpanded = isOnOverview || isHovered || isFocusWithin;
 
   const handleSelectChapter = (chapter: Chapter, index: number) => {
     playTick();
@@ -295,9 +296,19 @@ export function ChapterScrubber({
       onBlur={handleBlur}
       className={className ? `toc-scrubber ${className}` : 'toc-scrubber'}
     >
-      <ol onKeyDown={handleKeyDown} className="toc-scrubber-list">
+      <ol onKeyDown={handleKeyDown} className="toc-scrubber-list relative">
+        {/* Continuous fluid gliding active blue indicator — moves smoothly from row to row without cuts */}
+        <span
+          aria-hidden="true"
+          style={{
+            transform: `translate3d(0, ${resolvedActiveIndex * 32 + 15}px, 0)`,
+          }}
+          className="toc-scrubber-glider pointer-events-none absolute left-0 top-0 z-10 h-[2px] w-[18px] rounded-full bg-[var(--toc-scrubber-tick-active)] will-change-transform"
+        />
+
         {chapters.map((chapter, index) => {
           const isActive = index === resolvedActiveIndex;
+          const staggerMs = isActive ? 0 : Math.min(index * 18, 110);
 
           return (
             <li key={chapter.id} className="m-0 p-0">
@@ -321,7 +332,12 @@ export function ChapterScrubber({
                   />
                 </span>
 
-                <span className="toc-scrubber-label">{chapter.title}</span>
+                <span
+                  style={{ transitionDelay: `${staggerMs}ms` }}
+                  className="toc-scrubber-label"
+                >
+                  {chapter.title}
+                </span>
               </button>
             </li>
           );

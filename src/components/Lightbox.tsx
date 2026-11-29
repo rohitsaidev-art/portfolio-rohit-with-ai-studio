@@ -1,13 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { EASE_APPLE } from '../utils/motion';
 import { playTick } from '../utils/soundEngine';
-import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Layers, X, ZoomIn, ZoomOut } from 'lucide-react';
 
 export interface LightboxImage {
+  /** Image URL (required for image plates; optional for custom interactive media nodes) */
   src: string;
   alt: string;
   caption?: string;
+  /** Optional short label shown in top-left counter & bottom filmstrip (e.g. "Cover", "Interactive Prototype") */
+  label?: string;
+  /** Defaults to 'image'; use 'node' to inspect live interactive case-study media (prototypes, diagrams) */
+  kind?: 'image' | 'node';
+  /** Custom interactive media renderer when kind === 'node' */
+  render?: () => ReactNode;
 }
 
 interface LightboxProps {
@@ -17,15 +25,19 @@ interface LightboxProps {
   onSelectIndex: (index: number) => void;
 }
 
-const ZOOM_STEPS = [1, 1.75, 2.5] as const;
+const ZOOM_STEPS = [1, 1.85] as const;
 
 /**
- * Upgraded Accessible Lightbox (P2.6).
- * Features:
- * - Multi-step zoom controls (1× / 1.75× / 2.5×) with scroll/pan inspection.
- * - Thumbnail filmstrip when multiple genuine assets exist.
- * - Touch swipe left/right navigation.
- * - Full keyboard navigation (Esc, Arrows, +, -, 0), Tab focus trap, and focus restoration.
+ * Minimal, Apple-grade full-viewport media viewer for case study images,
+ * interactive prototypes, and architecture plates.
+ *
+ * Keyboard navigation:
+ * - ArrowLeft / ArrowRight: step across all case study media
+ * - Home / End: jump to first / last item
+ * - 1–9: jump directly to item by index
+ * - + / - / 0 / z: zoom controls on image plates
+ * - Esc: dismiss & restore trigger focus
+ * - Tab / Shift+Tab: contained focus trap
  */
 export function Lightbox({
   images,
@@ -41,9 +53,11 @@ export function Lightbox({
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const touchStartXRef = useRef<number | null>(null);
 
-  const zoomLevel = ZOOM_STEPS[zoomIndex];
+  const activeItem = activeIndex !== null ? images[activeIndex] : null;
+  const isNodeSlide = activeItem?.kind === 'node' && typeof activeItem.render === 'function';
+  const zoomLevel = isNodeSlide ? 1 : ZOOM_STEPS[zoomIndex];
 
-  // Reset zoom whenever image changes or lightbox closes
+  // Reset zoom whenever media item changes or viewer closes
   useEffect(() => {
     setZoomIndex(0);
   }, [activeIndex, isOpen]);
@@ -74,76 +88,146 @@ export function Lightbox({
     };
   }, [isOpen]);
 
+  const handleToggleZoom = useCallback(() => {
+    if (isNodeSlide) return;
+    setZoomIndex((prev) => {
+      const next = prev === 0 ? 1 : 0;
+      playTick();
+      return next;
+    });
+  }, [isNodeSlide]);
+
   const handleZoomIn = useCallback(() => {
+    if (isNodeSlide) return;
     setZoomIndex((prev) => {
       const next = Math.min(ZOOM_STEPS.length - 1, prev + 1);
       if (next !== prev) playTick();
       return next;
     });
-  }, []);
+  }, [isNodeSlide]);
 
   const handleZoomOut = useCallback(() => {
+    if (isNodeSlide) return;
     setZoomIndex((prev) => {
       const next = Math.max(0, prev - 1);
       if (next !== prev) playTick();
       return next;
     });
-  }, []);
+  }, [isNodeSlide]);
 
   const handleResetZoom = useCallback(() => {
+    if (isNodeSlide) return;
     setZoomIndex((prev) => {
       if (prev !== 0) playTick();
       return 0;
     });
-  }, []);
+  }, [isNodeSlide]);
 
-  // Keyboard navigation + focus trap
+  const goNext = useCallback(() => {
+    if (activeIndex === null || images.length <= 1) return;
+    playTick();
+    onSelectIndex((activeIndex + 1) % images.length);
+  }, [activeIndex, images.length, onSelectIndex]);
+
+  const goPrev = useCallback(() => {
+    if (activeIndex === null || images.length <= 1) return;
+    playTick();
+    onSelectIndex((activeIndex - 1 + images.length) % images.length);
+  }, [activeIndex, images.length, onSelectIndex]);
+
+  // Full keyboard navigation + Tab focus trap
   useEffect(() => {
     if (!isOpen || activeIndex === null) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const isTextInput =
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target?.isContentEditable === true;
+
       if (event.key === 'Escape') {
         event.preventDefault();
         onClose();
         return;
       }
 
+      if (isTextInput) return;
+
       if (event.key === 'ArrowRight' && images.length > 1) {
         event.preventDefault();
-        playTick();
-        onSelectIndex((activeIndex + 1) % images.length);
+        goNext();
         return;
       }
 
       if (event.key === 'ArrowLeft' && images.length > 1) {
         event.preventDefault();
+        goPrev();
+        return;
+      }
+
+      if (event.key === 'Home' && images.length > 1 && activeIndex !== 0) {
+        event.preventDefault();
         playTick();
-        onSelectIndex((activeIndex - 1 + images.length) % images.length);
+        onSelectIndex(0);
         return;
       }
 
-      if (event.key === '+' || event.key === '=') {
+      if (
+        event.key === 'End' &&
+        images.length > 1 &&
+        activeIndex !== images.length - 1
+      ) {
         event.preventDefault();
-        handleZoomIn();
+        playTick();
+        onSelectIndex(images.length - 1);
         return;
       }
 
-      if (event.key === '-' || event.key === '_') {
-        event.preventDefault();
-        handleZoomOut();
-        return;
+      // Direct numeric jump (1–9) across media plates
+      if (
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        event.key >= '1' &&
+        event.key <= '9'
+      ) {
+        const idx = Number(event.key) - 1;
+        if (idx < images.length && idx !== activeIndex) {
+          event.preventDefault();
+          playTick();
+          onSelectIndex(idx);
+          return;
+        }
       }
 
-      if (event.key === '0') {
-        event.preventDefault();
-        handleResetZoom();
-        return;
+      if (!isNodeSlide) {
+        if (event.key === '+' || event.key === '=') {
+          event.preventDefault();
+          handleZoomIn();
+          return;
+        }
+        if (event.key === '-' || event.key === '_') {
+          event.preventDefault();
+          handleZoomOut();
+          return;
+        }
+        if (event.key === '0') {
+          event.preventDefault();
+          handleResetZoom();
+          return;
+        }
+        if (event.key.toLowerCase() === 'z' && !event.metaKey && !event.ctrlKey) {
+          event.preventDefault();
+          handleToggleZoom();
+          return;
+        }
       }
 
       if (event.key === 'Tab' && dialogRef.current) {
         const focusable = Array.from(
           dialogRef.current.querySelectorAll<HTMLElement>(
-            'button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+            'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])',
           ),
         );
         if (focusable.length === 0) return;
@@ -165,245 +249,295 @@ export function Lightbox({
     isOpen,
     activeIndex,
     images.length,
+    isNodeSlide,
     onClose,
     onSelectIndex,
+    goNext,
+    goPrev,
     handleZoomIn,
     handleZoomOut,
     handleResetZoom,
+    handleToggleZoom,
   ]);
 
   const handleTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
-    if (zoomLevel > 1 || images.length <= 1) return;
+    if (zoomLevel > 1 || images.length <= 1 || isNodeSlide) return;
     touchStartXRef.current = event.touches[0]?.clientX ?? null;
   };
 
   const handleTouchEnd = (event: React.TouchEvent<HTMLDivElement>) => {
-    if (zoomLevel > 1 || images.length <= 1 || activeIndex === null) return;
+    if (zoomLevel > 1 || images.length <= 1 || isNodeSlide || activeIndex === null) {
+      return;
+    }
     const startX = touchStartXRef.current;
     touchStartXRef.current = null;
     if (startX === null) return;
     const endX = event.changedTouches[0]?.clientX ?? startX;
     const deltaX = endX - startX;
     if (Math.abs(deltaX) < 44) return;
-
-    playTick();
     if (deltaX < 0) {
-      onSelectIndex((activeIndex + 1) % images.length);
+      goNext();
     } else {
-      onSelectIndex((activeIndex - 1 + images.length) % images.length);
+      goPrev();
     }
   };
 
-  const activeImage = activeIndex !== null ? images[activeIndex] : null;
+  if (typeof document === 'undefined') return null;
 
-  return (
+  const formattedIndex =
+    activeIndex !== null ? String(activeIndex + 1).padStart(2, '0') : '01';
+  const formattedTotal = String(images.length).padStart(2, '0');
+
+  return createPortal(
     <AnimatePresence>
-      {isOpen && activeImage && activeIndex !== null && (
+      {isOpen && activeItem && activeIndex !== null && (
         <motion.div
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
-          aria-label="Full-screen image viewer"
+          aria-label={activeItem.label ? `${activeItem.label}, Media viewer` : 'Media viewer'}
           data-modal-open="true"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.24, ease: EASE_APPLE }}
+          transition={{ duration: 0.2, ease: EASE_APPLE }}
           onClick={onClose}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1D1D1F]/80 p-4 sm:p-8 print:hidden"
+          className="fixed inset-0 z-[90] flex flex-col justify-between bg-[#09090B]/92 backdrop-blur-2xl print:hidden"
         >
-          <motion.div
-            ref={dialogRef}
-            initial={{ opacity: 0, scale: 0.96, y: 12 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.97, y: 8 }}
-            transition={{ duration: 0.34, ease: EASE_APPLE }}
-            onClick={(event) => event.stopPropagation()}
-            className="apple-modal relative flex max-h-[92vh] w-full max-w-[1140px] flex-col overflow-hidden rounded-[20px] bg-[var(--apple-surface-elevated)]"
+          {/* Screen-reader live announcement on slide change */}
+          <div className="sr-only" aria-live="polite" aria-atomic="true">
+            {`Item ${activeIndex + 1} of ${images.length}: ${activeItem.label ?? activeItem.alt}`}
+          </div>
+
+          {/* Minimal Floating Top Bar — no bordered box, pure translucent glass chrome */}
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative z-20 flex items-center justify-between px-4 py-4 sm:px-7 sm:py-5"
           >
-            {/* Header with Zoom Controls */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--apple-separator-subtle)] px-5 py-3.5 sm:px-7">
-              <div className="type-footnote flex items-center gap-2.5 font-normal text-[var(--apple-label-secondary)]">
-                <span className="font-semibold text-[var(--apple-label-primary)]">
-                  Visual Inspection
-                </span>
-                {images.length > 1 && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span className="tabular-nums">
-                      {activeIndex + 1} of {images.length}
-                    </span>
-                  </>
-                )}
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <div
-                  role="group"
-                  aria-label="Image zoom controls"
-                  className="inline-flex items-center gap-1 rounded-full bg-[var(--apple-control-tonal)] p-1"
-                >
-                  <button
-                    type="button"
-                    onClick={handleZoomOut}
-                    disabled={zoomIndex === 0}
-                    aria-label="Zoom out"
-                    title="Zoom out (-)"
-                    className="apple-btn-icon h-9 w-9 text-[var(--apple-label-primary)] disabled:opacity-35 sm:h-7 sm:w-7"
-                  >
-                    <ZoomOut size={14} strokeWidth={1.75} aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleResetZoom}
-                    aria-label={`Current zoom ${zoomLevel}x. Click to reset to 1x`}
-                    className="type-caption min-h-[36px] min-w-[44px] rounded-full px-2 py-0.5 tabular-nums text-[var(--apple-label-primary)] hover:bg-[var(--apple-control-hover)] sm:min-h-[28px]"
-                  >
-                    {Math.round(zoomLevel * 100)}%
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleZoomIn}
-                    disabled={zoomIndex === ZOOM_STEPS.length - 1}
-                    aria-label="Zoom in"
-                    title="Zoom in (+)"
-                    className="apple-btn-icon h-9 w-9 text-[var(--apple-label-primary)] disabled:opacity-35 sm:h-7 sm:w-7"
-                  >
-                    <ZoomIn size={14} strokeWidth={1.75} aria-hidden="true" />
-                  </button>
-                </div>
-
-                <button
-                  ref={closeButtonRef}
-                  type="button"
-                  onClick={onClose}
-                  aria-label="Close image viewer"
-                  className="apple-btn-icon h-11 w-11 bg-[var(--apple-control-tonal)] text-[var(--apple-label-primary)] hover:bg-[var(--apple-control-tonal-hover)] sm:h-9 sm:w-9"
-                >
-                  <X size={15} strokeWidth={1.75} aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-
-            {/* Viewport (supports zoom scroll & touch swipe) */}
-            <div
-              onTouchStart={handleTouchStart}
-              onTouchEnd={handleTouchEnd}
-              className={`relative flex flex-1 items-center justify-center bg-[var(--apple-bg-secondary)] px-5 py-6 sm:px-8 ${
-                zoomLevel > 1 ? 'overflow-auto' : 'overflow-hidden'
-              }`}
-            >
-              <button
-                type="button"
-                onClick={() => {
-                  playTick();
-                  setZoomIndex((prev) => (prev + 1) % ZOOM_STEPS.length);
-                }}
-                aria-label={
-                  zoomLevel === ZOOM_STEPS[ZOOM_STEPS.length - 1]
-                    ? 'Reset image zoom to 100%'
-                    : 'Zoom in on image'
-                }
-                className={`block rounded-[20px] focus-visible:outline-2 ${
-                  zoomLevel > 1 ? 'cursor-zoom-out' : 'cursor-zoom-in'
-                }`}
-              >
-                <img
-                  src={activeImage.src}
-                  alt={activeImage.alt}
-                  referrerPolicy="no-referrer"
-                  style={
-                    zoomLevel > 1
-                      ? {
-                          width: `${Math.round(zoomLevel * 100)}%`,
-                          maxWidth: 'none',
-                        }
-                      : undefined
-                  }
-                  className={`rounded-[20px] object-contain transition-all duration-200 ${
-                    zoomLevel === 1 ? 'max-h-[64vh] w-auto max-w-full' : 'h-auto'
-                  }`}
-                />
-              </button>
-
+            <div className="flex items-center gap-2.5 text-[12.5px] font-medium tracking-[-0.01em] text-white/60">
               {images.length > 1 && (
+                <span className="tabular-nums text-white/85">
+                  {formattedIndex}
+                  <span className="mx-1 text-white/30">/</span>
+                  {formattedTotal}
+                </span>
+              )}
+              {activeItem.label && (
                 <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playTick();
-                      onSelectIndex(
-                        (activeIndex - 1 + images.length) % images.length,
-                      );
-                    }}
-                    aria-label="Previous image"
-                    className="apple-pill-shadow absolute left-4 inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--apple-surface-elevated)] text-[var(--apple-label-primary)] transition-transform duration-150 hover:scale-105 active:scale-95 sm:left-5"
-                  >
-                    <ChevronLeft size={18} strokeWidth={1.75} aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playTick();
-                      onSelectIndex((activeIndex + 1) % images.length);
-                    }}
-                    aria-label="Next image"
-                    className="apple-pill-shadow absolute right-4 inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--apple-surface-elevated)] text-[var(--apple-label-primary)] transition-transform duration-150 hover:scale-105 active:scale-95 sm:right-5"
-                  >
-                    <ChevronRight size={18} strokeWidth={1.75} aria-hidden="true" />
-                  </button>
+                  {images.length > 1 && (
+                    <span aria-hidden="true" className="text-white/25">
+                      ·
+                    </span>
+                  )}
+                  <span className="truncate text-white/70">{activeItem.label}</span>
                 </>
               )}
             </div>
 
-            {/* Thumbnail Filmstrip (shown when > 1 genuine image exists) */}
+            {/* Compact frosted dark-glass pill matching Open-Book controls */}
+            <div className="inline-flex items-center gap-1 rounded-full border border-white/[0.12] bg-white/[0.07] p-1 backdrop-blur-xl">
+              {!isNodeSlide && (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleToggleZoom}
+                    aria-label={zoomLevel > 1 ? 'Reset zoom to 100%' : 'Zoom in to 185%'}
+                    title={zoomLevel > 1 ? 'Reset zoom (0)' : 'Zoom in (+)'}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full text-white/80 transition-[background-color,color,transform] duration-150 hover:bg-white/[0.12] hover:text-white active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/75"
+                  >
+                    {zoomLevel > 1 ? (
+                      <ZoomOut size={15} strokeWidth={1.75} aria-hidden="true" />
+                    ) : (
+                      <ZoomIn size={15} strokeWidth={1.75} aria-hidden="true" />
+                    )}
+                  </button>
+                  <span
+                    aria-hidden="true"
+                    className="mx-0.5 h-3.5 w-px bg-white/[0.14]"
+                  />
+                </>
+              )}
+              <button
+                ref={closeButtonRef}
+                type="button"
+                onClick={onClose}
+                aria-label="Close media viewer"
+                title="Close (Esc)"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full text-white/85 transition-[background-color,color,transform] duration-150 hover:bg-white/[0.14] hover:text-white active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/75"
+              >
+                <X size={16} strokeWidth={1.85} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          {/* Center Media Stage */}
+          <div
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
+            className="relative flex min-h-0 flex-1 items-center justify-center px-4 sm:px-16"
+          >
+            {/* Floating Edge Navigation Chevrons */}
+            {images.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    goPrev();
+                  }}
+                  aria-label="Previous media item"
+                  title="Previous (←)"
+                  className="absolute left-3 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.12] bg-white/[0.07] text-white/85 backdrop-blur-xl transition-[background-color,color,transform] duration-150 hover:bg-white/[0.15] hover:text-white active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/75 sm:left-6 sm:h-11 sm:w-11"
+                >
+                  <ChevronLeft size={19} strokeWidth={1.75} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    goNext();
+                  }}
+                  aria-label="Next media item"
+                  title="Next (→)"
+                  className="absolute right-3 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.12] bg-white/[0.07] text-white/85 backdrop-blur-xl transition-[background-color,color,transform] duration-150 hover:bg-white/[0.15] hover:text-white active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/75 sm:right-6 sm:h-11 sm:w-11"
+                >
+                  <ChevronRight size={19} strokeWidth={1.75} aria-hidden="true" />
+                </button>
+              </>
+            )}
+
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={`${activeIndex}-${activeItem.src}-${activeItem.label ?? ''}`}
+                initial={{ opacity: 0, scale: 0.985 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.99 }}
+                transition={{ duration: 0.16, ease: EASE_APPLE }}
+                onClick={(e) => e.stopPropagation()}
+                className={
+                  isNodeSlide
+                    ? 'max-h-[76vh] w-full max-w-[1020px] overflow-y-auto rounded-[24px] bg-[var(--apple-bg)] p-4 text-[var(--apple-label-primary)] ring-1 ring-white/[0.12] sm:p-6'
+                    : zoomLevel > 1
+                      ? 'flex max-h-[78vh] max-w-[90vw] items-start justify-start overflow-auto rounded-[16px]'
+                      : 'flex max-h-[78vh] max-w-[88vw] items-center justify-center'
+                }
+              >
+                {isNodeSlide && activeItem.render ? (
+                  <div className="[&>*:first-child]:mt-0">{activeItem.render()}</div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleToggleZoom}
+                    aria-label={
+                      zoomLevel > 1
+                        ? 'Reset image zoom to 100%'
+                        : 'Zoom in on image'
+                    }
+                    className={`block overflow-hidden rounded-[14px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${
+                      zoomLevel > 1 ? 'cursor-zoom-out' : 'cursor-zoom-in'
+                    }`}
+                  >
+                    <img
+                      src={activeItem.src}
+                      alt={activeItem.alt}
+                      referrerPolicy="no-referrer"
+                      style={
+                        zoomLevel > 1
+                          ? {
+                              width: `${Math.round(zoomLevel * 100)}%`,
+                              maxWidth: 'none',
+                            }
+                          : undefined
+                      }
+                      className={`block rounded-[14px] object-contain ${
+                        zoomLevel === 1
+                          ? 'max-h-[76vh] w-auto max-w-[86vw]'
+                          : 'h-auto'
+                      }`}
+                    />
+                  </button>
+                )}
+              </motion.div>
+            </AnimatePresence>
+          </div>
+
+          {/* Minimal Floating Bottom Caption + Compact Filmstrip + Keyboard Hint */}
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative z-20 flex flex-col items-center gap-3 px-5 pb-5 pt-3 sm:px-8 sm:pb-6"
+          >
+            {activeItem.caption && (
+              <p className="max-w-[62ch] text-center text-[13px] leading-[1.48] tracking-[-0.006em] text-white/68">
+                {activeItem.caption}
+              </p>
+            )}
+
             {images.length > 1 && (
               <div
-                aria-label="Image filmstrip"
-                className="flex items-center justify-center gap-2.5 overflow-x-auto border-t border-[var(--apple-separator-subtle)] bg-[var(--apple-surface-elevated)] px-5 py-3"
+                role="tablist"
+                aria-label="Case study media items"
+                className="flex max-w-full items-center gap-2 overflow-x-auto py-0.5"
               >
-                {images.map((img, idx) => {
+                {images.map((item, idx) => {
                   const selected = idx === activeIndex;
+                  const itemIsNode = item.kind === 'node';
                   return (
                     <button
-                      key={`${img.src}-${idx}`}
+                      key={`${item.src}-${item.label ?? idx}`}
                       type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      aria-label={`View ${item.label ?? item.alt} (${idx + 1} of ${images.length})`}
                       onClick={() => {
                         if (!selected) {
                           playTick();
                           onSelectIndex(idx);
                         }
                       }}
-                      aria-label={`View image ${idx + 1}: ${img.alt}`}
-                      aria-current={selected ? 'true' : undefined}
-                      className={`relative h-12 w-16 shrink-0 overflow-hidden rounded-[10px] transition-all duration-150 ${
-                        selected
-                          ? 'ring-2 ring-[var(--apple-blue)] ring-offset-2 ring-offset-[var(--apple-surface-elevated)]'
-                          : 'opacity-60 hover:opacity-95'
+                      className={`relative shrink-0 overflow-hidden transition-[opacity,transform,border-color,background-color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 active:scale-[0.96] ${
+                        itemIsNode
+                          ? `inline-flex h-9 items-center gap-1.5 rounded-[9px] border px-3 text-[11.5px] font-medium ${
+                              selected
+                                ? 'border-white/75 bg-white/[0.16] text-white'
+                                : 'border-white/[0.12] bg-white/[0.06] text-white/60 hover:bg-white/[0.12] hover:text-white/90'
+                            }`
+                          : `h-9 w-14 rounded-[8px] ${
+                              selected
+                                ? 'opacity-100 ring-2 ring-white ring-offset-2 ring-offset-[#09090B]'
+                                : 'opacity-45 hover:opacity-85'
+                            }`
                       }`}
                     >
-                      <img
-                        src={img.src}
-                        alt=""
-                        referrerPolicy="no-referrer"
-                        className="h-full w-full object-cover"
-                      />
+                      {itemIsNode ? (
+                        <>
+                          <Layers size={12.5} strokeWidth={1.75} aria-hidden="true" />
+                          <span>{item.label ?? `Media ${idx + 1}`}</span>
+                        </>
+                      ) : (
+                        <img
+                          src={item.src}
+                          alt=""
+                          referrerPolicy="no-referrer"
+                          className="h-full w-full object-cover"
+                        />
+                      )}
                     </button>
                   );
                 })}
               </div>
             )}
 
-            {/* Caption */}
-            {activeImage.caption && (
-              <div className="border-t border-[var(--apple-separator-subtle)] bg-[var(--apple-surface-elevated)] px-5 py-3.5 sm:px-7">
-                <p className="type-footnote measure-prose font-normal text-[var(--apple-label-secondary)]">
-                  {activeImage.caption}
-                </p>
-              </div>
-            )}
-          </motion.div>
+            <p className="hidden text-[11px] tracking-[0.01em] text-white/32 sm:block">
+              {images.length > 1
+                ? isNodeSlide
+                  ? '← → Browse media · Esc Close'
+                  : '← → Browse media · + / − Zoom · Esc Close'
+                : '+ / − Zoom · Esc Close'}
+            </p>
+          </div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }

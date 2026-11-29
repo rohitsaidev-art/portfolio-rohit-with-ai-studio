@@ -145,9 +145,9 @@ export const DEFAULT_BOOK_CUSTOMIZATION: BookCustomizationConfig = {
   showSticker: true,
   stickerAccent: 'vermilion',
   stickerRotation: -2.5,
-  stickerName: 'Aarav',
+  stickerName: 'Rohit',
   coverCaption: 'Field Notes & Craft',
-  backImprint: 'AARAV SEN · FIELD JOURNAL',
+  backImprint: 'ROHIT SAI · FIELD JOURNAL',
   collapsedWidth: 260,
 };
 
@@ -513,7 +513,7 @@ function drawCoverBase(
 
       ctx.fillStyle = foil.muted;
       ctx.font = '500 22px "Inter", sans-serif';
-      ctx.fillText((cfg.stickerName || 'Aarav').toUpperCase(), W * 0.52, titleY + 78);
+      ctx.fillText((cfg.stickerName || 'Rohit').toUpperCase(), W * 0.52, titleY + 78);
     } else {
       if (foil.highlight) {
         ctx.fillStyle = foil.highlight;
@@ -540,7 +540,7 @@ function drawCoverBase(
 }
 
 function drawNameStickerCanvas(
-  stickerName = 'Aarav',
+  stickerName = 'Rohit',
   stickerAccent: BookStickerAccent = 'vermilion',
 ): HTMLCanvasElement {
   const sw = 440;
@@ -839,7 +839,7 @@ export function generatePlaceholderBookAssets(
     ...DEFAULT_BOOK_CUSTOMIZATION,
     ...options,
   };
-  const email = options.email ?? 'hello@aaravsen.design';
+  const email = options.email ?? 'rohitsaidev@gmail.com';
   const githubHref = options.githubHref ?? 'https://github.com';
 
   const stickerCanvas = cfg.showSticker
@@ -900,7 +900,7 @@ export function generatePlaceholderBookAssets(
     ctx.fillText(cfg.coverCaption || 'Field Notes & Craft', W / 2, 325);
     ctx.fillStyle = '#78716c';
     ctx.font = '400 24px "Gochi Hand", cursive';
-    ctx.fillText(`${cfg.stickerName} · Bengaluru`, W / 2, 390);
+    ctx.fillText(`${cfg.stickerName} · Hyderabad`, W / 2, 390);
     ctx.textAlign = 'left';
   });
 
@@ -933,7 +933,7 @@ export function generatePlaceholderBookAssets(
       220,
       [
         '"Design is not just what it looks',
-        'like — it is how it responds when',
+        'like, it is how it responds when',
         'you gently tug the corner."',
       ],
       -1.8,
@@ -945,7 +945,7 @@ export function generatePlaceholderBookAssets(
     drawMountainIllustration(ctx, 84, 110, W - 168, 520);
     ctx.fillStyle = '#57534e';
     ctx.font = '400 29px "Gochi Hand", cursive';
-    ctx.fillText('Morning Ridge — Sketchbook Study', 96, 690);
+    ctx.fillText('Morning Ridge · Sketchbook Study', 96, 690);
     renderTextBlock(ctx, 84, 770, [
       'Notice how tilting or turning the page',
       'catches a subtle specular sheen across',
@@ -1020,7 +1020,7 @@ export function generatePlaceholderBookAssets(
   const side7 = buildPage('left', 6, (ctx) => {
     drawBridgeIllustration(ctx, 84, 110, W - 168, 440);
     renderTextBlock(ctx, 84, 620, [
-      'Bay Crossing — Walking Sketch',
+      'Bay Crossing · Walking Sketch',
       '',
       'Walking photography, industrial design',
       'monographs, and quiet architectural',

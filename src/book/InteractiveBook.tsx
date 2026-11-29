@@ -59,8 +59,8 @@ export function InteractiveBook({
   pageWidth = 420,
   pageHeight = 560,
   glossAlpha = 160,
-  emailToCopy = 'hello@example.com',
-  stickerAlt = 'Hello, my name is Aarav',
+  emailToCopy = 'rohitsaidev@gmail.com',
+  stickerAlt = 'Hello, my name is Rohit',
   onEmailCopied,
 }: InteractiveBookProps) {
   const hasFinePointer = useHasFinePointer();

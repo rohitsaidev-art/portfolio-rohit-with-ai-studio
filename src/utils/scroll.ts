@@ -7,7 +7,7 @@ import { getLenisInstance } from './smoothScroll';
  * - Pure helpers exported for deterministic unit testing
  */
 
-export const STICKY_HEADER_HEIGHT_PX = 52;
+export const STICKY_HEADER_HEIGHT_PX = 64;
 export const STICKY_SUBNAV_HEIGHT_PX = 52;
 export const ANCHOR_BREATHING_ROOM_PX = 28;
 

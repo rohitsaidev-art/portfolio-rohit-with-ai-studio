@@ -55,7 +55,7 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
       </div>
 
       {/* Intro */}
-      <section className="mx-auto max-w-[1160px] px-5 pb-20 pt-12 sm:px-8 sm:pb-28 sm:pt-16 print:px-0 print:pb-6 print:pt-6">
+      <section className="mx-auto max-w-[1160px] px-5 pb-12 pt-10 sm:px-8 sm:pb-16 sm:pt-14 print:px-0 print:pb-6 print:pt-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <p className="type-eyebrow text-[var(--apple-link)]">
             {ABOUT_CONTENT.eyebrow}
@@ -71,23 +71,23 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
           </button>
         </div>
 
-        <div className="mt-3 grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-12 print:block">
+        <div className="mt-4 grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12 print:block">
           <div className="lg:col-span-7">
             <h1 className="type-title-1 measure-title">
               {ABOUT_CONTENT.headline}
             </h1>
 
-            <p className="type-lead measure-lead mt-6">
+            <p className="type-lead measure-lead mt-4">
               {ABOUT_CONTENT.lead}
             </p>
 
             {/* Live Local Time */}
-            <div className="mt-7 print:hidden">
+            <div className="mt-5 print:hidden">
               <LocalTimeClock variant="inline" />
             </div>
           </div>
 
-          <div className="flex justify-center pt-4 lg:col-span-5 lg:justify-end lg:pt-0 print:hidden">
+          <div className="flex justify-center pt-2 lg:col-span-5 lg:justify-end lg:pt-0 print:hidden">
             <AboutJournalBook
               caption="Field journal · Click to open & flip pages"
             />
@@ -96,7 +96,7 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
       </section>
 
       {/* Editorial Story */}
-      <section className="bg-[var(--apple-bg-secondary)] py-20 sm:py-28 print:bg-white print:py-6">
+      <section className="bg-[var(--apple-bg-secondary)] py-14 sm:py-20 print:bg-white print:py-6">
         <div className="mx-auto grid max-w-[1160px] grid-cols-1 gap-8 px-5 sm:px-8 lg:grid-cols-12 lg:gap-12 print:px-0">
           <div className="lg:col-span-4">
             <h2 className="type-title-3">Background &amp; practice</h2>
@@ -113,10 +113,10 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
         </div>
       </section>
 
-      {/* Factual Practice & Case Study Timeline (P2.10 — strictly from genuine portfolio data) */}
+      {/* Factual Practice & Case Study Timeline */}
       <section
         aria-labelledby="practice-timeline-heading"
-        className="bg-[var(--apple-bg)] py-20 sm:py-28 print:py-6"
+        className="bg-[var(--apple-bg)] py-14 sm:py-20 print:py-6"
       >
         <div className="mx-auto max-w-[1160px] px-5 sm:px-8 print:px-0">
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
@@ -185,7 +185,7 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
       </section>
 
       {/* Design Philosophy */}
-      <section className="bg-[var(--apple-bg-secondary)] py-20 sm:py-28 print:bg-white print:py-6">
+      <section className="bg-[var(--apple-bg-secondary)] py-14 sm:py-20 print:bg-white print:py-6">
         <div className="mx-auto max-w-[1160px] px-5 sm:px-8 print:px-0">
           <p className="type-eyebrow text-[var(--apple-label-secondary)]">
             Design Philosophy
@@ -216,7 +216,7 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
       </section>
 
       {/* Capabilities & Collaborations */}
-      <section className="bg-[var(--apple-bg)] py-20 sm:py-28 print:py-6">
+      <section className="bg-[var(--apple-bg)] py-14 sm:py-20 print:py-6">
         <div className="mx-auto max-w-[1160px] px-5 sm:px-8 print:px-0">
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
             <div className="lg:col-span-4">
@@ -266,7 +266,7 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
       </section>
 
       {/* Tools, Interests & Closing CTA */}
-      <section className="bg-[var(--apple-bg-secondary)] py-20 sm:py-28 print:bg-white print:py-6">
+      <section className="bg-[var(--apple-bg-secondary)] py-14 sm:py-20 print:bg-white print:py-6">
         <div className="mx-auto max-w-[1160px] px-5 sm:px-8 print:px-0">
           <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
             <div className="lg:col-span-7">

@@ -9,6 +9,8 @@
  * live public website unless the visitor explicitly changes appearance.
  */
 
+import { cancelActiveHaloTransition } from '../transition/haloTransition';
+
 export type AppearanceMode = 'light' | 'dark' | 'system';
 export type ResolvedTheme = 'light' | 'dark';
 
@@ -44,15 +46,20 @@ function detectSystemTheme(): ResolvedTheme {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
-const THEME_TRANSITION_DELAY_MS = 85;
-const THEME_FALLBACK_TRANSITION_MS = 480;
+const THEME_TRANSITION_DELAY_MS = 185;
+const THEME_FALLBACK_TRANSITION_MS = 740;
 
 let pendingThemeTimer: number | null = null;
 let fallbackCleanupTimer: number | null = null;
 
 type DocumentWithViewTransition = Document & {
-  startViewTransition?: (callback: () => void) => { finished: Promise<void> };
+  startViewTransition?: (callback: () => void) => {
+    finished: Promise<void>;
+    skipTransition?: () => void;
+  };
 };
+
+let activeAppearanceVt: { finished: Promise<void>; skipTransition?: () => void } | null = null;
 
 function loadStoredAppearanceMode(): AppearanceMode {
   if (typeof window === 'undefined') return 'light';
@@ -118,11 +125,24 @@ export function applyAppearanceToDocument(
 
     if (typeof doc.startViewTransition === 'function') {
       try {
-        doc.startViewTransition(() => {
+        cancelActiveHaloTransition();
+        activeAppearanceVt?.skipTransition?.();
+        root.removeAttribute('data-halo-vt');
+        root.setAttribute('data-theme-vt', 'active');
+
+        const vt = doc.startViewTransition(() => {
           commitResolvedThemeToDom(resolved);
+        });
+        activeAppearanceVt = vt;
+        vt.finished.finally(() => {
+          if (activeAppearanceVt === vt) {
+            activeAppearanceVt = null;
+            root.removeAttribute('data-theme-vt');
+          }
         });
         return;
       } catch {
+        root.removeAttribute('data-theme-vt');
         // Fall through to CSS fade fallback
       }
     }

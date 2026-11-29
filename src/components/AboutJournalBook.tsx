@@ -25,7 +25,7 @@ export function AboutJournalBook({
   const [assets, setAssets] = useState<GeneratedBookAssets | null>(null);
 
   const mergedConfig = useMemo<BookCustomizationConfig>(() => {
-    const firstName = SITE_CONFIG.name.split(' ')[0] || 'Aarav';
+    const firstName = SITE_CONFIG.name.split(' ')[0] || 'Rohit';
     return {
       ...DEFAULT_BOOK_CUSTOMIZATION,
       stickerName: firstName,

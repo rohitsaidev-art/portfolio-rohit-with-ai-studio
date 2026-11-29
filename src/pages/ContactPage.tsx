@@ -151,7 +151,7 @@ export function ContactPage() {
                   <span className="font-semibold text-[var(--apple-label-primary)]">
                     {submittedRecord.projectType}
                   </span>
-                  . Your note has been logged locally in this preview—you can open it directly in your email client or send another message below.
+                  . Your note has been logged locally in this preview. You can open it directly in your email client or send another message below.
                 </p>
 
                 <dl className="mt-6 space-y-2.5 border-t border-[var(--apple-separator)] pt-5 text-[15px]">
@@ -320,7 +320,7 @@ export function ContactPage() {
                     >
                       <option value="Flexible / Exploratory">Flexible / Exploratory</option>
                       <option value="Within 1 month">Within 1 month</option>
-                      <option value="Next 1–3 months">Next 1–3 months</option>
+                      <option value="Next 1 to 3 months">Next 1 to 3 months</option>
                       <option value="Q2 2027 or later">Q2 2027 or later</option>
                     </select>
                     <ChevronDown

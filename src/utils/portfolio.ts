@@ -183,7 +183,7 @@ export function parseRoute(pathname: string): RouteMatch {
   }
 
   if (normalized === '/flex-carousel' || normalized === '/carousel-lab') {
-    return { page: 'flex-carousel' };
+    return { page: 'design-system', section: 'carousel-lab' };
   }
 
   const workMatch = normalized.match(/^\/work\/([a-z0-9-]+)$/i);
@@ -191,7 +191,7 @@ export function parseRoute(pathname: string): RouteMatch {
     return { page: 'case-study', slug: workMatch[1].toLowerCase() };
   }
 
-  if (normalized === '/notes') {
+  if (normalized === '/notes' || normalized === '/play') {
     return { page: 'notes' };
   }
 
@@ -221,6 +221,9 @@ export function parseRoute(pathname: string): RouteMatch {
   if (normalized === '/design-system/components') {
     return { page: 'design-system', section: 'components' };
   }
+  if (normalized === '/design-system/custom-interactive') {
+    return { page: 'design-system', section: 'custom-interactive' };
+  }
   if (normalized === '/design-system/patterns') {
     return { page: 'design-system', section: 'patterns' };
   }
@@ -244,6 +247,9 @@ export function parseRoute(pathname: string): RouteMatch {
   }
   if (normalized === '/design-system/toc-lab') {
     return { page: 'design-system', section: 'toc-lab' };
+  }
+  if (normalized === '/design-system/carousel-lab') {
+    return { page: 'design-system', section: 'carousel-lab' };
   }
   if (normalized === '/design-system/experiments') {
     return { page: 'design-system', section: 'experiments' };

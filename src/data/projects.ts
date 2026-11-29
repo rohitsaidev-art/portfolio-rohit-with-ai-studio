@@ -49,12 +49,15 @@ export interface ProjectBeforeAfterPair {
   caption?: string;
 }
 
+export type ProjectCardCategory = 'Mobile' | 'SaaS' | 'Website' | 'Branding';
+
 export interface ProjectCardTestimonial {
   quote: string;
   authorName: string;
   designation: string;
   avatarInitials: string;
   avatarPalette: readonly [string, string];
+  avatarSrc?: string;
 }
 
 export interface CaseStudyProject {
@@ -64,6 +67,8 @@ export interface CaseStudyProject {
   shortDescription: string;
   cardSummary: string;
   cardTestimonial?: ProjectCardTestimonial;
+  cardCategories?: readonly ProjectCardCategory[];
+  cardIndustry?: string;
   industry: string;
   tags: string[];
   category: string;
@@ -136,15 +141,19 @@ export const PROJECTS: CaseStudyProject[] = [
     tagline: 'A shared operational workspace connecting event organizers with independent stall vendors.',
     shortDescription:
       'Simplifying floor-plan allocation, vendor onboarding, and live logistics for multi-stall exhibitions and pop-up markets.',
-    cardSummary: 'Floor-plan booking and vendor logistics workspace.',
+    cardSummary:
+      'A spatial floor-plan booking and live ops workspace built to keep event teams and vendors in sync.',
     cardTestimonial: {
       quote:
-        'Replacing our PDF floor plans with Aarav’s spatial workspace cut vendor onboarding back-and-forth in half before launch.',
+        'Replacing our PDF floor plans with Rohit’s spatial workspace cut vendor onboarding back-and-forth in half before launch.',
       authorName: 'Rohan Kulkarni',
       designation: 'Co-Founder, StallSync',
       avatarInitials: 'RK',
       avatarPalette: ['#5d6f82', '#333e4a'],
+      avatarSrc: '/src/assets/images/avatar_rohan_kulkarni_1795900183428.jpg',
     },
+    cardCategories: ['SaaS', 'Website'],
+    cardIndustry: 'Events',
     industry: 'Events & Marketplaces',
     tags: ['SaaS', 'Web App'],
     category: 'Product Design',
@@ -173,7 +182,7 @@ export const PROJECTS: CaseStudyProject[] = [
     challenge: {
       heading: 'Physical spaces do not fit cleanly inside flat spreadsheets.',
       paragraphs: [
-        'Event organizers typically coordinate stall assignments across static PDF diagrams, email attachments, and chat groups. When a vendor requests a corner spot with electrical access—or cancels days before opening—every dependent detail has to be updated manually.',
+        'Event organizers typically coordinate stall assignments across static PDF diagrams, email attachments, and chat groups. When a vendor requests a corner spot with electrical access, or cancels days before opening, every dependent detail has to be updated manually.',
         'On the vendor side, independent makers struggle to evaluate whether a stall location matches their foot-traffic expectations, booth dimensions, or setup requirements before committing to fees.',
       ],
       highlightStatement:
@@ -218,7 +227,7 @@ export const PROJECTS: CaseStudyProject[] = [
         },
         {
           title: 'Linear approval cadence',
-          description: 'Applications progress through four transparent states—Draft, In Review, Reserved, Ready for Load-in.',
+          description: 'Applications progress through four transparent states: Draft, In Review, Reserved, and Ready for Load-in.',
         },
       ],
     },
@@ -292,15 +301,19 @@ export const PROJECTS: CaseStudyProject[] = [
     tagline: 'An exploration of frictionless music identification and personal listening memory.',
     shortDescription:
       'Rethinking how listeners capture overheard tracks, revisit fleeting discoveries, and organize music directly from the mobile web.',
-    cardSummary: 'Instant music recognition and personal listening shelf.',
+    cardSummary:
+      'An instant mobile web app for capturing overheard songs and saving them to a calm listening shelf.',
     cardTestimonial: {
       quote:
-        'It finally feels as immediate as opening a camera—one tap captures the track, and the shelf preserves where you heard it.',
+        'It finally feels as immediate as opening a camera. One tap captures the track, and the shelf preserves where you heard it.',
       authorName: 'Meera Nair',
       designation: 'Product Lead, Resonant Audio',
       avatarInitials: 'MN',
       avatarPalette: ['#7c6458', '#463831'],
+      avatarSrc: '/src/assets/images/avatar_meera_nair_1795900184788.jpg',
     },
+    cardCategories: ['Mobile'],
+    cardIndustry: 'Music & Audio',
     industry: 'Music & Audio',
     tags: ['Mobile App', 'PWA'],
     category: 'Mobile Web & Interaction',
@@ -315,7 +328,7 @@ export const PROJECTS: CaseStudyProject[] = [
     cardLayout: 'large',
     prototypeKind: 'music-discovery-pwa',
     overview: {
-      tldr: 'A lightweight Progressive Web App concept designed around a single moment: hearing an unfamiliar song in a café or film and saving it before the moment passes—without app-store friction or cluttered social feeds.',
+      tldr: 'A lightweight Progressive Web App concept designed around a single moment: hearing an unfamiliar song in a café or film and saving it before the moment passes, without app-store friction or cluttered social feeds.',
       context:
         'Many audio recognition tools have expanded into noisy media portals. This exploration strips the experience back to fast capture, calm listening history, and contextual memory (where and when you heard a track).',
       deliverables: [
@@ -366,7 +379,7 @@ export const PROJECTS: CaseStudyProject[] = [
       principles: [
         {
           title: 'Single primary gesture',
-          description: 'Tap once to listen, tap again to cancel—no hidden modes or nested sub-menus.',
+          description: 'Tap once to listen, tap again to cancel, with no hidden modes or nested sub-menus.',
         },
         {
           title: 'Honest audio feedback',
@@ -387,7 +400,7 @@ export const PROJECTS: CaseStudyProject[] = [
           label: 'Iteration 01',
           stage: 'Full-screen kinetic equalizer',
           summary: 'Animated bars spanning the full viewport while audio sampling ran.',
-          decision: 'Scaled back—felt theatrical and obscured the navigation bar and recent captures.',
+          decision: 'Scaled back because it felt theatrical and obscured the navigation bar and recent captures.',
         },
         {
           label: 'Iteration 02',
@@ -417,7 +430,7 @@ export const PROJECTS: CaseStudyProject[] = [
         },
         {
           title: 'Lightweight Personal Shelf',
-          body: 'Saved tracks appear cleanly with unboxed metadata—artist, album year, and capture note—keeping reading effortless.',
+          body: 'Saved tracks appear cleanly with unboxed metadata (artist, album year, and capture note) to keep reading effortless.',
         },
       ],
       gallery: [
@@ -433,7 +446,7 @@ export const PROJECTS: CaseStudyProject[] = [
     reflections: {
       heading: 'Restraint makes frequent utilities feel timeless.',
       summary:
-        'Designing a music utility in light mode pushed me to rely on proportion, pacing, and sound-responsive motion rather than visual effects. Even small timing adjustments—like a 180ms settle when a match resolves—noticeably changed how trustworthy the tool felt.',
+        'Designing a music utility in light mode pushed me to rely on proportion, pacing, and sound-responsive motion rather than visual effects. Even small timing adjustments, like a 180ms settle when a match resolves, noticeably changed how trustworthy the tool felt.',
       learnings: [
         'State continuity between capture and result reduces perceived latency even when network matching takes a few seconds.',
         'Micro-interactions carry more weight when the surrounding chrome stays completely still.',
@@ -448,7 +461,8 @@ export const PROJECTS: CaseStudyProject[] = [
     tagline: 'An experimental gesture-controlled interactive gaming experience driven by real-time hand tracking.',
     shortDescription:
       'Exploring expressive webcam hand-mudra input, diegetic feedback, and accessible onboarding for a browser-based interactive game.',
-    cardSummary: 'Webcam hand-mudra controlled browser game study.',
+    cardSummary:
+      'A browser-based fantasy game controlled by live webcam hand mudras with forgiving pose timing and cues.',
     cardTestimonial: {
       quote:
         'Turning raw webcam landmarks into responsive, forgiving mudra casting without a single tutorial wall is rare interaction craft.',
@@ -456,7 +470,10 @@ export const PROJECTS: CaseStudyProject[] = [
       designation: 'Creative Director, Studio K',
       avatarInitials: 'VD',
       avatarPalette: ['#6c5c7a', '#3d3347'],
+      avatarSrc: '/src/assets/images/avatar_vikram_deshmukh_1795900184866.jpg',
     },
+    cardCategories: ['Website'],
+    cardIndustry: 'Gaming',
     industry: 'Gaming & Interactive',
     tags: ['Interactive Web', 'Vision'],
     category: 'Experimental Interaction',
@@ -474,7 +491,7 @@ export const PROJECTS: CaseStudyProject[] = [
       tools: ['MediaPipe', 'React'],
     },
     overview: {
-      tldr: 'An interactive browser game experiment where players cast protective seals and counter threats using real-time hand mudras captured through a standard laptop webcam—no controller or keyboard required.',
+      tldr: 'An interactive browser game experiment where players cast protective seals and counter threats using real-time hand mudras captured through a standard laptop webcam, with no controller or keyboard required.',
       context:
         'Camera-driven interfaces often suffer from jitter, confusing posture expectations, and frustrating false negatives. The design goal was turning computer-vision hand landmarks into an intuitive, readable, and forgiving interactive rhythm.',
       deliverables: [
@@ -519,7 +536,7 @@ export const PROJECTS: CaseStudyProject[] = [
     approach: {
       heading: 'Making invisible recognition thresholds visibly intuitive.',
       paragraphs: [
-        'I designed a three-gesture core vocabulary—Ward (Abhaya), Focus (Jnana), and Break (Shunya)—chosen for distinct landmark geometry and effortless physical transitions. Each gesture maps to a clear geometric arc that fills smoothly as recognition confidence locks.',
+        'I designed a three-gesture core vocabulary: Ward (Abhaya), Focus (Jnana), and Break (Shunya), chosen for distinct landmark geometry and effortless physical transitions. Each gesture maps to a clear geometric arc that fills smoothly as recognition confidence locks.',
         'Privacy and permission states were treated with equal care: players understand why the camera is requested, see that processing remains local in the browser, and can calibrate in seconds.',
       ],
       principles: [
@@ -592,7 +609,7 @@ export const PROJECTS: CaseStudyProject[] = [
     reflections: {
       heading: 'Novel input succeeds when feedback feels predictable.',
       summary:
-        'Building around webcam vision taught me to design for uncertainty. Unlike deterministic mouse clicks, camera input lives on a confidence spectrum—good UX turns that probabilistic signal into something players feel in control of.',
+        'Building around webcam vision taught me to design for uncertainty. Unlike deterministic mouse clicks, camera input lives on a confidence spectrum, and good UX turns that probabilistic signal into something players feel in control of.',
       learnings: [
         'Fewer, strongly differentiated gestures create richer play than a large set of fragile poses.',
         'Prototyping directly with real sensor latency reveals UX truths impossible to predict in static wireframes.',
@@ -607,15 +624,19 @@ export const PROJECTS: CaseStudyProject[] = [
     tagline: 'Enterprise trust and safety digital experience built for calm clarity under high-stakes decisions.',
     shortDescription:
       'Structuring risk signal review, policy transparency, and brand presence for an enterprise trust and safety platform.',
-    cardSummary: 'Enterprise risk triage and explainability console.',
+    cardSummary:
+      'An enterprise trust and safety console built to turn high-stakes risk signals into calm, clear review.',
     cardTestimonial: {
       quote:
-        'Aarav moved our risk console away from alarmist security tropes into an evidence-first review flow buyers immediately trust.',
+        'Rohit moved our risk console away from alarmist security tropes into an evidence-first review flow buyers immediately trust.',
       authorName: 'Ananya Iyer',
       designation: 'VP of Engineering, Precognition Labs',
       avatarInitials: 'AI',
       avatarPalette: ['#4f6b66', '#2c3d3a'],
+      avatarSrc: '/src/assets/images/avatar_ananya_iyer_1795900187768.jpg',
     },
+    cardCategories: ['SaaS', 'Website'],
+    cardIndustry: 'Trust & Safety',
     industry: 'Trust & Safety',
     tags: ['Web Design', 'Enterprise'],
     category: 'Enterprise & Web Design',
@@ -626,11 +647,11 @@ export const PROJECTS: CaseStudyProject[] = [
     platform: 'Web',
     coverImage: '/src/assets/images/project_precognition_cover_1795571336612.jpg',
     coverAlt: 'Precision optical glass prisms and frosted borosilicate lenses aligned on a light architectural surface',
-    coverCaption: 'Visual direction grounded in optical clarity—revealing signal structure without alarmist security clichés.',
+    coverCaption: 'Visual direction grounded in optical clarity, revealing signal structure without alarmist security clichés.',
     cardLayout: 'compact',
     prototypeKind: 'precognition-labs',
     overview: {
-      tldr: 'Precognition Labs needed a composed digital presence and analyst review workflow that communicated institutional rigor—moving away from dark cyber-security stereotypes toward transparent, evidence-first decision interfaces.',
+      tldr: 'Precognition Labs needed a composed digital presence and analyst review workflow that communicated institutional rigor, moving away from dark cyber-security stereotypes toward transparent, evidence-first decision interfaces.',
       context:
         'Trust and safety teams evaluate nuanced risk signals at scale. Both prospective enterprise buyers and daily analysts need interfaces that explain why a signal was surfaced rather than presenting opaque scores.',
       deliverables: [
@@ -702,7 +723,7 @@ export const PROJECTS: CaseStudyProject[] = [
           label: 'Iteration 01',
           stage: 'Card-based alert feed',
           summary: 'Stacked summary cards with nested chips for each triggered heuristic.',
-          decision: 'Replaced—nested chips created visual clutter and slowed side-by-side comparison across cases.',
+          decision: 'Replaced because nested chips created visual clutter and slowed side-by-side comparison across cases.',
         },
         {
           label: 'Iteration 02',
@@ -721,7 +742,7 @@ export const PROJECTS: CaseStudyProject[] = [
     solution: {
       heading: 'A composed interface for high-judgment work.',
       intro:
-        'The resulting web presence and triage schematic establish a distinct voice in trust and safety—quiet, transparent, and built for real operational scrutiny.',
+        'The resulting web presence and triage schematic establish a distinct voice in trust and safety: quiet, transparent, and built for real operational scrutiny.',
       prototypeTitle: 'Interactive Signal Triage & Attribution Study',
       prototypeCaption:
         'Switch between case severity levels to see how evidence factors, policy clauses, and review actions stay structured without visual noise.',
@@ -732,7 +753,7 @@ export const PROJECTS: CaseStudyProject[] = [
         },
         {
           title: 'Calm Decision Controls',
-          body: 'Clear human-in-the-loop outcomes—Approve, Request Verification, Escalate—with unambiguous confirmation copy.',
+          body: 'Clear human-in-the-loop outcomes (Approve, Request Verification, Escalate) with unambiguous confirmation copy.',
         },
       ],
       gallery: [
@@ -763,7 +784,8 @@ export const PROJECTS: CaseStudyProject[] = [
     tagline: 'Cohesive SaaS workspace and modular product design across connected business tools.',
     shortDescription:
       'Unifying multi-app navigation, modular component foundations, and daily workflow clarity for a growing SaaS suite.',
-    cardSummary: 'Unified workspace shell and modular token system.',
+    cardSummary:
+      'A unified multi-app workspace shell and token system built to scale dense operational tools with ease.',
     cardTestimonial: {
       quote:
         'Five previously fragmented business tools now share one calm spatial grammar and token language our engineers love shipping.',
@@ -771,7 +793,10 @@ export const PROJECTS: CaseStudyProject[] = [
       designation: 'Head of Product, HubApps',
       avatarInitials: 'DP',
       avatarPalette: ['#58657c', '#313947'],
+      avatarSrc: '/src/assets/images/avatar_dev_patel_1795900186344.jpg',
     },
+    cardCategories: ['SaaS', 'Branding'],
+    cardIndustry: 'Enterprise',
     industry: 'B2B SaaS',
     tags: ['SaaS', 'Design System'],
     category: 'SaaS & Design Systems',
@@ -800,7 +825,7 @@ export const PROJECTS: CaseStudyProject[] = [
     challenge: {
       heading: 'Scaling product breadth without fragmenting the interface.',
       paragraphs: [
-        'Each tool inside a multi-app suite has distinct data needs—some require spacious editorial overviews, while others demand compact operational tables. Forcing every screen into one rigid layout hurts usability, yet allowing unconstrained variations breaks system coherence.',
+        'Each tool inside a multi-app suite has distinct data needs: some require spacious editorial overviews, while others demand compact operational tables. Forcing every screen into one rigid layout hurts usability, yet allowing unconstrained variations breaks system coherence.',
         'The goal was designing a shared foundation flexible enough to serve varied workflows while preserving predictable controls, spacing, and visual calm.',
       ],
       highlightStatement:
@@ -831,7 +856,7 @@ export const PROJECTS: CaseStudyProject[] = [
     approach: {
       heading: 'Modular geometry built on semantic tokens.',
       paragraphs: [
-        'I designed a three-tier surface architecture—canvas, primary sheet, and quiet secondary surface—governed by consistent corner radii and hairline dividers. Every component adapts cleanly across Compact, Balanced, and Spacious density presets without losing proportion.',
+        'I designed a three-tier surface architecture (canvas, primary sheet, and quiet secondary surface) governed by consistent corner radii and hairline dividers. Every component adapts cleanly across Compact, Balanced, and Spacious density presets without losing proportion.',
         'Documentation focused on practical usage decisions: when to use a drawer versus a dedicated view, how empty states guide first action, and how destructive confirmations should read.',
       ],
       principles: [
@@ -864,7 +889,7 @@ export const PROJECTS: CaseStudyProject[] = [
           label: 'Iteration 02',
           stage: 'Top-only mega-menu navigation',
           summary: 'Moved all app links into dropdown trays along the top header.',
-          decision: 'Set aside—hid current workspace location during deep multi-step tasks.',
+          decision: 'Set aside because it hid current workspace location during deep multi-step tasks.',
         },
         {
           label: 'Iteration 03',
@@ -904,7 +929,7 @@ export const PROJECTS: CaseStudyProject[] = [
     reflections: {
       heading: 'Design systems succeed when they feel effortless to adopt.',
       summary:
-        'Building HubApps underscored that the most valuable part of a design system is not a massive sticker sheet—it is a small set of rock-solid primitives with clear guidelines for spacing, states, and hierarchy.',
+        'Building HubApps underscored that the most valuable part of a design system is not a massive sticker sheet. It is a small set of rock-solid primitives with clear guidelines for spacing, states, and hierarchy.',
       learnings: [
         'Solving table, form, and empty-state ergonomics thoroughly covers the majority of everyday SaaS friction.',
         'Co-naming tokens with engineers eliminates ambiguity long before QA.',
@@ -919,15 +944,19 @@ export const PROJECTS: CaseStudyProject[] = [
     tagline: 'Calm digital product and monitoring experience for modern specialty cultivation.',
     shortDescription:
       'Designing an approachable batch-tracking and environmental care interface for controlled-environment growers.',
-    cardSummary: 'Batch lifecycle and grow-room telemetry workspace.',
+    cardSummary:
+      'A batch lifecycle and grow-room telemetry app built for fast floor checks and calm harvest tracking.',
     cardTestimonial: {
       quote:
-        'Our growers can check chamber health at arm’s length and log harvests with gloved hands—calm telemetry without industrial clutter.',
+        'Our growers can check chamber health at arm’s length and log harvests with gloved hands. Calm telemetry without industrial clutter.',
       authorName: 'Sanya Verma',
       designation: 'Operations Lead, MycroHarvest',
       avatarInitials: 'SV',
       avatarPalette: ['#5d735b', '#354534'],
+      avatarSrc: '/src/assets/images/avatar_sanya_verma_1795900187261.jpg',
     },
+    cardCategories: ['Mobile', 'SaaS'],
+    cardIndustry: 'AgriTech',
     industry: 'AgriTech',
     tags: ['Web App', 'Tablet UI'],
     category: 'Product & Experience Design',
@@ -942,7 +971,7 @@ export const PROJECTS: CaseStudyProject[] = [
     cardLayout: 'wide',
     prototypeKind: 'mycroharvest',
     overview: {
-      tldr: 'MycroHarvest bridges biological cultivation schedules with calm digital oversight—helping small-scale and commercial growers track growth stages, humidity windows, and harvest readiness without wading through industrial SCADA clutter.',
+      tldr: 'MycroHarvest bridges biological cultivation schedules with calm digital oversight, helping small-scale and commercial growers track growth stages, humidity windows, and harvest readiness without wading through industrial SCADA clutter.',
       context:
         'Specialty mushroom and microgreen operations juggle overlapping batches across different growth stages. Each phase has narrow humidity, airflow, and temperature needs, yet growers often rely on whiteboards and disconnected sensor apps.',
       deliverables: [
@@ -956,7 +985,7 @@ export const PROJECTS: CaseStudyProject[] = [
     challenge: {
       heading: 'Bringing human warmth and clarity to environmental telemetry.',
       paragraphs: [
-        'Agricultural monitoring software frequently mimics heavy industrial control panels—packed with raw graphs, alarms, and cramped controls that are awkward to tap with damp or gloved hands on the grow-room floor.',
+        'Agricultural monitoring software frequently mimics heavy industrial control panels, packed with raw graphs, alarms, and cramped controls that are awkward to tap with damp or gloved hands on the grow-room floor.',
         'Growers do not want to interpret raw sensor logs all morning; they want to know which batches are thriving, which chamber drifted outside its target window, and what needs attention today.',
       ],
       highlightStatement:
@@ -987,7 +1016,7 @@ export const PROJECTS: CaseStudyProject[] = [
     approach: {
       heading: 'Living timelines paired with glanceable range bands.',
       paragraphs: [
-        'I structured MycroHarvest around a horizontal lifecycle timeline—Inoculation, Colonization, Pinning, and Harvest—where each stage automatically frames the target environmental range for that batch.',
+        'I structured MycroHarvest around a horizontal lifecycle timeline (Inoculation, Colonization, Pinning, and Harvest) where each stage automatically frames the target environmental range for that batch.',
         'Instead of noisy gauges, each metric displays a clean numeric readout in tabular figures alongside its ideal band, paired with plain-language care notes when an adjustment is needed.',
       ],
       principles: [
@@ -1014,7 +1043,7 @@ export const PROJECTS: CaseStudyProject[] = [
           label: 'Iteration 01',
           stage: 'Multi-line time-series dashboard',
           summary: 'Displayed 24-hour line charts for humidity, CO₂, and temperature on every batch card.',
-          decision: 'Simplified—made the overview hard to scan when comparing ten active batches simultaneously.',
+          decision: 'Simplified because it made the overview hard to scan when comparing ten active batches simultaneously.',
         },
         {
           label: 'Iteration 02',
@@ -1063,7 +1092,7 @@ export const PROJECTS: CaseStudyProject[] = [
         'Designing MycroHarvest reinforced how transformative calm visual hierarchy can be in physical-world software. Removing unnecessary visual chrome turns a stressful checklist into a clear daily companion.',
       learnings: [
         'Contextualizing numbers against biological phases turns raw telemetry into genuine guidance.',
-        'Physical environment constraints—lighting, distance, wet hands—directly dictate button scale and contrast.',
+        'Physical environment constraints like lighting, distance, and wet hands directly dictate button scale and contrast.',
       ],
       nextDirections:
         'Future concepts include seasonal yield comparisons and printable batch traceability labels.',

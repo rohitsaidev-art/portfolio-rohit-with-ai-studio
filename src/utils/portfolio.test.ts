@@ -729,6 +729,7 @@ test('P1.12: queryProjects composes keyword search (title, discipline, platform,
 });
 
 test('P1.13: Design Journal routes, Draft labeling, reading time, topic filtering, and related notes work cleanly', () => {
+  assert.deepEqual(parseRoute('/play'), { page: 'notes' });
   assert.deepEqual(parseRoute('/notes'), { page: 'notes' });
   assert.deepEqual(parseRoute('/notes/'), { page: 'notes' });
   assert.deepEqual(parseRoute('/notes/calm-density-in-operational-software/'), {
@@ -1028,7 +1029,7 @@ test('P3.1: WCAG 2.2 AA contrast audit passes >= 4.5:1 across all 100 Cool/Warm 
 });
 
 test('P3.2: resolveRouteSeo emits unique titles/descriptions, CreativeWork/Person JSON-LD, and strict noindex on /design-system and draft Notes', () => {
-  const origin = 'https://aaravsen.design';
+  const origin = 'https://rohitsai.design';
 
   const homeSeo = resolveRouteSeo({
     route: { page: 'home' },
@@ -1123,7 +1124,7 @@ test('Cycle 2 Impl 01: /work route resolves dedicated Work index SEO with Collec
   const workSeo = resolveRouteSeo({
     route: parseRoute('/work'),
     notes: JOURNAL_NOTES,
-    origin: 'https://aaravsen.design',
+    origin: 'https://rohitsai.design',
   });
   assert.equal(workSeo.canonicalPath, '/work');
   assert.equal(workSeo.robots, 'index, follow');
@@ -1139,7 +1140,7 @@ test('Final QA: unknown project/note slugs and invalid paths fall back safely wi
     route: parseRoute('/work/does-not-exist'),
     project: undefined,
     notes: JOURNAL_NOTES,
-    origin: 'https://aaravsen.design',
+    origin: 'https://rohitsai.design',
   });
   assert.equal(missingCaseSeo.canonicalPath, '/');
   assert.equal(missingCaseSeo.robots, 'index, follow');
@@ -1148,7 +1149,7 @@ test('Final QA: unknown project/note slugs and invalid paths fall back safely wi
     route: parseRoute('/notes/does-not-exist'),
     note: undefined,
     notes: JOURNAL_NOTES,
-    origin: 'https://aaravsen.design',
+    origin: 'https://rohitsai.design',
   });
   assert.equal(missingNoteSeo.canonicalPath, '/');
 
@@ -1316,7 +1317,7 @@ test('Cycle 2 Stage 1: Portfolio Studio first-class navigation, 5-group IA, 16 r
   const primaryNav = getPrimaryNavItems();
   assert.deepEqual(
     primaryNav.map((i) => i.label),
-    ['Work', 'Notes', 'About', 'Contact', 'Design System'],
+    ['Work', 'About', 'Play', 'Contact', 'Design System'],
   );
   const workNavItem = primaryNav.find((i) => i.label === 'Work');
   assert.ok(workNavItem);
@@ -1334,19 +1335,19 @@ test('Cycle 2 Stage 1: Portfolio Studio first-class navigation, 5-group IA, 16 r
   );
   assert.equal(studioNavItem.match({ page: 'home' }), false);
 
-  // 2. Portfolio Studio IA has 5 groups, 16 unique destinations (12 live, 4 planned)
+  // 2. Portfolio Studio IA has 5 groups, 18 unique destinations (all live)
   assert.deepEqual(
     STUDIO_NAV_GROUPS.map((g) => g.label),
     ['Foundations', 'Library', 'Behaviour', 'Exploration', 'System'],
   );
   const destinations = getAllStudioDestinations();
-  assert.equal(destinations.length, 16);
-  assert.equal(new Set(destinations.map((d) => d.id)).size, 16);
-  assert.equal(new Set(destinations.map((d) => d.path)).size, 16);
+  assert.equal(destinations.length, 18);
+  assert.equal(new Set(destinations.map((d) => d.id)).size, 18);
+  assert.equal(new Set(destinations.map((d) => d.path)).size, 18);
 
   const liveDestinations = destinations.filter((d) => d.status === 'live');
   const plannedDestinations = destinations.filter((d) => d.status === 'planned');
-  assert.equal(liveDestinations.length, 16);
+  assert.equal(liveDestinations.length, 18);
   assert.equal(plannedDestinations.length, 0);
 
   // 3. Every Studio destination resolves unconditionally and emits noindex, nofollow with zero JSON-LD
@@ -1359,7 +1360,7 @@ test('Cycle 2 Stage 1: Portfolio Studio first-class navigation, 5-group IA, 16 r
     const seo = resolveRouteSeo({
       route: { page: 'design-system', section: dest.id },
       notes: JOURNAL_NOTES,
-      origin: 'https://aaravsen.design',
+      origin: 'https://rohitsai.design',
     });
     assert.equal(seo.robots, 'noindex, nofollow');
     assert.equal(seo.jsonLd, null);
@@ -1566,8 +1567,8 @@ test('Cycle 2 Stage 3: Component Library catalog covers all 8 categories, comple
   const experimentalItems = COMPONENT_LIBRARY_ITEMS.filter(
     (item) => item.status === 'experimental',
   );
-  assert.equal(COMPONENT_LIBRARY_ITEMS.length, 44);
-  assert.equal(productionItems.length, 43);
+  assert.equal(COMPONENT_LIBRARY_ITEMS.length, 47);
+  assert.equal(productionItems.length, 46);
   assert.equal(experimentalItems.length, 1);
   assert.equal(EXCLUDED_COMPONENTS.length, 5);
 
@@ -1895,8 +1896,8 @@ test('Cycle 2 Final — Workstream C: Patterns (12), Page Templates (6), Documen
     }
   }
 
-  // 3. Documentation Hub indexes all 15 other Studio routes with valid files and working search helper
-  assert.equal(DOCUMENTATION_HUB_INDEX.length, 15);
+  // 3. Documentation Hub indexes all 17 other Studio routes with valid files and working search helper
+  assert.equal(DOCUMENTATION_HUB_INDEX.length, 17);
   for (const doc of DOCUMENTATION_HUB_INDEX) {
     assert.ok(doc.sourcePointers.length >= 1);
     for (const src of doc.sourcePointers) {

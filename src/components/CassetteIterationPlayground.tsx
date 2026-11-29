@@ -264,7 +264,7 @@ export function CassetteIterationPlayground() {
       showToast('Cassette theme JSON copied to clipboard');
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
-      showToast('Could not copy automatically — select theme values manually');
+      showToast('Could not copy automatically. Select theme values manually.');
     }
   };
 
@@ -284,7 +284,7 @@ export function CassetteIterationPlayground() {
               Cassette Player Iteration Playground
             </h2>
             <p className="type-callout mt-2 max-w-[58ch] text-[var(--apple-label-secondary)]">
-              Press play, scrub the tape head, rewind the spools, and compare 8 color &amp; shell finish iterations live—or dial in custom label and stripe tokens.
+              Press play, scrub the tape head, rewind the spools, and compare 8 color &amp; shell finish iterations live, or dial in custom label and stripe tokens.
             </p>
           </div>
 

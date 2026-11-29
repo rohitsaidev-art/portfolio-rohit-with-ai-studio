@@ -59,7 +59,7 @@ export function resolveRouteSeo(options: {
     const dest = getStudioDestination(route.section);
     const path = dest.path;
     return {
-      title: `${dest.label} — Design Studio (Internal) — ${SITE_CONFIG.name}`,
+      title: `${dest.label} | Design Studio (Internal) | ${SITE_CONFIG.name}`,
       description: 'Internal design system studio and visual exploration workspace.',
       canonicalPath: path,
       canonicalUrl: buildAbsoluteUrl(origin, path),
@@ -75,13 +75,13 @@ export function resolveRouteSeo(options: {
     const path = `/work/${project.slug}`;
     const canonicalUrl = buildAbsoluteUrl(origin, path);
     const ogImage = buildAbsoluteUrl(origin, project.coverImage);
-    const description = `${project.tagline} ${project.role} (${project.year}) — ${project.category}.`.slice(
+    const description = `${project.tagline} ${project.role} (${project.year}) · ${project.category}.`.slice(
       0,
       160,
     );
 
     return {
-      title: `${project.title} — ${project.category} — ${SITE_CONFIG.name}`,
+      title: `${project.title} | ${project.category} | ${SITE_CONFIG.name}`,
       description,
       canonicalPath: path,
       canonicalUrl,
@@ -117,8 +117,8 @@ export function resolveRouteSeo(options: {
 
     return {
       title: isDraft
-        ? `${note.title} (Draft) — Notes — ${SITE_CONFIG.name}`
-        : `${note.title} — Notes — ${SITE_CONFIG.name}`,
+        ? `${note.title} (Draft) | Notes | ${SITE_CONFIG.name}`
+        : `${note.title} | Notes | ${SITE_CONFIG.name}`,
       description: note.excerpt.slice(0, 160),
       canonicalPath: path,
       canonicalUrl,
@@ -146,9 +146,9 @@ export function resolveRouteSeo(options: {
     const path = '/notes';
     const canonicalUrl = buildAbsoluteUrl(origin, path);
     return {
-      title: `Notes & Design Writing — ${SITE_CONFIG.name}`,
+      title: `Play & Design Notes | ${SITE_CONFIG.name}`,
       description:
-        'Working essays and field notes on product clarity, interaction craft, calm operational software, and design systems.',
+        'Interactive 3D craft experiments, tactile prototypes, and working field notes on product clarity and design systems.',
       canonicalPath: path,
       canonicalUrl,
       robots: hasPublishedNotes ? 'index, follow' : 'noindex, follow',
@@ -158,7 +158,7 @@ export function resolveRouteSeo(options: {
         ? {
             '@context': 'https://schema.org',
             '@type': 'CollectionPage',
-            name: `Design Notes — ${SITE_CONFIG.name}`,
+            name: `Play & Design Notes | ${SITE_CONFIG.name}`,
             url: canonicalUrl,
             author: buildPersonSchema(origin),
           }
@@ -171,9 +171,9 @@ export function resolveRouteSeo(options: {
     const path = '/about';
     const canonicalUrl = buildAbsoluteUrl(origin, path);
     return {
-      title: `About & Practice — ${SITE_CONFIG.name}`,
+      title: `About & Practice | ${SITE_CONFIG.name}`,
       description:
-        'Background, practice timeline, design philosophy, and everyday tools of Aarav Sen, independent UX & Product Designer.',
+        'Background, practice timeline, design philosophy, and everyday tools of Rohit Sai, independent UX & Product Designer.',
       canonicalPath: path,
       canonicalUrl,
       robots: 'index, follow',
@@ -193,9 +193,9 @@ export function resolveRouteSeo(options: {
     const path = '/contact';
     const canonicalUrl = buildAbsoluteUrl(origin, path);
     return {
-      title: `Contact & Project Inquiries — ${SITE_CONFIG.name}`,
+      title: `Contact & Project Inquiries | ${SITE_CONFIG.name}`,
       description:
-        'Start a product design, UX architecture, design system, or interactive web collaboration with Aarav Sen.',
+        'Start a product design, UX architecture, design system, or interactive web collaboration with Rohit Sai.',
       canonicalPath: path,
       canonicalUrl,
       robots: 'index, follow',
@@ -216,7 +216,7 @@ export function resolveRouteSeo(options: {
     const path = '/work';
     const canonicalUrl = buildAbsoluteUrl(origin, path);
     return {
-      title: `Work & Case Studies — ${SITE_CONFIG.name}`,
+      title: `Work & Case Studies | ${SITE_CONFIG.name}`,
       description:
         'Complete archive of product design, interaction systems, and web engineering case studies.',
       canonicalPath: path,
@@ -227,7 +227,7 @@ export function resolveRouteSeo(options: {
       jsonLd: {
         '@context': 'https://schema.org',
         '@type': 'CollectionPage',
-        name: `Work — ${SITE_CONFIG.name}`,
+        name: `Work | ${SITE_CONFIG.name}`,
         url: canonicalUrl,
         description:
           'Selected and archived UX, product design, and interactive engineering case studies.',
@@ -241,7 +241,7 @@ export function resolveRouteSeo(options: {
     const path = '/flex-carousel';
     const canonicalUrl = buildAbsoluteUrl(origin, path);
     return {
-      title: `FlexCarousel Playground — ${SITE_CONFIG.name}`,
+      title: `FlexCarousel Playground | ${SITE_CONFIG.name}`,
       description:
         'Interactive FlexCarousel sandbox for tuning case study card liquid-glass settings.',
       canonicalPath: path,
@@ -256,7 +256,7 @@ export function resolveRouteSeo(options: {
   // 8. Home — WebSite + Person JSON-LD
   const canonicalUrl = buildAbsoluteUrl(origin, '/');
   return {
-    title: `${SITE_CONFIG.name} — ${SITE_CONFIG.roleTitle}`,
+    title: `${SITE_CONFIG.name} | ${SITE_CONFIG.roleTitle}`,
     description:
       'Independent UX and product designer crafting clear interfaces, resilient design systems, and tactile interactive web experiences.',
     canonicalPath: '/',
@@ -270,7 +270,7 @@ export function resolveRouteSeo(options: {
         buildPersonSchema(origin),
         {
           '@type': 'WebSite',
-          name: `${SITE_CONFIG.name} — Portfolio`,
+          name: `${SITE_CONFIG.name} | Portfolio`,
           url: canonicalUrl,
           description: SITE_CONFIG.hero.intro,
         },

@@ -260,7 +260,7 @@ export const PATTERN_LIBRARY_ITEMS: readonly StudioPatternSpec[] = [
     maturity: 'production',
     category: 'Conversion & Inquiry',
     purpose:
-      'Offer frictionless direct contact via one-click email copy, live Bengaluru local time context, and a validated accessible project inquiry form.',
+      'Offer frictionless direct contact via one-click email copy, live Hyderabad local time context, and a validated accessible project inquiry form.',
     componentComposition: ['ContactPage inquiry form', 'LocalTimeClock', 'Copy-email button + ToastViewport'],
     responsiveBehavior:
       'Split 2-column layout (context rail + form card) on lg:1024px+; single vertical stack with 46px touch-friendly inputs on mobile.',
@@ -822,12 +822,33 @@ export const DOCUMENTATION_HUB_INDEX: readonly DocumentationHubEntry[] = [
     groupLabel: 'Library',
     maturity: 'production',
     summary:
-      'Interactive 43-component portfolio catalog across 8 categories (42 production + 1 experimental specimen) with 13-point documentation and live playgrounds.',
-    topics: ['components', 'buttons', 'inputs', 'cards', 'modals', 'drawers', 'audio', 'cassette', 'ipod', 'lightbox'],
+      'Interactive 47-component portfolio catalog across 8 categories (46 production + 1 experimental specimen) with 13-point documentation and live playgrounds.',
+    topics: ['components', 'buttons', 'inputs', 'cards', 'modals', 'drawers', 'audio', 'cassette', 'ipod', 'lightbox', 'letter', 'crumpled', 'copier'],
     sourcePointers: ['src/components/workshop/ComponentLibraryView.tsx', 'src/utils/componentLibraryCatalog.ts'],
     relatedLinks: [
+      { label: 'Custom Interactive Components', path: '/design-system/custom-interactive' },
       { label: 'Patterns', path: '/design-system/patterns' },
       { label: 'Interaction States', path: '/design-system/interaction-states' },
+    ],
+  },
+  {
+    id: 'custom-interactive',
+    title: 'Custom Interactive Components',
+    path: '/design-system/custom-interactive',
+    groupId: 'library',
+    groupLabel: 'Library',
+    maturity: 'production',
+    summary:
+      'Dedicated gallery uniting all seven bespoke tactile & WebGL2 components (Tri-Fold Letter, Crumpled Paper, 3D Book, Cassette Deck, iPod Classic, JB·01 Copier, and Liquid Lens) with progressive-disclosure controls.',
+    topics: ['custom', 'interactive', 'letter', 'trifold', 'crumpled', 'paper', 'book', 'cassette', 'ipod', 'printer', 'copier', 'liquid lens'],
+    sourcePointers: [
+      'src/components/workshop/CustomInteractiveSection.tsx',
+      'src/letter/FoldedLetter.tsx',
+      'src/crumpled/CrumpledPaper.tsx',
+    ],
+    relatedLinks: [
+      { label: 'Components', path: '/design-system/components' },
+      { label: 'Motion & Transitions', path: '/design-system/motion' },
     ],
   },
   {
@@ -940,6 +961,22 @@ export const DOCUMENTATION_HUB_INDEX: readonly DocumentationHubEntry[] = [
     relatedLinks: [
       { label: 'Page Templates', path: '/design-system/page-templates' },
       { label: 'Decision Log', path: '/design-system/decisions' },
+    ],
+  },
+  {
+    id: 'carousel-lab',
+    title: 'Carousel Lab',
+    path: '/design-system/carousel-lab',
+    groupId: 'exploration',
+    groupLabel: 'Exploration',
+    maturity: 'production',
+    summary:
+      'Interactive WebGL2 optical playground for tuning FlexCarousel refraction, glass curvature, and Liquid Lens edge meniscus parameters live.',
+    topics: ['carousel', 'flex carousel', 'liquid lens', 'webgl', 'refraction', 'shader', 'optical'],
+    sourcePointers: ['src/pages/FlexCarouselLabPage.tsx', 'src/components/LiquidLens.tsx'],
+    relatedLinks: [
+      { label: 'Custom Interactive Components', path: '/design-system/custom-interactive' },
+      { label: 'Materials & Effects Lab', path: '/design-system/effects' },
     ],
   },
   {

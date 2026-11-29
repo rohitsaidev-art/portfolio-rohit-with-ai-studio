@@ -440,16 +440,76 @@ export function isValidDecisionStatus(value: unknown): value is DecisionStatus {
   );
 }
 
+const DECISION_LOG_SEED_KEY = 'portfolio_workshop_decision_log_card_layout_seed_v1';
+
+const SEED_DECISION_LOG_ENTRIES: readonly DecisionLogEntry[] = [
+  {
+    id: 'experiment:homepage-card-layout:bottom-anchor',
+    subjectType: 'experiment',
+    subjectId: 'homepage-card-layout',
+    title: 'Homepage Showcase Card Layout',
+    variantLabel: 'Bottom-Anchored Stack (Title, Byline, Chips & Testimonial)',
+    status: 'promoted',
+    parameters: {
+      layout: 'bottom-anchor',
+      headingToBylineGapPx: 28,
+      bylineToChipsGapPx: 48,
+      chipHeightPx: 48,
+      testimonialAlignedBottom: true,
+    },
+    paletteContext: 'cool',
+    themeContext: 'dark',
+    rationale:
+      'Selected as the sole homepage showcase card layout: keeps title, byline, category chips, and smoked-glass testimonial anchored along one unified bottom baseline with tightened spacing between the heading/byline lockup and category chips.',
+    createdAt: '2026-11-28T13:57:00.000Z',
+    updatedAt: '2026-11-28T13:57:00.000Z',
+  },
+  {
+    id: 'experiment:homepage-card-layout:editorial-split',
+    subjectType: 'experiment',
+    subjectId: 'homepage-card-layout',
+    title: 'Homepage Showcase Card Layout',
+    variantLabel: 'Editorial Top-Split (Heading Top-Left, Chips Bottom-Left)',
+    status: 'rejected',
+    parameters: {
+      layout: 'editorial-split',
+      headingAnchor: 'top-left',
+      chipsAnchor: 'bottom-left',
+      testimonialAnchor: 'bottom-right',
+    },
+    paletteContext: 'cool',
+    themeContext: 'dark',
+    rationale:
+      'Archived alternative that split title and byline to the top-left corner while keeping chips and testimonial at the bottom. Removed from the homepage layout switcher in favor of the unified bottom-anchored stack.',
+    createdAt: '2026-11-28T13:57:00.000Z',
+    updatedAt: '2026-11-28T13:57:00.000Z',
+  },
+];
+
 export function loadDecisionLog(): DecisionLogEntry[] {
-  if (typeof window === 'undefined') return [];
+  if (typeof window === 'undefined') return [...SEED_DECISION_LOG_ENTRIES];
   try {
     const raw = window.localStorage.getItem(DECISION_LOG_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(isValidDecisionLogEntry);
+    const parsed = raw ? JSON.parse(raw) : [];
+    const existing = Array.isArray(parsed)
+      ? parsed.filter(isValidDecisionLogEntry)
+      : [];
+
+    const alreadySeeded = window.localStorage.getItem(DECISION_LOG_SEED_KEY) === '1';
+    if (alreadySeeded) {
+      return existing;
+    }
+
+    const existingIds = new Set(existing.map((entry) => entry.id));
+    const missingSeeds = SEED_DECISION_LOG_ENTRIES.filter(
+      (seed) => !existingIds.has(seed.id),
+    );
+    const merged = [...missingSeeds, ...existing];
+    window.localStorage.setItem(DECISION_LOG_SEED_KEY, '1');
+    window.localStorage.setItem(DECISION_LOG_STORAGE_KEY, JSON.stringify(merged));
+    return merged;
   } catch {
-    return [];
+    return [...SEED_DECISION_LOG_ENTRIES];
   }
 }
 

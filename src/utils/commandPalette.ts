@@ -64,10 +64,10 @@ export function buildPublicCommandPaletteItems(
     {
       id: 'page-notes',
       group: 'Pages',
-      title: 'Notes',
-      subtitle: 'Design writing & working drafts',
-      keywords: 'notes journal essays articles writing',
-      action: { type: 'navigate', path: '/notes' },
+      title: 'Play & Notes',
+      subtitle: 'Tactile 3D experiments, design writing & working drafts',
+      keywords: 'play playground experiments 3d notes journal essays articles writing',
+      action: { type: 'navigate', path: '/play' },
     },
     {
       id: 'page-about',

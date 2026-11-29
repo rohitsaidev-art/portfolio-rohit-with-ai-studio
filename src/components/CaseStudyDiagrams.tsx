@@ -497,7 +497,7 @@ const PRECOGNITION_STEPS = [
     id: 'decision',
     num: '03',
     title: 'Human-in-the-Loop Decision',
-    detail: 'Unambiguous analyst outcomes: Approve, Request Verification, or Escalate—no black-box triggers.',
+    detail: 'Unambiguous analyst outcomes: Approve, Request Verification, or Escalate, with no black-box triggers.',
   },
   {
     id: 'audit',
@@ -690,7 +690,7 @@ function PrecognitionFlowDiagram() {
             fontWeight="600"
             fontFamily="var(--font-sf-text)"
           >
-            DESIGN INVARIANT — EVIDENCE BEFORE ACTION
+            DESIGN INVARIANT · EVIDENCE BEFORE ACTION
           </text>
           <text
             x="40"

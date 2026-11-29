@@ -276,6 +276,7 @@ function getInitialLabTab(): CarouselLabTab {
 }
 
 interface FlexCarouselLabPageProps {
+  embedded?: boolean;
   onNavigate: (path: string) => void;
 }
 
@@ -427,7 +428,10 @@ function ToggleRow({
   );
 }
 
-export function FlexCarouselLabPage({ onNavigate }: FlexCarouselLabPageProps) {
+export function FlexCarouselLabPage({
+  embedded = false,
+  onNavigate,
+}: FlexCarouselLabPageProps) {
   const [activeTab, setActiveTab] = useState<CarouselLabTab>(() => getInitialLabTab());
 
   // Tab 1: FlexCarousel state
@@ -611,16 +615,20 @@ export function FlexCarouselLabPage({ onNavigate }: FlexCarouselLabPageProps) {
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
       showToast({
-        message: 'Could not copy automatically — select from Fine-tune settings',
+        message: 'Could not copy automatically. Select from Fine-tune settings.',
         tone: 'info',
       });
     }
   };
 
+  const innerShell = embedded
+    ? 'w-full'
+    : 'mx-auto max-w-[1160px] px-5 sm:px-8';
+
   return (
-    <div className="bg-[var(--apple-bg)] pb-24">
+    <div className={embedded ? 'pb-6' : 'bg-[var(--apple-bg)] pb-24'}>
       {/* Compact Header + Tab Switcher */}
-      <section className="mx-auto max-w-[1160px] px-5 pt-10 sm:px-8 sm:pt-12">
+      <section className={embedded ? 'w-full' : 'mx-auto max-w-[1160px] px-5 pt-10 sm:px-8 sm:pt-12'}>
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -820,7 +828,7 @@ export function FlexCarouselLabPage({ onNavigate }: FlexCarouselLabPageProps) {
           </section>
 
           {/* Curated One-Click Mood Recipes */}
-          <section className="mx-auto mt-8 max-w-[1160px] px-5 sm:px-8">
+          <section className={`mt-8 ${innerShell}`}>
             <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
               {CURATED_MOODS.map((mood) => {
                 const active = settings.mood === mood.id;
@@ -1141,7 +1149,7 @@ export function FlexCarouselLabPage({ onNavigate }: FlexCarouselLabPageProps) {
           {(lensStatus === 'disabled-reduced-motion' ||
             lensStatus === 'unsupported-webgl2' ||
             lensStatus === 'context-lost') && (
-            <section className="mx-auto mt-5 max-w-[1160px] px-5 sm:px-8">
+            <section className={`mt-5 ${innerShell}`}>
               <p className="rounded-[14px] border border-[var(--apple-separator-subtle)] bg-[var(--apple-bg-secondary)] px-4 py-3 text-[13px] text-[var(--apple-label-secondary)]">
                 {lensStatus === 'disabled-reduced-motion'
                   ? 'Reduced motion is enabled on your system, so the Liquid Lens did not mount and the live deck renders unchanged.'
@@ -1153,7 +1161,7 @@ export function FlexCarouselLabPage({ onNavigate }: FlexCarouselLabPageProps) {
           )}
 
           {/* Curated One-Click Optical Presets */}
-          <section className="mx-auto mt-8 max-w-[1160px] px-5 sm:px-8">
+          <section className={`mt-8 ${innerShell}`}>
             <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
               {LIQUID_LENS_MOODS.map((mood) => {
                 const active = lensSettings.mood === mood.id;

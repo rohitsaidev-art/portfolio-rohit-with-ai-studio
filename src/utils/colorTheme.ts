@@ -5,17 +5,22 @@
  * - 'cool': Cool Porcelain (#FAFAFC) & Cool Slate (#0B0B0D)
  */
 
+import { cancelActiveHaloTransition } from '../transition/haloTransition';
+
 export type ColorTheme = 'apple' | 'warm' | 'cool';
 
 export const COLOR_THEME_STORAGE_KEY = 'portfolio_color_theme';
 
-const THEME_TRANSITION_DELAY_MS = 65;
-const THEME_FALLBACK_TRANSITION_MS = 460;
+const THEME_TRANSITION_DELAY_MS = 28;
+const THEME_FALLBACK_TRANSITION_MS = 740;
 
 type ColorThemeListener = () => void;
 
 type DocumentWithViewTransition = Document & {
-  startViewTransition?: (callback: () => void) => { finished: Promise<void> };
+  startViewTransition?: (callback: () => void) => {
+    finished: Promise<void>;
+    skipTransition?: () => void;
+  };
 };
 
 const listeners = new Set<ColorThemeListener>();
@@ -23,6 +28,7 @@ let storageBound = false;
 let currentColorTheme: ColorTheme = loadStoredColorTheme();
 let pendingTimer: number | null = null;
 let fallbackCleanupTimer: number | null = null;
+let activeColorThemeVt: { finished: Promise<void>; skipTransition?: () => void } | null = null;
 
 export function parseColorTheme(raw: string | null | undefined): ColorTheme {
   if (raw === 'apple' || raw === 'warm' || raw === 'cool') {
@@ -85,11 +91,24 @@ export function applyColorThemeToDocument(
 
     if (typeof doc.startViewTransition === 'function') {
       try {
-        doc.startViewTransition(() => {
+        cancelActiveHaloTransition();
+        activeColorThemeVt?.skipTransition?.();
+        root.removeAttribute('data-halo-vt');
+        root.setAttribute('data-theme-vt', 'active');
+
+        const vt = doc.startViewTransition(() => {
           commitColorThemeToDom(theme);
+        });
+        activeColorThemeVt = vt;
+        vt.finished.finally(() => {
+          if (activeColorThemeVt === vt) {
+            activeColorThemeVt = null;
+            root.removeAttribute('data-theme-vt');
+          }
         });
         return;
       } catch {
+        root.removeAttribute('data-theme-vt');
         // Fall back to CSS transition
       }
     }

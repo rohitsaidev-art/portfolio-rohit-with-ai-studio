@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { Check, ChevronDown } from 'lucide-react';
 import { PROJECTS, type CaseStudyProject } from '../data/projects';
 import { ProjectCard } from '../components/ProjectCard';
 import {
@@ -15,13 +16,12 @@ import {
   type ProjectFilter,
   type ProjectSort,
 } from '../utils/portfolio';
+import { EASE_APPLE, EASE_EXIT } from '../utils/motion';
 import { playTick } from '../utils/soundEngine';
 
 interface WorkPageProps {
   onNavigate: (path: string) => void;
 }
-
-type WorkLayoutMode = 'masonry' | 'grid';
 
 interface FilterOption {
   id: ProjectFilter;
@@ -32,6 +32,13 @@ interface FilterOption {
     strokeWidth?: number;
     className?: string;
   }>;
+}
+
+interface HoverPillGeometry {
+  left: number;
+  width: number;
+  visible: boolean;
+  glide: boolean;
 }
 
 const FILTER_OPTIONS: FilterOption[] = [
@@ -45,84 +52,15 @@ const FILTER_OPTIONS: FilterOption[] = [
 const SORT_OPTIONS: { id: ProjectSort; label: string }[] = [
   { id: 'featured', label: 'Featured' },
   { id: 'newest', label: 'Newest' },
-  { id: 'alphabetical', label: 'A–Z' },
+  { id: 'alphabetical', label: 'A to Z' },
 ];
-
-const EASE_OUT_STRONG = [0.23, 1, 0.32, 1] as const;
-
-/**
- * Editorial masonry aspect cadence for 2-column gallery rhythm.
- * Keeps adjacent columns visually offset while balancing total vertical mass.
- */
-const MASONRY_ASPECT_PATTERN = [
-  'aspect-[4/4.25]',
-  'aspect-[16/11.4]',
-  'aspect-[16/11.8]',
-  'aspect-[4/4.35]',
-  'aspect-[16/11.4]',
-  'aspect-[4/3.65]',
-] as const;
-
-function getMasonryAspectClass(index: number, totalCount: number): string {
-  if (totalCount === 1) return 'aspect-[16/10]';
-  if (totalCount === 2) {
-    return index === 0 ? 'aspect-[4/4.1]' : 'aspect-[16/11.4]';
-  }
-  return MASONRY_ASPECT_PATTERN[index % MASONRY_ASPECT_PATTERN.length];
-}
-
-function MasonryLayoutIcon({ className = '' }: { className?: string }) {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-    >
-      <rect x="3" y="3" width="7.5" height="11" rx="2" fill="currentColor" fillOpacity="0.14" />
-      <rect x="13.5" y="3" width="7.5" height="7" rx="2" />
-      <rect x="13.5" y="13" width="7.5" height="8" rx="2" fill="currentColor" fillOpacity="0.14" />
-      <rect x="3" y="17" width="7.5" height="4" rx="1.6" />
-    </svg>
-  );
-}
-
-function UniformGridLayoutIcon({ className = '' }: { className?: string }) {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-    >
-      <rect x="3" y="3" width="7.5" height="7.5" rx="2" fill="currentColor" fillOpacity="0.14" />
-      <rect x="13.5" y="3" width="7.5" height="7.5" rx="2" />
-      <rect x="3" y="13.5" width="7.5" height="7.5" rx="2" />
-      <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2" fill="currentColor" fillOpacity="0.14" />
-    </svg>
-  );
-}
 
 export function WorkPage({ onNavigate }: WorkPageProps) {
   const prefersReducedMotion = useReducedMotion();
   const [activeFilter, setActiveFilter] = useState<ProjectFilter>('all');
   const [hoveredFilter, setHoveredFilter] = useState<ProjectFilter | null>(null);
   const [sortBy, setSortBy] = useState<ProjectSort>('featured');
-  const [layoutMode, setLayoutMode] = useState<WorkLayoutMode>('masonry');
   const [sortOpen, setSortOpen] = useState(false);
-  const hasInteractedGalleryRef = useRef(false);
 
   const filterListRef = useRef<HTMLDivElement | null>(null);
   const filterButtonRefs = useRef<Partial<Record<ProjectFilter, HTMLButtonElement | null>>>({});
@@ -132,22 +70,17 @@ export function WorkPage({ onNavigate }: WorkPageProps) {
     ready: boolean;
     animate: boolean;
   }>({ left: 0, width: 0, ready: false, animate: false });
+  const [hoverPill, setHoverPill] = useState<HoverPillGeometry>({
+    left: 0,
+    width: 0,
+    visible: false,
+    glide: false,
+  });
   const hasMeasuredRef = useRef(false);
+  const hasInteractedRef = useRef(false);
 
   const sortContainerRef = useRef<HTMLDivElement | null>(null);
   const sortTriggerRef = useRef<HTMLButtonElement | null>(null);
-  const closeTimerRef = useRef<number | null>(null);
-
-  const clearCloseTimer = () => {
-    if (closeTimerRef.current !== null) {
-      window.clearTimeout(closeTimerRef.current);
-      closeTimerRef.current = null;
-    }
-  };
-
-  useEffect(() => {
-    return () => clearCloseTimer();
-  }, []);
 
   const measureActivePill = useCallback(
     (animateSlide: boolean) => {
@@ -185,13 +118,11 @@ export function WorkPage({ onNavigate }: WorkPageProps) {
         sortContainerRef.current &&
         !sortContainerRef.current.contains(event.target as Node)
       ) {
-        clearCloseTimer();
         setSortOpen(false);
       }
     };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        clearCloseTimer();
         setSortOpen(false);
         sortTriggerRef.current?.focus();
       }
@@ -208,25 +139,32 @@ export function WorkPage({ onNavigate }: WorkPageProps) {
     typeof window !== 'undefined' &&
     window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-  const handleSortMouseEnter = () => {
-    if (!isFineHoverPointer()) return;
-    clearCloseTimer();
-    setSortOpen(true);
-  };
-
-  const handleSortMouseLeave = () => {
-    if (!isFineHoverPointer()) return;
-    clearCloseTimer();
-    closeTimerRef.current = window.setTimeout(() => {
-      setSortOpen(false);
-    }, 120);
-  };
-
-  const handleSortBlur = (event: React.FocusEvent<HTMLDivElement>) => {
-    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-      clearCloseTimer();
-      setSortOpen(false);
+  const handleFilterEnter = (
+    event: React.PointerEvent<HTMLButtonElement> | React.FocusEvent<HTMLButtonElement>,
+    id: ProjectFilter,
+  ) => {
+    if ('pointerType' in event && !isFineHoverPointer()) return;
+    setHoveredFilter(id);
+    if (id === activeFilter) {
+      setHoverPill((prev) =>
+        prev.visible ? { ...prev, visible: false, glide: false } : prev,
+      );
+      return;
     }
+    const el = event.currentTarget;
+    setHoverPill((prev) => ({
+      left: el.offsetLeft,
+      width: el.offsetWidth,
+      visible: true,
+      glide: prev.visible,
+    }));
+  };
+
+  const handleFilterBarLeave = () => {
+    setHoveredFilter(null);
+    setHoverPill((prev) =>
+      prev.visible ? { ...prev, visible: false, glide: false } : prev,
+    );
   };
 
   const visibleProjects = useMemo(
@@ -239,111 +177,87 @@ export function WorkPage({ onNavigate }: WorkPageProps) {
     [activeFilter, sortBy],
   );
 
-  // Split projects into two balanced masonry columns while preserving horizontal reading order
-  const masonryColumns = useMemo(() => {
-    const left: { project: CaseStudyProject; index: number }[] = [];
-    const right: { project: CaseStudyProject; index: number }[] = [];
-    visibleProjects.forEach((project, index) => {
-      if (index % 2 === 0) {
-        left.push({ project, index });
-      } else {
-        right.push({ project, index });
-      }
-    });
-    return { left, right };
-  }, [visibleProjects]);
-
   const activeFilterLabel =
     FILTER_OPTIONS.find((opt) => opt.id === activeFilter)?.label ?? 'All Work';
   const activeSortLabel =
     SORT_OPTIONS.find((opt) => opt.id === sortBy)?.label ?? 'Featured';
 
-  const handleResetFilters = () => {
+  const handleSelectFilter = (nextFilter: ProjectFilter) => {
+    if (activeFilter === nextFilter) return;
+    hasInteractedRef.current = true;
     playTick();
-    hasInteractedGalleryRef.current = true;
-    setActiveFilter('all');
-    setSortBy('featured');
-    clearCloseTimer();
+    setActiveFilter(nextFilter);
+    setHoverPill((prev) =>
+      prev.visible ? { ...prev, visible: false, glide: false } : prev,
+    );
+  };
+
+  const handleSelectSort = (nextSort: ProjectSort) => {
+    if (sortBy !== nextSort) {
+      hasInteractedRef.current = true;
+      playTick();
+      setSortBy(nextSort);
+    }
     setSortOpen(false);
   };
 
-  const renderAnimatedCard = (
-    project: CaseStudyProject,
-    index: number,
-    mediaClassName: string,
-  ) => (
-    <motion.div
-      key={project.slug}
-      initial={
-        !hasInteractedGalleryRef.current
-          ? false
-          : prefersReducedMotion
-            ? { opacity: 0 }
-            : {
-                opacity: 0,
-                y: 10,
-              }
-      }
-      animate={{
-        opacity: 1,
-        y: 0,
-      }}
-      transition={
-        prefersReducedMotion
-          ? { duration: 0.14, ease: 'easeOut' }
-          : {
-              duration: 0.28,
-              delay: Math.min(index * 0.026, 0.1),
-              ease: EASE_OUT_STRONG,
-            }
-      }
-    >
-      <ProjectCard
-        project={project}
-        onNavigate={onNavigate}
-        index={index}
-        mediaClassName={mediaClassName}
-        cardClassName="rounded-[28px]"
-        showcaseScale
-        disableScrollReveal
-        eagerImage
-      />
-    </motion.div>
-  );
+  const handleResetFilters = () => {
+    hasInteractedRef.current = true;
+    playTick();
+    setActiveFilter('all');
+    setSortBy('featured');
+    setSortOpen(false);
+  };
 
   return (
     <div className="bg-[var(--apple-bg)]">
       {/* Work Index Header */}
-      <header className="mx-auto max-w-[1240px] px-5 pb-6 pt-12 sm:px-8 sm:pb-8 sm:pt-16">
-        <h1 className="type-display measure-title">
-          Recent product and interaction studies.
-        </h1>
-
-        <p className="type-lead mt-4 max-w-[58ch]">
-          Complete collection of product workflows, design systems, enterprise interfaces, and interactive web studies.
-        </p>
+      <header className="mx-auto max-w-[1280px] px-5 pb-5 pt-12 sm:px-8 sm:pb-6 sm:pt-16">
+        <h1 className="type-display">Work</h1>
       </header>
 
-      {/* Complete Filterable & Sortable Archive */}
+      {/* Complete Filterable & Sortable 3-Column Archive */}
       <section
         aria-label="Project archive"
         className="bg-transparent pb-16 pt-2 sm:pb-24 sm:pt-4"
       >
-        <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
+        <div className="mx-auto max-w-[1280px] px-5 sm:px-8">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            {/* Transparent Category Filter Row with Single Sliding Neutral Pill */}
+            {/* High-Legibility Category Filter Row with Gliding Hover Pill + Calm Active Pill */}
             <div className="max-w-full overflow-x-auto py-1">
               <div
                 ref={filterListRef}
                 role="group"
                 aria-label="Filter projects by category"
+                onPointerLeave={handleFilterBarLeave}
+                onBlur={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                    handleFilterBarLeave();
+                  }
+                }}
                 className="relative inline-flex w-max items-center gap-1 bg-transparent p-0 sm:gap-1.5"
               >
-                {/* Sliding neutral pill — no track background, no blue fill */}
+                {/* Gliding subtle tonal pill for unmistakable hover feedback on inactive categories */}
+                <span
+                  aria-hidden="true"
+                  style={{
+                    width: hoverPill.width,
+                    transform: `translate3d(${hoverPill.left}px, 0, 0)`,
+                    opacity: hoverPill.visible ? 1 : 0,
+                    transition: prefersReducedMotion
+                      ? 'none'
+                      : hoverPill.glide
+                        ? 'transform 320ms cubic-bezier(0.22, 1, 0.36, 1), width 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms cubic-bezier(0.22, 1, 0.36, 1)'
+                        : 'opacity 240ms cubic-bezier(0.22, 1, 0.36, 1)',
+                  }}
+                  className="pointer-events-none absolute inset-y-0 left-0 z-0 rounded-full bg-[var(--apple-bg-secondary)] will-change-transform"
+                />
+
+                {/* Active category pill gliding with calm editorial easing */}
                 {pillRect.ready && (
                   <motion.span
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-0 left-0 rounded-full border border-[var(--apple-separator-strong)] bg-[var(--apple-surface-elevated)] shadow-[var(--shadow-apple-pill)]"
+                    className="pointer-events-none absolute inset-y-0 left-0 z-[1] rounded-full border border-[var(--apple-separator-strong)] bg-[var(--apple-surface-elevated)] shadow-[var(--shadow-apple-pill)]"
                     initial={false}
                     animate={{
                       x: pillRect.left,
@@ -352,10 +266,8 @@ export function WorkPage({ onNavigate }: WorkPageProps) {
                     transition={
                       pillRect.animate
                         ? {
-                            type: 'spring',
-                            stiffness: 460,
-                            damping: 36,
-                            mass: 0.78,
+                            duration: 0.36,
+                            ease: EASE_APPLE,
                           }
                         : { duration: 0 }
                     }
@@ -374,36 +286,26 @@ export function WorkPage({ onNavigate }: WorkPageProps) {
                       }}
                       type="button"
                       aria-pressed={isSelected}
-                      onMouseEnter={() => {
-                        if (isFineHoverPointer()) {
-                          setHoveredFilter(option.id);
-                        }
-                      }}
-                      onMouseLeave={() => {
-                        setHoveredFilter((prev) => (prev === option.id ? null : prev));
-                      }}
-                      onClick={() => {
-                        if (activeFilter !== option.id) {
-                          playTick();
-                          hasInteractedGalleryRef.current = true;
-                          setActiveFilter(option.id);
-                        }
-                      }}
-                      className={`relative z-10 inline-flex min-h-[40px] cursor-pointer select-none items-center justify-center rounded-full bg-transparent px-4 py-2 text-[13.5px] font-medium tracking-[-0.012em] transition-[color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--apple-label-primary)] sm:px-4 sm:text-[14px] ${
+                      onPointerEnter={(e) => handleFilterEnter(e, option.id)}
+                      onFocus={(e) => handleFilterEnter(e, option.id)}
+                      onClick={() => handleSelectFilter(option.id)}
+                      className={`relative z-10 inline-flex min-h-[44px] cursor-pointer select-none items-center justify-center rounded-full bg-transparent px-4 py-2.5 text-[15px] font-medium tracking-[-0.014em] transition-[color,transform] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--apple-label-primary)] sm:px-5 sm:text-[15.5px] ${
                         isSelected
                           ? 'text-[var(--apple-label-primary)]'
-                          : 'text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)]'
+                          : isHovered
+                            ? 'text-[var(--apple-label-primary)]'
+                            : 'text-[var(--apple-label-secondary)]'
                       }`}
                     >
-                      <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-2.5 whitespace-nowrap">
                         <CategoryIcon
-                          size={18}
-                          strokeWidth={1.75}
+                          size={20}
+                          strokeWidth={1.85}
                           active={isHovered}
-                          className={`shrink-0 transition-colors duration-150 ${
+                          className={`shrink-0 transition-colors duration-250 ${
                             isSelected || isHovered
                               ? 'text-[var(--apple-label-primary)]'
-                              : 'text-[var(--apple-label-tertiary)]'
+                              : 'text-[var(--apple-label-secondary)]'
                           }`}
                         />
                         <span>{option.label}</span>
@@ -414,207 +316,232 @@ export function WorkPage({ onNavigate }: WorkPageProps) {
               </div>
             </div>
 
-            {/* Right Controls: Masonry / Uniform Grid Toggle + Stationary Sort Popover */}
-            <div className="flex items-center justify-end gap-2 self-end lg:self-auto">
-              {/* Quiet Layout Switcher so Masonry vs Tight Grid can be compared instantly */}
-              <div
-                role="group"
-                aria-label="Layout view"
-                className="inline-flex h-10 items-center gap-0.5 rounded-full border border-[var(--apple-separator)] bg-[var(--apple-surface-elevated)] p-0.5"
-              >
-                <button
-                  type="button"
-                  aria-pressed={layoutMode === 'masonry'}
-                  aria-label="Masonry layout"
-                  title="Masonry layout"
-                  onClick={() => {
-                    if (layoutMode !== 'masonry') {
-                      playTick();
-                      hasInteractedGalleryRef.current = true;
-                      setLayoutMode('masonry');
-                    }
-                  }}
-                  className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition-[color,background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.94] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--apple-blue)] ${
-                    layoutMode === 'masonry'
-                      ? 'bg-[var(--editorial-btn-bg)] text-[var(--editorial-btn-fg)]'
-                      : 'text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)]'
-                  }`}
-                >
-                  <MasonryLayoutIcon />
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={layoutMode === 'grid'}
-                  aria-label="Uniform grid layout"
-                  title="Uniform grid layout"
-                  onClick={() => {
-                    if (layoutMode !== 'grid') {
-                      playTick();
-                      hasInteractedGalleryRef.current = true;
-                      setLayoutMode('grid');
-                    }
-                  }}
-                  className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition-[color,background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.94] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--apple-blue)] ${
-                    layoutMode === 'grid'
-                      ? 'bg-[var(--editorial-btn-bg)] text-[var(--editorial-btn-fg)]'
-                      : 'text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)]'
-                  }`}
-                >
-                  <UniformGridLayoutIcon />
-                </button>
-              </div>
-
-              {/* Stationary Trigger + Left-Gliding Sort Popover with Hover Bridge */}
-              <div
-                ref={sortContainerRef}
-                data-expanded={sortOpen ? 'true' : 'false'}
-                onMouseEnter={handleSortMouseEnter}
-                onMouseLeave={handleSortMouseLeave}
-                onFocus={() => {
-                  clearCloseTimer();
-                  setSortOpen(true);
+            {/* Clean Origin-Aware Sort Popover Control with Mindful Easing */}
+            <div
+              ref={sortContainerRef}
+              className="relative flex shrink-0 items-center justify-end self-end lg:self-auto"
+            >
+              <button
+                ref={sortTriggerRef}
+                type="button"
+                onClick={() => {
+                  playTick();
+                  setSortOpen((prev) => !prev);
                 }}
-                onBlur={handleSortBlur}
-                className="work-sort-root relative inline-flex h-10 w-10 shrink-0 items-center justify-end"
+                aria-expanded={sortOpen}
+                aria-haspopup="menu"
+                aria-controls="work-sort-menu"
+                aria-label={`Sort projects (current: ${activeSortLabel})`}
+                className={`inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-[14px] font-medium tracking-[-0.01em] transition-[color,border-color,background-color,transform] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] ${
+                  sortOpen
+                    ? 'border-[var(--apple-separator-strong)] bg-[var(--apple-control-hover)] text-[var(--apple-label-primary)]'
+                    : 'border-[var(--apple-separator)] bg-transparent text-[var(--apple-label-primary)] hover:border-[var(--apple-separator-strong)] hover:bg-[var(--apple-control-hover)]'
+                }`}
               >
-                <button
-                  ref={sortTriggerRef}
-                  type="button"
-                  onClick={() => {
-                    playTick();
-                    clearCloseTimer();
-                    setSortOpen((prev) => !prev);
-                  }}
-                  aria-expanded={sortOpen}
-                  aria-controls="work-sort-options"
-                  aria-label={`Sort projects (current: ${activeSortLabel})`}
-                  title={`Sort: ${activeSortLabel}`}
-                  className={`relative z-10 inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border bg-[var(--apple-surface-elevated)] transition-[color,border-color,background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.95] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--apple-blue)] ${
-                    sortOpen
-                      ? 'border-[var(--apple-separator-strong)] text-[var(--apple-label-primary)]'
-                      : 'border-[var(--apple-separator)] text-[var(--apple-label-secondary)] hover:border-[var(--apple-separator-strong)] hover:text-[var(--apple-label-primary)]'
+                <AnimatedSortIcon
+                  size={17}
+                  strokeWidth={1.8}
+                  active={sortOpen}
+                  className="text-[var(--apple-label-secondary)]"
+                />
+                <span>{activeSortLabel}</span>
+                <ChevronDown
+                  size={14}
+                  strokeWidth={1.9}
+                  aria-hidden="true"
+                  className={`text-[var(--apple-label-tertiary)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    sortOpen ? 'rotate-180' : 'rotate-0'
                   }`}
-                >
-                  <AnimatedSortIcon
-                    size={18}
-                    strokeWidth={1.75}
-                    active={sortOpen}
-                  />
-                  {sortBy !== 'featured' && !sortOpen && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[var(--editorial-accent-warm)]"
-                    />
-                  )}
-                </button>
+                />
+              </button>
 
-                <div
-                  id="work-sort-options"
-                  role="group"
-                  aria-label="Sort case studies"
-                  aria-hidden={!sortOpen}
-                  className="work-sort-popover"
-                >
-                  {SORT_OPTIONS.map((option) => {
-                    const active = sortBy === option.id;
-                    return (
-                      <button
-                        key={option.id}
-                        type="button"
-                        tabIndex={sortOpen ? 0 : -1}
-                        aria-pressed={active}
-                        onClick={() => {
-                          if (sortBy !== option.id) {
-                            playTick();
-                            hasInteractedGalleryRef.current = true;
-                            setSortBy(option.id);
+              <AnimatePresence>
+                {sortOpen && (
+                  <motion.div
+                    id="work-sort-menu"
+                    role="menu"
+                    aria-label="Sort case studies"
+                    initial={
+                      prefersReducedMotion
+                        ? { opacity: 0 }
+                        : { opacity: 0, y: -6, scale: 0.96 }
+                    }
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={
+                      prefersReducedMotion
+                        ? { opacity: 0 }
+                        : {
+                            opacity: 0,
+                            y: -4,
+                            scale: 0.97,
+                            transition: { duration: 0.2, ease: EASE_EXIT },
                           }
-                          clearCloseTimer();
-                          setSortOpen(false);
-                        }}
-                        className={`whitespace-nowrap rounded-full px-3 py-1.5 text-[12.5px] font-medium transition-colors duration-150 active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--apple-blue)] ${
-                          active
-                            ? 'bg-[var(--editorial-btn-bg)] text-[var(--editorial-btn-fg)]'
-                            : 'text-[var(--apple-label-secondary)] hover:bg-[var(--apple-control-hover)] hover:text-[var(--apple-label-primary)]'
-                        }`}
-                      >
-                        {option.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+                    }
+                    transition={
+                      prefersReducedMotion
+                        ? { duration: 0.01 }
+                        : { duration: 0.28, ease: EASE_APPLE }
+                    }
+                    className="apple-modal absolute right-0 top-[calc(100%+8px)] z-30 w-[164px] origin-top-right rounded-[16px] border border-[var(--apple-separator-subtle)] bg-[var(--apple-surface-elevated)] p-1.5"
+                  >
+                    {SORT_OPTIONS.map((option) => {
+                      const active = sortBy === option.id;
+                      return (
+                        <button
+                          key={option.id}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={active}
+                          onClick={() => handleSelectSort(option.id)}
+                          className={`flex w-full cursor-pointer items-center justify-between rounded-[11px] px-3 py-2 text-left text-[13.5px] font-medium tracking-[-0.008em] transition-[background-color,color,transform] duration-220 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] ${
+                            active
+                              ? 'bg-[var(--apple-control-hover)] text-[var(--apple-label-primary)]'
+                              : 'text-[var(--apple-label-secondary)] hover:bg-[var(--apple-control-hover)]/65 hover:text-[var(--apple-label-primary)]'
+                          }`}
+                        >
+                          <span>{option.label}</span>
+                          {active && (
+                            <Check
+                              size={14}
+                              strokeWidth={2.2}
+                              aria-hidden="true"
+                              className="text-[var(--apple-label-primary)]"
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           </div>
 
-          {/* Silky 60fps Compositor-Only Editorial Gallery (instant switch, zero blur jank) */}
-          <div className="mt-7 min-h-[420px]">
-            {visibleProjects.length === 0 ? (
-              <motion.div
-                key={`empty-${activeFilter}`}
-                initial={
-                  prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 8 }
-                }
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.22, ease: EASE_OUT_STRONG }}
-                className="apple-surface-subtle rounded-[28px] px-7 py-16 text-center sm:px-12"
-              >
-                <p className="type-caption text-[var(--apple-label-tertiary)]">
-                  No matching case studies yet
-                </p>
-                <h2 className="type-title-3 mt-2">
-                  Nothing published under {activeFilterLabel} yet.
-                </h2>
-                <button
-                  type="button"
-                  onClick={handleResetFilters}
-                  className="apple-btn-primary mt-6"
+          {/* Mindful 3-Column Archive — Seamless Empty <-> Grid Transitions & Measured Eased Reflow */}
+          <div className="mt-8 min-h-[420px]">
+            <AnimatePresence mode="wait" initial={false}>
+              {visibleProjects.length === 0 ? (
+                <motion.div
+                  key={`empty-${activeFilter}`}
+                  initial={
+                    prefersReducedMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, y: 14, scale: 0.985 }
+                  }
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={
+                    prefersReducedMotion
+                      ? { opacity: 0 }
+                      : {
+                          opacity: 0,
+                          y: -8,
+                          scale: 0.99,
+                          transition: { duration: 0.24, ease: EASE_EXIT },
+                        }
+                  }
+                  transition={
+                    prefersReducedMotion
+                      ? { duration: 0.14 }
+                      : { duration: 0.44, ease: EASE_APPLE }
+                  }
+                  className="apple-surface-subtle rounded-[28px] px-7 py-16 text-center sm:px-12"
                 >
-                  Show all work
-                </button>
-              </motion.div>
-            ) : (
-              <div key={`${activeFilter}-${sortBy}-${layoutMode}`}>
-                {layoutMode === 'masonry' ? (
-                  visibleProjects.length === 1 ? (
-                    <div className="max-w-[780px]">
-                      {renderAnimatedCard(
-                        visibleProjects[0],
-                        0,
-                        getMasonryAspectClass(0, 1),
-                      )}
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-1 items-start gap-3.5 sm:gap-4 md:grid-cols-2">
-                      <div className="flex flex-col gap-3.5 sm:gap-4">
-                        {masonryColumns.left.map(({ project, index }) =>
-                          renderAnimatedCard(
-                            project,
-                            index,
-                            getMasonryAspectClass(index, visibleProjects.length),
-                          ),
-                        )}
-                      </div>
-                      <div className="flex flex-col gap-3.5 sm:gap-4">
-                        {masonryColumns.right.map(({ project, index }) =>
-                          renderAnimatedCard(
-                            project,
-                            index,
-                            getMasonryAspectClass(index, visibleProjects.length),
-                          ),
-                        )}
-                      </div>
-                    </div>
-                  )
-                ) : (
-                  <div className="grid grid-cols-1 gap-3.5 sm:gap-4 md:grid-cols-2">
-                    {visibleProjects.map((project, index) =>
-                      renderAnimatedCard(project, index, 'aspect-[16/11]'),
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
+                  <p className="type-caption text-[var(--apple-label-tertiary)]">
+                    No matching case studies yet
+                  </p>
+                  <h2 className="type-title-3 mt-2">
+                    Nothing published under {activeFilterLabel} yet.
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={handleResetFilters}
+                    className="apple-btn-primary mt-6"
+                  >
+                    Show all work
+                  </button>
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="projects-grid"
+                  initial={hasInteractedRef.current ? { opacity: 0 } : false}
+                  animate={{ opacity: 1 }}
+                  exit={{
+                    opacity: 0,
+                    transition: { duration: 0.24, ease: EASE_EXIT },
+                  }}
+                  transition={{ duration: 0.34, ease: EASE_APPLE }}
+                  className="relative grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3"
+                >
+                  <AnimatePresence
+                    mode="popLayout"
+                    initial={hasInteractedRef.current}
+                  >
+                    {visibleProjects.map((project: CaseStudyProject, index: number) => (
+                      <motion.div
+                        key={project.slug}
+                        layout={prefersReducedMotion ? false : 'position'}
+                        initial={
+                          prefersReducedMotion
+                            ? { opacity: 0 }
+                            : { opacity: 0, scale: 0.96, y: 12 }
+                        }
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        exit={
+                          prefersReducedMotion
+                            ? { opacity: 0 }
+                            : {
+                                opacity: 0,
+                                scale: 0.96,
+                                transition: {
+                                  duration: 0.26,
+                                  ease: EASE_EXIT,
+                                },
+                              }
+                        }
+                        transition={
+                          prefersReducedMotion
+                            ? { duration: 0.14 }
+                            : {
+                                opacity: {
+                                  duration: 0.42,
+                                  delay: Math.min(index * 0.035, 0.14),
+                                  ease: EASE_APPLE,
+                                },
+                                scale: {
+                                  duration: 0.46,
+                                  delay: Math.min(index * 0.035, 0.14),
+                                  ease: EASE_APPLE,
+                                },
+                                y: {
+                                  duration: 0.46,
+                                  delay: Math.min(index * 0.035, 0.14),
+                                  ease: EASE_APPLE,
+                                },
+                                layout: {
+                                  duration: 0.48,
+                                  ease: EASE_APPLE,
+                                },
+                              }
+                        }
+                        className="will-change-transform"
+                      >
+                        <ProjectCard
+                          project={project}
+                          onNavigate={onNavigate}
+                          index={index}
+                          mediaClassName="aspect-[4/5.05]"
+                          cardClassName="rounded-[24px]"
+                          showcaseScale={false}
+                          density="compact"
+                          disableScrollReveal
+                          eagerImage
+                        />
+                      </motion.div>
+                    ))}
+                  </AnimatePresence>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </div>
       </section>

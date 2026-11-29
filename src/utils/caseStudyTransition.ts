@@ -1,12 +1,18 @@
 import type { FlexCarouselFocusRect } from '../components/FlexCarousel';
 
+export type CaseStudyTransitionPhase = 'flying' | 'handoff';
+
 export interface CaseStudyTransitionRequest {
   id: number;
   slug: string;
+  /** Styled card texture snapshot (with homepage typography/overlay) for seamless start frame */
   imageSrc: string;
+  /** Clean un-overlaid project cover artwork matching CaseStudyPage's hero image */
+  coverImageSrc: string;
   title: string;
   rect: FlexCarouselFocusRect;
   borderRadius: number;
+  phase: CaseStudyTransitionPhase;
   onNavigateNow: () => void;
 }
 
@@ -21,12 +27,23 @@ function emit() {
 }
 
 export function startCaseStudyTransition(
-  payload: Omit<CaseStudyTransitionRequest, 'id'>,
+  payload: Omit<CaseStudyTransitionRequest, 'id' | 'phase'>,
 ): number {
   const id = nextRequestId++;
-  currentRequest = { ...payload, id };
+  currentRequest = { ...payload, id, phase: 'flying' };
   emit();
   return id;
+}
+
+export function setCaseStudyTransitionPhase(
+  id: number,
+  phase: CaseStudyTransitionPhase,
+): void {
+  if (!currentRequest || currentRequest.id !== id || currentRequest.phase === phase) {
+    return;
+  }
+  currentRequest = { ...currentRequest, phase };
+  emit();
 }
 
 export function clearCaseStudyTransition(id?: number): void {

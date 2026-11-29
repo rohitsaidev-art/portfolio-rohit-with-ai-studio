@@ -36,7 +36,7 @@ const PALETTE_OPTIONS: readonly {
   { id: 'black', label: 'Black', ariaLabel: 'Black dark theme', swatch: '#141416' },
 ];
 
-const EASE_POPOVER = [0.23, 1, 0.32, 1] as const;
+const EASE_POPOVER = [0.22, 1, 0.36, 1] as const;
 
 interface HeaderSettingsMenuProps {
   /** Compact 32px desktop icon vs. 44px mobile touch target */
@@ -67,7 +67,10 @@ export function HeaderSettingsMenu({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const popoverId = useId();
-  const pillLayoutId = useId();
+  const activeAppearanceIndex = Math.max(
+    0,
+    APPEARANCE_OPTIONS.findIndex((opt) => opt.id === appearanceMode),
+  );
 
   const activeChoice: PaletteChoice =
     resolvedTheme === 'dark' ? 'black' : colorTheme;
@@ -146,7 +149,7 @@ export function HeaderSettingsMenu({
     }
   };
 
-  const sizeClass = size === 'mobile' ? 'h-11 w-11' : 'h-8 w-8';
+  const sizeClass = size === 'mobile' ? 'h-11 w-11' : 'h-10 w-10';
 
   const triggerButton = (
     <button
@@ -170,14 +173,14 @@ export function HeaderSettingsMenu({
       aria-haspopup="dialog"
       aria-controls={popoverId}
       aria-label="Display, theme, and sound settings"
-      className={`nav-icon-btn inline-flex ${sizeClass} shrink-0 cursor-pointer items-center justify-center rounded-full transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.92] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] ${
+      className={`nav-icon-btn inline-flex ${sizeClass} shrink-0 cursor-pointer items-center justify-center rounded-full border transition-[background-color,border-color,color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] ${
         open
-          ? 'bg-[var(--apple-control-hover)] text-[var(--apple-label-primary)]'
-          : 'text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)]'
+          ? 'border-[var(--apple-separator-strong)] bg-[var(--apple-control-hover)] text-[var(--apple-label-primary)]'
+          : 'border-[var(--apple-separator)] bg-transparent text-[var(--apple-label-primary)] hover:border-[var(--apple-separator-strong)]'
       }`}
     >
       <AnimatedSettingsIcon
-        size={size === 'mobile' ? 18 : 16}
+        size={size === 'mobile' ? 19 : 18}
         strokeWidth={1.75}
         animate={open || hovered}
       />
@@ -214,7 +217,7 @@ export function HeaderSettingsMenu({
             transition={
               prefersReducedMotion
                 ? { duration: 0.01 }
-                : { duration: 0.18, ease: EASE_POPOVER }
+                : { duration: 0.28, ease: EASE_POPOVER }
             }
             className="apple-modal absolute right-0 top-[calc(100%+10px)] z-50 w-[268px] origin-top-right rounded-[20px] border border-[var(--apple-separator-subtle)] bg-[var(--apple-surface-elevated)] p-3.5 text-left"
           >
@@ -226,8 +229,20 @@ export function HeaderSettingsMenu({
               <div
                 role="radiogroup"
                 aria-label="Appearance mode"
-                className="apple-segmented relative mt-2 !w-full !p-0.5"
+                className="relative mt-2 grid w-full grid-cols-3 items-center rounded-full bg-[var(--apple-control-tonal)] p-[3px]"
               >
+                {/* Persistent GPU-composited sliding thumb — never freezes during View Transition snapshots */}
+                <span
+                  aria-hidden="true"
+                  style={{
+                    width: 'calc((100% - 6px) / 3)',
+                    transform: `translate3d(${activeAppearanceIndex * 100}%, 0, 0)`,
+                    transition: prefersReducedMotion
+                      ? 'none'
+                      : 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)',
+                  }}
+                  className="apple-pill-shadow pointer-events-none absolute bottom-[3px] left-[3px] top-[3px] rounded-full bg-[var(--apple-control-thumb)]"
+                />
                 {APPEARANCE_OPTIONS.map((option) => {
                   const isActive = appearanceMode === option.id;
                   const Icon = option.icon;
@@ -239,25 +254,13 @@ export function HeaderSettingsMenu({
                       aria-checked={isActive}
                       aria-label={option.ariaLabel}
                       onClick={() => handleAppearanceSelect(option.id)}
-                      className={`apple-segmented-item relative z-10 flex-1 cursor-pointer !min-h-[30px] px-2 py-1 text-[12px] transition-colors duration-150 ${
+                      className={`relative z-10 inline-flex h-[30px] w-full cursor-pointer select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-1.5 text-[12px] font-medium tracking-[-0.01em] transition-[color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] ${
                         isActive
-                          ? 'font-medium text-[var(--apple-label-primary)]'
-                          : 'font-normal text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)]'
+                          ? 'text-[var(--apple-label-primary)]'
+                          : 'text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)]'
                       }`}
                     >
-                      {isActive && (
-                        <motion.span
-                          layoutId={pillLayoutId}
-                          aria-hidden="true"
-                          transition={
-                            prefersReducedMotion
-                              ? { duration: 0.01 }
-                              : { type: 'spring', stiffness: 480, damping: 38 }
-                          }
-                          className="apple-pill-shadow absolute inset-0 -z-10 rounded-full bg-[var(--apple-control-thumb)]"
-                        />
-                      )}
-                      <Icon size={12.5} strokeWidth={1.85} aria-hidden="true" />
+                      <Icon size={12.5} strokeWidth={1.85} aria-hidden="true" className="shrink-0" />
                       <span>{option.label}</span>
                     </button>
                   );

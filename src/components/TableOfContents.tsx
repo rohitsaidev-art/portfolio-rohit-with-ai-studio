@@ -468,7 +468,7 @@ function AppleLocalNavToc({
   return (
     <div
       data-sticky-subnav="true"
-      className="editorial-nav-surface sticky top-[52px] z-30 border-b border-[var(--apple-separator-subtle)]"
+      className="editorial-nav-surface sticky top-[64px] z-30 border-b border-[var(--apple-separator-subtle)]"
     >
       <div className="mx-auto flex max-w-[1160px] items-center justify-between gap-4 px-5 py-2.5 sm:px-8">
         <nav

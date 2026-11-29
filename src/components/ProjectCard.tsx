@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
+import { ArrowUpRight } from 'lucide-react';
 import type { CaseStudyProject } from '../data/projects';
 import { EASE_APPLE, VIEWPORT_REVEAL } from '../utils/motion';
-import { AnimatedArrowUpRightIcon } from './icons/AnimatedLucide';
 
 export type ProjectCardVariant = 'featured' | 'standard' | 'wide' | 'rail';
+export type ProjectCardDensity = 'compact' | 'comfortable';
 
 interface ProjectCardProps {
   project: CaseStudyProject;
@@ -14,6 +15,7 @@ interface ProjectCardProps {
   mediaClassName?: string;
   cardClassName?: string;
   showcaseScale?: boolean;
+  density?: ProjectCardDensity;
   isClone?: boolean;
   disableScrollReveal?: boolean;
   eagerImage?: boolean;
@@ -24,6 +26,23 @@ const IMAGE_DIMENSIONS: Record<string, { width: number; height: number }> = {
   mycroharvest: { width: 1376, height: 768 },
 };
 
+function resolveCardChips(project: CaseStudyProject, maxCount: number): string[] {
+  const categories = project.cardCategories ?? [];
+  const industry = project.cardIndustry ?? project.industry;
+  const raw =
+    categories.length > 0
+      ? [...categories, industry]
+      : [project.tags[0], industry].filter(Boolean);
+  const deduped: string[] = [];
+  for (const item of raw) {
+    const clean = item.trim();
+    if (clean && !deduped.some((existing) => existing.toLowerCase() === clean.toLowerCase())) {
+      deduped.push(clean);
+    }
+  }
+  return deduped.slice(0, maxCount);
+}
+
 export function ProjectCard({
   project,
   onNavigate,
@@ -32,12 +51,12 @@ export function ProjectCard({
   mediaClassName,
   cardClassName,
   showcaseScale = false,
+  density = 'comfortable',
   isClone = false,
   disableScrollReveal = false,
   eagerImage = false,
 }: ProjectCardProps) {
   const [imageError, setImageError] = useState(false);
-  const [isHovered, setIsHovered] = useState(false);
   const dims = IMAGE_DIMENSIONS[project.slug] ?? { width: 1200, height: 896 };
 
   const handleClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
@@ -48,22 +67,8 @@ export function ProjectCard({
     onNavigate(`/work/${project.slug}`);
   };
 
-  const handleMouseEnter = () => {
-    if (
-      typeof window !== 'undefined' &&
-      !window.matchMedia('(hover: hover) and (pointer: fine)').matches
-    ) {
-      return;
-    }
-    setIsHovered(true);
-  };
-
-  const handleMouseLeave = () => {
-    setIsHovered(false);
-  };
-
-  // Combine Industry cleanly as the lead pill followed by case study tags (matching reference layout)
-  const pillItems = [project.industry, ...project.tags];
+  const isCompact = density === 'compact';
+  const chipLabels = resolveCardChips(project, 3);
   const isLargeHeroCard =
     variant === 'rail' || variant === 'featured' || variant === 'wide';
 
@@ -78,7 +83,7 @@ export function ProjectCard({
           decoding="async"
           fetchPriority={!isClone && index === 0 ? 'high' : undefined}
           referrerPolicy="no-referrer"
-          loading={eagerOverride || eagerImage || index < 2 ? 'eager' : 'lazy'}
+          loading={eagerOverride || eagerImage || index < 3 ? 'eager' : 'lazy'}
           draggable={false}
           onError={() => setImageError(true)}
           className="absolute inset-0 h-full w-full scale-[1.01] select-none object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.045]"
@@ -87,48 +92,67 @@ export function ProjectCard({
         <div className="absolute inset-0 bg-[var(--apple-bg-secondary)]" />
       )}
 
-      {/* Atmospheric gradient scrim keeping top photo luminous and bottom editorial type WCAG-crisp */}
+      {/* Seamless multi-stop eased bottom-to-top fade (zero visible contour edge on bright photography) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background: isCompact
+            ? 'linear-gradient(180deg, rgba(10,10,12,0) 0%, rgba(10,10,12,0) 24%, rgba(10,10,12,0.015) 36%, rgba(10,10,12,0.05) 48%, rgba(10,10,12,0.13) 60%, rgba(10,10,12,0.28) 72%, rgba(10,10,12,0.48) 84%, rgba(10,10,12,0.68) 94%, rgba(10,10,12,0.78) 100%)'
+            : 'linear-gradient(180deg, rgba(10,10,12,0) 0%, rgba(10,10,12,0) 28%, rgba(10,10,12,0.015) 40%, rgba(10,10,12,0.045) 52%, rgba(10,10,12,0.12) 64%, rgba(10,10,12,0.26) 76%, rgba(10,10,12,0.46) 88%, rgba(10,10,12,0.66) 100%)',
+        }}
+      />
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'linear-gradient(180deg, rgba(10, 10, 12, 0.05) 0%, rgba(10, 10, 12, 0.16) 38%, rgba(10, 10, 12, 0.68) 72%, rgba(10, 10, 12, 0.88) 100%)',
+            'radial-gradient(ellipse 85% 55% at 20% 96%, rgba(10,10,12,0.22) 0%, rgba(10,10,12,0.08) 52%, rgba(10,10,12,0) 100%)',
         }}
       />
     </>
   );
 
-  const renderArrowBadge = (compact = false) => (
-    <span
-      aria-hidden="true"
-      className={`project-card-arrow-badge pointer-events-none absolute z-10 inline-flex items-center justify-center rounded-full bg-white text-[#141416] shadow-[0_6px_20px_rgba(0,0,0,0.22)] ${
-        compact
-          ? 'right-4 top-4 h-9 w-9'
-          : 'right-5 top-5 h-10 w-10 sm:right-6 sm:top-6 sm:h-11 sm:w-11'
-      }`}
-    >
-      <AnimatedArrowUpRightIcon
-        size={compact ? 16 : 18}
-        strokeWidth={1.9}
-        active={isHovered}
-      />
-    </span>
-  );
+  const renderArrowBadge = (small = false) => {
+    const iconSize = small ? 16 : 18;
+    return (
+      <span
+        aria-hidden="true"
+        className={`project-card-arrow-badge pointer-events-none absolute z-10 inline-flex items-center justify-center overflow-hidden rounded-full bg-white/95 text-[#141416] shadow-[0_2px_6px_rgba(0,0,0,0.06),0_10px_24px_-4px_rgba(0,0,0,0.10)] ring-1 ring-black/[0.05] ${
+          small
+            ? 'right-4 top-4 h-9 w-9'
+            : 'right-5 top-5 h-10 w-10 sm:right-6 sm:top-6'
+        }`}
+      >
+        <span className="relative inline-flex h-full w-full items-center justify-center overflow-hidden">
+          <ArrowUpRight
+            size={iconSize}
+            strokeWidth={2}
+            className="project-card-arrow-primary"
+          />
+          <ArrowUpRight
+            size={iconSize}
+            strokeWidth={2}
+            className="project-card-arrow-secondary absolute"
+          />
+        </span>
+      </span>
+    );
+  };
 
-  const renderOutlinedPills = (compact = false) => (
+  const renderOutlinedChips = (small = false) => (
     <div
       className={`flex flex-wrap items-center ${
-        compact ? 'mt-3.5 gap-1.5' : 'mt-4 gap-2 sm:mt-5'
+        small ? 'mt-4 gap-2' : 'mt-5 gap-2.5'
       }`}
     >
-      {pillItems.map((label) => (
+      {chipLabels.map((label) => (
         <span
           key={label}
-          className={`inline-flex items-center whitespace-nowrap rounded-full border border-white/45 bg-black/30 font-mono font-medium uppercase tracking-[0.08em] text-white/95 backdrop-blur-[8px] ${
-            compact
-              ? 'px-2.5 py-1 text-[9.5px] leading-none'
-              : 'px-3.5 py-1.5 text-[10.5px] leading-none sm:text-[11px]'
+          className={`inline-flex items-center whitespace-nowrap rounded-full border border-white/46 bg-transparent font-medium uppercase tracking-[0.075em] text-white/92 ${
+            small
+              ? 'px-3 py-[6px] text-[10.5px] leading-none'
+              : 'px-3.5 py-[7px] text-[11px] leading-none'
           }`}
         >
           {label}
@@ -146,14 +170,10 @@ export function ProjectCard({
         <a
           href={`/work/${project.slug}`}
           onClick={handleClick}
-          onMouseEnter={handleMouseEnter}
-          onMouseLeave={handleMouseLeave}
-          onFocus={() => setIsHovered(true)}
-          onBlur={() => setIsHovered(false)}
           tabIndex={isClone ? -1 : undefined}
           draggable={false}
           aria-label={`Open ${project.title} case study`}
-          className="rail-project-card group relative flex aspect-[16/11] w-full flex-col justify-end overflow-hidden rounded-[22px] bg-[var(--apple-bg-secondary)] shadow-none sm:aspect-[16/10] lg:aspect-[16/9.4] lg:max-h-[560px]"
+          className="rail-project-card group relative flex aspect-[16/11] w-full flex-col justify-end overflow-hidden rounded-[22px] bg-[var(--apple-bg-secondary)] shadow-none ring-1 ring-inset ring-white/[0.08] sm:aspect-[16/10] lg:aspect-[16/9.4] lg:max-h-[560px]"
         >
           {renderBackdropMedia(true)}
           {renderArrowBadge(false)}
@@ -161,23 +181,23 @@ export function ProjectCard({
           {/* Foreground editorial overlay */}
           <div className="relative z-10 flex flex-col justify-end gap-5 p-6 sm:p-8 lg:flex-row lg:items-end lg:justify-between lg:gap-10 lg:p-9">
             <div className="min-w-0 max-w-[520px]">
-              <h3 className="font-display text-[26px] font-semibold leading-[1.1] tracking-[-0.028em] text-white sm:text-[32px] lg:text-[38px]">
+              <h3 className="font-display text-[26px] font-medium leading-[1.08] tracking-[-0.026em] text-white [text-wrap:balance] sm:text-[32px] lg:text-[36px]">
                 {project.title}
               </h3>
 
-              <p className="mt-2 truncate text-[15px] font-medium leading-[1.38] tracking-[-0.012em] text-white/90 sm:text-[17px]">
+              <p className="mt-2 max-w-[46ch] text-[14.5px] font-light leading-[1.34] tracking-[-0.004em] text-white/86 [text-wrap:balance] sm:text-[16px]">
                 {project.cardSummary}
               </p>
 
-              {renderOutlinedPills(false)}
+              {renderOutlinedChips(false)}
             </div>
 
-            {/* Bottom-right translucent editorial note panel matching reference composition */}
-            <div className="hidden max-w-[380px] shrink-0 rounded-[18px] border border-white/12 bg-black/58 p-5 backdrop-blur-md lg:block">
-              <p className="text-[14px] font-normal leading-[1.52] tracking-[-0.008em] text-white/92">
+            {/* Bottom-right translucent editorial note panel */}
+            <div className="hidden max-w-[380px] shrink-0 rounded-[18px] border border-white/14 bg-black/52 p-5 backdrop-blur-md lg:block">
+              <p className="text-[14px] font-normal leading-[1.56] tracking-[-0.008em] text-white/90 [text-wrap:balance]">
                 {project.challenge.highlightStatement}
               </p>
-              <p className="mt-3.5 text-[12.5px] font-medium tracking-[-0.006em] text-white/62">
+              <p className="mt-3.5 text-[12.5px] font-medium tracking-[-0.006em] text-white/64">
                 {project.platform} · {project.year}
               </p>
             </div>
@@ -199,34 +219,30 @@ export function ProjectCard({
         <a
           href={`/work/${project.slug}`}
           onClick={handleClick}
-          onMouseEnter={handleMouseEnter}
-          onMouseLeave={handleMouseLeave}
-          onFocus={() => setIsHovered(true)}
-          onBlur={() => setIsHovered(false)}
           aria-label={`Open ${project.title} case study`}
-          className="rail-project-card group relative flex aspect-[16/11] w-full flex-col justify-end overflow-hidden rounded-[22px] bg-[var(--apple-bg-secondary)] shadow-none sm:aspect-[16/9.5] lg:max-h-[540px]"
+          className="rail-project-card group relative flex aspect-[16/11] w-full flex-col justify-end overflow-hidden rounded-[22px] bg-[var(--apple-bg-secondary)] shadow-none ring-1 ring-inset ring-white/[0.08] sm:aspect-[16/9.5] lg:max-h-[540px]"
         >
           {renderBackdropMedia(false)}
           {renderArrowBadge(false)}
 
           <div className="relative z-10 flex flex-col justify-end gap-5 p-6 sm:p-8 lg:flex-row lg:items-end lg:justify-between lg:gap-10 lg:p-9">
             <div className="min-w-0 max-w-[520px]">
-              <h3 className="font-display text-[26px] font-semibold leading-[1.1] tracking-[-0.028em] text-white sm:text-[32px] lg:text-[36px]">
+              <h3 className="font-display text-[26px] font-medium leading-[1.08] tracking-[-0.026em] text-white [text-wrap:balance] sm:text-[32px] lg:text-[36px]">
                 {project.title}
               </h3>
 
-              <p className="mt-2 truncate text-[15px] font-medium leading-[1.38] tracking-[-0.012em] text-white/90 sm:text-[17px]">
+              <p className="mt-2 max-w-[46ch] text-[14.5px] font-light leading-[1.34] tracking-[-0.004em] text-white/86 [text-wrap:balance] sm:text-[16px]">
                 {project.cardSummary}
               </p>
 
-              {renderOutlinedPills(false)}
+              {renderOutlinedChips(false)}
             </div>
 
-            <div className="hidden max-w-[380px] shrink-0 rounded-[18px] border border-white/12 bg-black/58 p-5 backdrop-blur-md lg:block">
-              <p className="text-[14px] font-normal leading-[1.52] tracking-[-0.008em] text-white/92">
+            <div className="hidden max-w-[380px] shrink-0 rounded-[18px] border border-white/14 bg-black/52 p-5 backdrop-blur-md lg:block">
+              <p className="text-[14px] font-normal leading-[1.56] tracking-[-0.008em] text-white/90 [text-wrap:balance]">
                 {project.challenge.highlightStatement}
               </p>
-              <p className="mt-3.5 text-[12.5px] font-medium tracking-[-0.006em] text-white/62">
+              <p className="mt-3.5 text-[12.5px] font-medium tracking-[-0.006em] text-white/64">
                 {project.platform} · {project.year}
               </p>
             </div>
@@ -240,42 +256,49 @@ export function ProjectCard({
     <a
       href={`/work/${project.slug}`}
       onClick={handleClick}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-      onFocus={() => setIsHovered(true)}
-      onBlur={() => setIsHovered(false)}
       aria-label={`Open ${project.title} case study`}
-      className={`rail-project-card group relative flex w-full flex-col justify-end overflow-hidden bg-[var(--apple-bg-secondary)] shadow-none ${
-        cardClassName ? cardClassName : 'rounded-[20px]'
-      } ${
-        mediaClassName
-          ? mediaClassName
-          : 'aspect-[4/3.6]'
-      }`}
+      className={`rail-project-card group relative flex w-full flex-col justify-end overflow-hidden bg-[var(--apple-bg-secondary)] shadow-none ring-1 ring-inset ring-white/[0.08] ${
+        cardClassName ? cardClassName : 'rounded-[22px]'
+      } ${mediaClassName ? mediaClassName : 'aspect-[4/4.2]'}`}
     >
       {renderBackdropMedia(false)}
-      {renderArrowBadge(!showcaseScale)}
+      {renderArrowBadge(isCompact || !showcaseScale)}
 
-      <div className={showcaseScale ? 'relative z-10 p-6 sm:p-7' : 'relative z-10 p-5 sm:p-6'}>
+      <div
+        className={
+          isCompact
+            ? 'relative z-10 p-5 sm:p-6'
+            : showcaseScale
+              ? 'relative z-10 p-6 sm:p-7'
+              : 'relative z-10 p-5 sm:p-6'
+        }
+      >
         <h3
-          className={`font-display font-semibold leading-[1.12] tracking-[-0.026em] text-white ${
-            showcaseScale
-              ? 'text-[24px] sm:text-[28px]'
-              : 'text-[22px] sm:text-[24px]'
+          className={`font-display font-medium leading-[1.1] tracking-[-0.024em] text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.34)] [text-wrap:balance] ${
+            isCompact
+              ? 'text-[21px] sm:text-[22.5px]'
+              : showcaseScale
+                ? 'text-[24px] sm:text-[27px]'
+                : 'text-[22px] sm:text-[24px]'
           }`}
         >
           {project.title}
         </h3>
 
+        {/* Non-truncated, balanced 2–3 line statement with crisp tight leading */}
         <p
-          className={`mt-1.5 truncate font-medium leading-[1.4] tracking-[-0.01em] text-white/90 ${
-            showcaseScale ? 'text-[14.5px] sm:text-[15.5px]' : 'text-[14px]'
+          className={`font-light leading-[1.34] tracking-[-0.004em] text-white/88 drop-shadow-[0_1px_8px_rgba(0,0,0,0.32)] [text-wrap:balance] ${
+            isCompact
+              ? 'mt-1.5 max-w-[36ch] text-[13.5px]'
+              : showcaseScale
+                ? 'mt-2 max-w-[46ch] text-[14.5px] sm:text-[15px]'
+                : 'mt-1.5 max-w-[42ch] text-[14px]'
           }`}
         >
           {project.cardSummary}
         </p>
 
-        {renderOutlinedPills(!showcaseScale)}
+        {renderOutlinedChips(isCompact || !showcaseScale)}
       </div>
     </a>
   );

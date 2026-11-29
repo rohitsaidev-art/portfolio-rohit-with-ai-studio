@@ -33,6 +33,9 @@ import {
 } from '../ipod/IPodClassicV2';
 import type { IPodMetalFinish } from '../ipod/IPodWebGLShell';
 import { InteractiveBookSpecimen } from './InteractiveBookSpecimen';
+import { FoldedLetterSpecimen } from './FoldedLetterSpecimen';
+import { CrumpledPaperSpecimen } from './CrumpledPaperSpecimen';
+import { DeskCopierSpecimen } from './DeskCopierSpecimen';
 import { ColophonDrawer } from '../ColophonDrawer';
 import { Lightbox, type LightboxImage } from '../Lightbox';
 import { LocalTimeClock } from '../LocalTimeClock';
@@ -1007,7 +1010,7 @@ const SPECIMEN_CASSETTE_THEMES = [
   CASSETTE_THEMES[4], // Cobalt Slate
 ] as const;
 
-function CassettePlayerSpecimen() {
+export function CassettePlayerSpecimen() {
   const [variant, setVariant] = useState<CassettePlayerVariant>('v2');
   const [contextState, setContextState] = useState<'on-track' | 'out-of-context'>(
     'out-of-context',
@@ -1163,7 +1166,7 @@ function CassettePlayerSpecimen() {
 /* ==========================================================================
    G1c. IPodPlayer (v2 Classic WebGL + v1 2001 Original)
    ========================================================================== */
-function IPodPlayerSpecimen() {
+export function IPodPlayerSpecimen() {
   const [version, setVersion] = useState<'v2' | 'v1'>('v2');
   const [metalFinish, setMetalFinish] = useState<IPodMetalFinish>('silver');
   const [wheelMode, setWheelMode] = useState<IPodWheelCaptureMode>('hold');
@@ -1813,6 +1816,12 @@ export function renderSecondarySpecimen({
       return <IPodPlayerSpecimen />;
     case 'interactive-book':
       return <InteractiveBookSpecimen />;
+    case 'folded-letter':
+      return <FoldedLetterSpecimen />;
+    case 'crumpled-paper':
+      return <CrumpledPaperSpecimen />;
+    case 'desk-copier':
+      return <DeskCopierSpecimen />;
     case 'before-after-comparator':
       return <BeforeAfterSpecimen />;
     case 'case-study-prototypes':

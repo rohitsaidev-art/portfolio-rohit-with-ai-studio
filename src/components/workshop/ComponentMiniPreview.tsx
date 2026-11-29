@@ -233,7 +233,7 @@ function renderTileSpecimen(
       return (
         <div className="apple-ios-bar flex w-full max-w-[268px] items-center justify-between rounded-[14px] px-4 py-2.5">
           <span className="text-[12px] font-semibold tracking-[-0.01em] text-[var(--apple-label-primary)]">
-            Aarav Sen
+            Rohit Sai
           </span>
           <div className="flex items-center gap-3 text-[11px] text-[var(--apple-label-secondary)]">
             <span className="border-b-[1.5px] border-[var(--apple-label-primary)] pb-0.5 font-semibold text-[var(--apple-label-primary)]">
@@ -465,7 +465,7 @@ function renderTileSpecimen(
               Email (Focused)
             </span>
             <div className="flex h-[34px] items-center rounded-[10px] border border-[var(--apple-blue)] bg-[var(--apple-surface-elevated)] px-3 text-[12px] text-[var(--apple-label-primary)] shadow-[0_0_0_3px_var(--apple-focus-ring)]">
-              hello@aaravsen.design
+              rohitsaidev@gmail.com
             </div>
           </div>
           <div className="flex h-[32px] items-center justify-between rounded-[10px] border border-[var(--apple-error)] bg-[var(--apple-surface-elevated)] px-3 text-[11.5px] text-[var(--apple-error)]">
@@ -787,12 +787,94 @@ function renderTileSpecimen(
                 HELLO
               </span>
               <span className="flex flex-1 items-center justify-center text-[8px] font-semibold text-[#1c1917]">
-                Aarav
+                Rohit
               </span>
             </div>
             <span className="mt-2.5 text-[5.5px] tracking-[0.06em] text-[#e0c080]/90">
               Field Notes
             </span>
+          </div>
+        </div>
+      );
+
+    case 'folded-letter':
+      return (
+        <div
+          className="relative flex h-[112px] w-[82px] flex-col overflow-hidden rounded-[6px] border border-black/10 bg-[#faf8f4] shadow-[0_10px_22px_rgba(0,0,0,0.16)]"
+          style={{ transform: 'perspective(320px) rotateX(8deg) rotate(-3deg)' }}
+        >
+          {/* Top tri-fold flap */}
+          <div className="flex h-1/3 flex-col justify-center gap-1 border-b border-black/[0.08] bg-[linear-gradient(180deg,#ffffff_0%,#f3efe7_100%)] px-2.5">
+            <span className="h-[2.5px] w-8 rounded-full bg-[#1c1b18]/55" />
+            <span className="h-[2px] w-11 rounded-full bg-[#1c1b18]/25" />
+          </div>
+          {/* Middle anchor panel */}
+          <div className="flex h-1/3 flex-col justify-center gap-1 border-b border-black/[0.08] bg-[#faf8f4] px-2.5">
+            <span className="h-[2px] w-12 rounded-full bg-[#1c1b18]/35" />
+            <span className="h-[2px] w-10 rounded-full bg-[#1c1b18]/25" />
+            <span className="h-[2px] w-7 rounded-full bg-[#1c1b18]/20" />
+          </div>
+          {/* Bottom tri-fold flap */}
+          <div className="flex h-1/3 items-end justify-between bg-[linear-gradient(180deg,#f5f1e9_0%,#ece6da_100%)] px-2.5 pb-2">
+            <span className="h-[2px] w-6 rounded-full bg-[#1c1b18]/40" />
+            <span className="text-[7px] italic text-[#1c1b18]/65">Rohit</span>
+          </div>
+        </div>
+      );
+
+    case 'crumpled-paper':
+      return (
+        <div className="relative flex items-center justify-center">
+          {/* Flat ghost sheet behind */}
+          <div
+            className="absolute -right-4 top-1 h-[96px] w-[76px] rounded-[5px] border border-black/10 bg-[#f6f3eb] opacity-75 shadow-xs"
+            style={{ transform: 'rotate(7deg)' }}
+          />
+          {/* Sculpted origami / crumpled paper ball */}
+          <svg
+            width="92"
+            height="92"
+            viewBox="0 0 92 92"
+            fill="none"
+            aria-hidden="true"
+            className="relative drop-shadow-[0_10px_16px_rgba(0,0,0,0.18)]"
+          >
+            <polygon points="46,8 78,24 84,56 62,82 26,78 10,50 18,22" fill="#f5f1e8" stroke="#d5cfc4" strokeWidth="1" />
+            <polygon points="46,8 56,42 18,22" fill="#ffffff" />
+            <polygon points="78,24 56,42 84,56" fill="#e5dfd4" />
+            <polygon points="56,42 62,82 26,78" fill="#ede8de" />
+            <polygon points="10,50 56,42 26,78" fill="#ddd7cb" />
+            <polygon points="18,22 56,42 10,50" fill="#f8f5ef" />
+            <polygon points="84,56 62,82 56,42" fill="#d4cdc0" />
+            <path d="M46 8 L56 42 L62 82 M18 22 L56 42 L84 56 M10 50 L56 42 L26 78" stroke="#bfb8aa" strokeWidth="0.85" />
+          </svg>
+        </div>
+      );
+
+    case 'desk-copier':
+      return (
+        <div className="relative flex flex-col items-center">
+          {/* Matte industrial copier body */}
+          <div className="relative flex h-[64px] w-[124px] flex-col justify-between rounded-[11px] border border-black/15 bg-[linear-gradient(180deg,#eceae4_0%,#d8d5cd_100%)] p-2.5 shadow-[0_10px_20px_rgba(0,0,0,0.16)]">
+            <div className="flex items-center justify-between">
+              <span className="text-[7px] font-bold tracking-[0.14em] text-[#45433e]">
+                JB·01
+              </span>
+              <div className="flex items-center gap-1.5">
+                <span className="h-[5px] w-[5px] rounded-full bg-[#30d158] shadow-[0_0_5px_rgba(48,209,88,0.8)]" />
+                <span className="h-[11px] w-[20px] rounded-[3px] bg-[#1f2023] text-center font-mono text-[6px] leading-[11px] text-[#7dffb3]">
+                  01
+                </span>
+              </div>
+            </div>
+            {/* Paper output slot */}
+            <div className="h-[5px] w-full rounded-full bg-[#242426] shadow-inner" />
+          </div>
+          {/* Extruding printed sheet */}
+          <div className="-mt-[6px] flex h-[40px] w-[86px] flex-col gap-1 rounded-b-[4px] border border-t-0 border-black/10 bg-[#fffdf8] px-2.5 py-2 shadow-sm">
+            <span className="h-[2.5px] w-10 rounded-full bg-[#1d1d1f]/65" />
+            <span className="h-[2px] w-14 rounded-full bg-[#1d1d1f]/25" />
+            <span className="h-[2px] w-11 rounded-full bg-[#1d1d1f]/20" />
           </div>
         </div>
       );

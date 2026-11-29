@@ -3,9 +3,8 @@ import { motion, useScroll, useSpring } from 'motion/react';
 import { JOURNAL_NOTES, type JournalArticle } from '../data/notes';
 import { AudioPlayer } from '../components/AudioPlayer';
 import { MiniAudioEqualizer } from '../components/AudioWaveform';
-import { Breadcrumbs } from '../components/Breadcrumbs';
 import { ReaderComfortPopover } from '../components/ReaderComfortPopover';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowUpRight, ChevronLeft } from 'lucide-react';
 import { getNoteMetrics, getRelatedNotes } from '../utils/portfolio';
 import type { NarrationSegment } from '../utils/readAloud';
 import { scrollToElementById } from '../utils/scroll';
@@ -84,14 +83,12 @@ export function NoteDetailPage({ article, onNavigate }: NoteDetailPageProps) {
     onNavigate(path);
   };
 
-  const isDraft = article.status === 'draft';
-
   return (
     <article className="bg-[var(--apple-bg)]">
       {/* Subtle Apple Blue Reading Progress Bar */}
       <div
         aria-hidden="true"
-        className="fixed left-0 right-0 top-[52px] z-30 h-[2px] bg-transparent print:hidden"
+        className="fixed left-0 right-0 top-[64px] z-30 h-[2px] bg-transparent print:hidden"
       >
         <motion.div
           style={{ scaleX: smoothProgress, transformOrigin: '0% 50%' }}
@@ -100,42 +97,23 @@ export function NoteDetailPage({ article, onNavigate }: NoteDetailPageProps) {
       </div>
 
       {/* Article Header */}
-      <header className="mx-auto max-w-[820px] px-5 pb-10 pt-5 sm:px-8 sm:pb-12 sm:pt-6">
-        <Breadcrumbs
-          items={[
-            { label: 'Notes', href: '/notes' },
-            { label: article.title },
-          ]}
-          onNavigate={onNavigate}
-        />
-
+      <header className="mx-auto max-w-[820px] px-5 pb-10 pt-8 sm:px-8 sm:pb-12 sm:pt-10">
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.48, ease: EASE_APPLE }}
-          className="mt-7 sm:mt-9"
         >
           <div className="type-eyebrow flex flex-wrap items-center gap-x-2 text-[var(--apple-label-secondary)]">
-            {isDraft && (
-              <>
-                <span className="font-semibold text-[var(--apple-label-primary)]">
-                  Draft
-                </span>
-                <span aria-hidden="true">·</span>
-              </>
-            )}
             <span className="text-[var(--apple-link)]">{article.topic}</span>
             <span aria-hidden="true">·</span>
             <span className="tabular-nums">{metrics.readMinutes} min read</span>
-            <span aria-hidden="true">·</span>
-            <span className="tabular-nums">{metrics.sectionCount} sections</span>
           </div>
 
-          <h1 className="type-display measure-title mt-3">
+          <h1 className="type-display measure-title mt-3 [text-wrap:balance]">
             {article.title}
           </h1>
 
-          <p className="type-lead measure-lead mt-5">
+          <p className="type-lead measure-lead mt-5 [text-wrap:balance]">
             {article.subtitle}
           </p>
 
@@ -144,9 +122,7 @@ export function NoteDetailPage({ article, onNavigate }: NoteDetailPageProps) {
               {article.tags.join(' · ')}
             </p>
             <p className="type-footnote font-normal text-[var(--apple-label-tertiary)]">
-              {isDraft
-                ? 'Unpublished working draft · Personal design note'
-                : article.updatedLabel}
+              Design Journal
             </p>
           </div>
         </motion.div>
@@ -160,7 +136,7 @@ export function NoteDetailPage({ article, onNavigate }: NoteDetailPageProps) {
             compressed={isBeyondArticle}
             title={article.title}
             segments={narrationSegments}
-            idleLabel={isDraft ? 'Listen to draft note' : 'Listen to article'}
+            idleLabel="Listen to note"
             onActiveSectionChange={setNarratingSectionId}
             onJumpToSection={scrollToSection}
             onPlaybackChange={setIsAudioPlaying}
@@ -264,52 +240,43 @@ export function NoteDetailPage({ article, onNavigate }: NoteDetailPageProps) {
               {relatedNotes.map((related) => {
                 const relMetrics = getNoteMetrics(related);
                 const relHref = `/notes/${related.slug}`;
-                const relIsDraft = related.status === 'draft';
                 return (
                   <a
                     key={related.slug}
                     href={relHref}
                     onClick={(e) => handleLinkClick(e, relHref)}
-                    className="apple-card group flex flex-col justify-between rounded-[20px] p-6 sm:p-7"
+                    className="group relative flex flex-col justify-between overflow-hidden rounded-[22px] border border-[var(--apple-separator)] bg-[var(--apple-bg)] p-6 transition-[transform,border-color,background-color,box-shadow] duration-250 ease-[cubic-bezier(0.23,1,0.32,1)] hover:-translate-y-[2px] hover:border-[var(--apple-separator-strong)] hover:bg-[var(--apple-surface-elevated)] hover:shadow-[0_12px_28px_-14px_rgba(0,0,0,0.08)] active:scale-[0.988] sm:p-7"
                   >
                     <div>
-                      <p className="type-caption flex flex-wrap items-center gap-x-2 text-[var(--apple-label-tertiary)]">
-                        {relIsDraft && (
-                          <>
-                            <span className="font-semibold text-[var(--apple-label-primary)]">
-                              Draft
-                            </span>
-                            <span aria-hidden="true">·</span>
-                          </>
-                        )}
-                        <span className="text-[var(--apple-link)]">
-                          {related.topic}
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="type-caption flex flex-wrap items-center gap-x-2 text-[var(--apple-label-tertiary)]">
+                          <span className="font-medium text-[var(--apple-label-secondary)]">
+                            {related.topic}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span className="tabular-nums">
+                            {relMetrics.readMinutes} min read
+                          </span>
+                        </p>
+                        <span
+                          aria-hidden="true"
+                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--apple-separator)] text-[var(--apple-label-secondary)] transition-[background-color,border-color,color] duration-200 group-hover:border-[var(--apple-label-primary)] group-hover:bg-[var(--apple-label-primary)] group-hover:text-[var(--apple-bg)]"
+                        >
+                          <ArrowUpRight
+                            size={14}
+                            strokeWidth={1.85}
+                            className="transition-transform duration-200 group-hover:translate-x-[1px] group-hover:-translate-y-[1px]"
+                          />
                         </span>
-                        <span aria-hidden="true">·</span>
-                        <span className="tabular-nums">
-                          {relMetrics.readMinutes} min read
-                        </span>
-                      </p>
+                      </div>
 
-                      <h3 className="type-title-3 mt-2.5 text-[20px] transition-colors duration-200 group-hover:text-[var(--apple-link)]">
+                      <h3 className="type-title-3 mt-4 text-[19px] [text-wrap:balance]">
                         {related.title}
                       </h3>
 
-                      <p className="type-callout mt-2 line-clamp-2">
+                      <p className="type-callout mt-2.5 text-[var(--apple-label-secondary)] [text-wrap:balance]">
                         {related.excerpt}
                       </p>
-                    </div>
-
-                    <div className="mt-5 inline-flex items-center gap-1 text-[14px] font-medium text-[var(--apple-link)]">
-                      <span className="group-hover:underline">
-                        {relIsDraft ? 'Read draft' : 'Read note'}
-                      </span>
-                      <ChevronRight
-                        size={14}
-                        strokeWidth={1.75}
-                        aria-hidden="true"
-                        className="transition-transform duration-200 group-hover:translate-x-0.5"
-                      />
                     </div>
                   </a>
                 );

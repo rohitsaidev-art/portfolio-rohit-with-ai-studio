@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import type { CaseStudyProject } from '../data/projects';
-import { renderCaseStudyCardTexture } from '../utils/caseStudyCardTexture';
+import {
+  renderCaseStudyCardTexture,
+  type CardTextureLayout,
+} from '../utils/caseStudyCardTexture';
 import { startCaseStudyTransition } from '../utils/caseStudyTransition';
 import { prefersReducedMotion } from '../utils/scroll';
 import { playTap, playTick } from '../utils/soundEngine';
@@ -8,7 +12,10 @@ import FlexCarousel, {
   type FlexCarouselFocusRect,
   type FlexCarouselItem,
 } from './FlexCarousel';
-import { HomeLiquidLensDeck } from './HomeLiquidLensDeck';
+import {
+  HomeLiquidLensDeck,
+  type HomeLiquidLensDeckHandle,
+} from './HomeLiquidLensDeck';
 import { ProjectCard } from './ProjectCard';
 
 type RailVariant = 'v2' | 'v1';
@@ -48,9 +55,9 @@ const HOME_FLEX_CAROUSEL_CONFIG = {
 
 function getResponsiveCardHeight(viewportWidth: number): number {
   if (viewportWidth >= 640) {
-    return 0.78;
+    return 0.83;
   }
-  return 0.76;
+  return 0.80;
 }
 
 function supportsWebGL2(): boolean {
@@ -73,29 +80,56 @@ function prefetchCaseStudyPage() {
 const V2_TEXTURE_CACHE: Record<string, string> = {};
 const V1_TEXTURE_CACHE: Record<string, string> = {};
 
+function cacheKey(slug: string, layout: CardTextureLayout): string {
+  return `${slug}:${layout}`;
+}
+
+function extractLayoutMap(
+  projects: readonly CaseStudyProject[],
+  cache: Record<string, string>,
+  layout: CardTextureLayout,
+): Record<string, string> {
+  const result: Record<string, string> = {};
+  for (const project of projects) {
+    const hit = cache[cacheKey(project.slug, layout)];
+    if (hit) result[project.slug] = hit;
+  }
+  return result;
+}
+
 function hasAllCached(
   projects: readonly CaseStudyProject[],
   cache: Record<string, string>,
+  layout: CardTextureLayout,
 ): boolean {
-  return projects.length > 0 && projects.every((p) => Boolean(cache[p.slug]));
+  return (
+    projects.length > 0 &&
+    projects.every((p) => Boolean(cache[cacheKey(p.slug, layout)]))
+  );
 }
+
+const HOME_CARD_LAYOUT: CardTextureLayout = 'bottom-anchor';
 
 /**
  * Homepage Featured Work showcase.
- * Defaults to v2 (Liquid Lens) with a whisper-quiet icon toggle to switch
- * directly between v2 (Liquid Lens) and v1 (FlexCarousel) on the homepage.
+ * Uses the promoted Bottom-Anchored card layout (heading, byline, category chips,
+ * and testimonial all anchored cleanly to the bottom edge) with:
+ * - Left: Apple-grade circular transport controls (Previous, Next, Play/Pause)
+ * - Right: Subtle, label-free switcher to compare Showcase Effects (v2 vs. v1).
  */
 export function FeaturedWorkRail({
   projects,
   onNavigate,
 }: FeaturedWorkRailProps) {
   const [variant, setVariant] = useState<RailVariant>('v2');
-  const [v2TextureMap, setV2TextureMap] = useState<Record<string, string>>(() => ({
-    ...V2_TEXTURE_CACHE,
-  }));
-  const [v1TextureMap, setV1TextureMap] = useState<Record<string, string>>(() => ({
-    ...V1_TEXTURE_CACHE,
-  }));
+  const [isPaused, setIsPaused] = useState(false);
+
+  const [v2TextureMap, setV2TextureMap] = useState<Record<string, string>>(() =>
+    extractLayoutMap(projects, V2_TEXTURE_CACHE, HOME_CARD_LAYOUT),
+  );
+  const [v1TextureMap, setV1TextureMap] = useState<Record<string, string>>(() =>
+    extractLayoutMap(projects, V1_TEXTURE_CACHE, HOME_CARD_LAYOUT),
+  );
   const [hasWebGL2] = useState<boolean>(() => supportsWebGL2());
   const [cardHeight, setCardHeight] = useState<number>(() =>
     getResponsiveCardHeight(
@@ -103,6 +137,8 @@ export function FeaturedWorkRail({
     ),
   );
   const navigatingRef = useRef(false);
+  const deckControlsRef = useRef<HomeLiquidLensDeckHandle | null>(null);
+  const v1WrapperRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -114,12 +150,11 @@ export function FeaturedWorkRail({
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Bake and persistently cache trimmed 16:9 widescreen textures for v2 first
-  // so initial load is 2x faster and returning to Home is instant with zero pop.
+  // Bake and persistently cache trimmed 16:9 widescreen textures for v2
   useEffect(() => {
     if (!hasWebGL2 || projects.length === 0) return;
-    if (hasAllCached(projects, V2_TEXTURE_CACHE)) {
-      setV2TextureMap({ ...V2_TEXTURE_CACHE });
+    if (hasAllCached(projects, V2_TEXTURE_CACHE, HOME_CARD_LAYOUT)) {
+      setV2TextureMap(extractLayoutMap(projects, V2_TEXTURE_CACHE, HOME_CARD_LAYOUT));
       return;
     }
 
@@ -127,18 +162,20 @@ export function FeaturedWorkRail({
 
     Promise.all(
       projects.map(async (project) => {
-        if (V2_TEXTURE_CACHE[project.slug]) {
-          return [project.slug, V2_TEXTURE_CACHE[project.slug]] as const;
+        const key = cacheKey(project.slug, HOME_CARD_LAYOUT);
+        if (V2_TEXTURE_CACHE[key]) {
+          return [project.slug, V2_TEXTURE_CACHE[key]] as const;
         }
         const v2Url = await renderCaseStudyCardTexture(project, 'widescreen', {
           trimParallaxBleed: true,
+          layout: HOME_CARD_LAYOUT,
         });
-        V2_TEXTURE_CACHE[project.slug] = v2Url;
+        V2_TEXTURE_CACHE[key] = v2Url;
         return [project.slug, v2Url] as const;
       }),
     ).then((entries) => {
       if (cancelled) return;
-      const nextV2: Record<string, string> = { ...V2_TEXTURE_CACHE };
+      const nextV2: Record<string, string> = {};
       entries.forEach(([slug, v2Url]) => {
         nextV2[slug] = v2Url;
       });
@@ -153,8 +190,8 @@ export function FeaturedWorkRail({
   // Bake untrimmed v1 textures only when v1 is selected
   useEffect(() => {
     if (!hasWebGL2 || projects.length === 0 || variant !== 'v1') return;
-    if (hasAllCached(projects, V1_TEXTURE_CACHE)) {
-      setV1TextureMap({ ...V1_TEXTURE_CACHE });
+    if (hasAllCached(projects, V1_TEXTURE_CACHE, HOME_CARD_LAYOUT)) {
+      setV1TextureMap(extractLayoutMap(projects, V1_TEXTURE_CACHE, HOME_CARD_LAYOUT));
       return;
     }
 
@@ -162,18 +199,20 @@ export function FeaturedWorkRail({
 
     Promise.all(
       projects.map(async (project) => {
-        if (V1_TEXTURE_CACHE[project.slug]) {
-          return [project.slug, V1_TEXTURE_CACHE[project.slug]] as const;
+        const key = cacheKey(project.slug, HOME_CARD_LAYOUT);
+        if (V1_TEXTURE_CACHE[key]) {
+          return [project.slug, V1_TEXTURE_CACHE[key]] as const;
         }
         const v1Url = await renderCaseStudyCardTexture(project, 'widescreen', {
           trimParallaxBleed: false,
+          layout: HOME_CARD_LAYOUT,
         });
-        V1_TEXTURE_CACHE[project.slug] = v1Url;
+        V1_TEXTURE_CACHE[key] = v1Url;
         return [project.slug, v1Url] as const;
       }),
     ).then((entries) => {
       if (cancelled) return;
-      const nextV1: Record<string, string> = { ...V1_TEXTURE_CACHE };
+      const nextV1: Record<string, string> = {};
       entries.forEach(([slug, v1Url]) => {
         nextV1[slug] = v1Url;
       });
@@ -198,7 +237,7 @@ export function FeaturedWorkRail({
         src: v1TextureMap[project.slug] ?? project.coverImage,
         alt: project.coverAlt,
         title: project.title,
-        subtitle: `${project.industry} · ${project.year}`,
+        subtitle: `${project.cardIndustry ?? project.industry} · ${project.year}`,
       })),
     [projects, v1TextureMap],
   );
@@ -239,6 +278,7 @@ export function FeaturedWorkRail({
           item?.src ||
           v1TextureMap[project.slug] ||
           project.coverImage,
+        coverImageSrc: project.coverImage,
         title: project.title,
         rect,
         borderRadius: HOME_FLEX_CAROUSEL_CONFIG.radius,
@@ -256,6 +296,35 @@ export function FeaturedWorkRail({
       playTick();
       return next;
     });
+  }, []);
+
+  const handlePrevCard = useCallback(() => {
+    if (variant === 'v2') {
+      deckControlsRef.current?.prev();
+      return;
+    }
+    playTick();
+    const target = v1WrapperRef.current?.querySelector('.featured-work-carousel');
+    target?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }),
+    );
+  }, [variant]);
+
+  const handleNextCard = useCallback(() => {
+    if (variant === 'v2') {
+      deckControlsRef.current?.next();
+      return;
+    }
+    playTick();
+    const target = v1WrapperRef.current?.querySelector('.featured-work-carousel');
+    target?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+    );
+  }, [variant]);
+
+  const handleTogglePlayPause = useCallback(() => {
+    playTick();
+    setIsPaused((prev) => !prev);
   }, []);
 
   if (!hasWebGL2) {
@@ -291,12 +360,18 @@ export function FeaturedWorkRail({
         <HomeLiquidLensDeck
           projects={projects}
           styledTextureMap={v2TextureMap}
+          cardLayout={HOME_CARD_LAYOUT}
           texturesReady={v2TexturesReady}
+          paused={isPaused}
+          controlsRef={deckControlsRef}
           onNavigate={onNavigate}
           onPrefetchCaseStudy={prefetchCaseStudyPage}
         />
       ) : (
-        <div className="relative h-[290px] w-full sm:h-[480px] lg:h-[640px] xl:h-[760px]">
+        <div
+          ref={v1WrapperRef}
+          className="relative h-[315px] w-full sm:h-[520px] lg:h-[690px] xl:h-[810px]"
+        >
           <FlexCarousel
             className="featured-work-carousel"
             items={carouselItems}
@@ -318,7 +393,7 @@ export function FeaturedWorkRail({
             squeeze={HOME_FLEX_CAROUSEL_CONFIG.squeeze}
             followCursor={HOME_FLEX_CAROUSEL_CONFIG.followCursor}
             focusOnClick={HOME_FLEX_CAROUSEL_CONFIG.focusOnClick}
-            autoplay={HOME_FLEX_CAROUSEL_CONFIG.autoplay}
+            autoplay={!isPaused}
             interval={HOME_FLEX_CAROUSEL_CONFIG.interval}
             captions={HOME_FLEX_CAROUSEL_CONFIG.captions}
             captureWheel={HOME_FLEX_CAROUSEL_CONFIG.captureWheel}
@@ -328,100 +403,147 @@ export function FeaturedWorkRail({
         </div>
       )}
 
-      {/* Subtle, label-free switcher tucked close beneath the right edge of the cards */}
+      {/* Tactile Transport Controls (Left) + Quiet Layout & Effect Switchers (Right) */}
       <div
-        className={`relative z-20 mx-auto flex max-w-[1160px] justify-end px-5 sm:px-8 ${
+        className={`relative z-20 mx-auto flex max-w-[1160px] items-center justify-between gap-4 px-5 sm:px-8 ${
           variant === 'v2'
-            ? '-mt-1'
-            : '-mt-2 sm:-mt-8 lg:-mt-11 xl:-mt-14'
+            ? 'mt-3.5'
+            : '-mt-1 sm:-mt-6 lg:-mt-8 xl:-mt-10'
         }`}
       >
+        {/* Circular Prev / Next / Play-Pause Controls */}
         <div
-          role="radiogroup"
-          aria-label="Showcase effect variant"
-          className="inline-flex items-center gap-0.5 rounded-full border border-[var(--apple-separator-subtle)] bg-[var(--apple-bg-secondary)]/75 p-[2.5px] opacity-45 transition-opacity duration-200 hover:opacity-100 focus-within:opacity-100"
+          role="group"
+          aria-label="Showcase playback controls"
+          className="inline-flex items-center gap-2"
         >
           <button
             type="button"
-            role="radio"
-            aria-checked={variant === 'v2'}
-            aria-label="Liquid Lens showcase (v2)"
-            title="Liquid Lens (v2)"
-            onClick={() => handleVariantChange('v2')}
-            className={`flex h-[18px] w-[24px] cursor-pointer items-center justify-center rounded-full transition-[background-color,color,transform] duration-150 active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] ${
-              variant === 'v2'
-                ? 'bg-[var(--apple-surface-elevated)] text-[var(--apple-label-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.08)]'
-                : 'text-[var(--apple-label-tertiary)] hover:text-[var(--apple-label-secondary)]'
-            }`}
+            onClick={handlePrevCard}
+            aria-label="Previous project"
+            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[var(--apple-separator-strong)] bg-[var(--apple-surface-elevated)]/88 text-[var(--apple-label-primary)] backdrop-blur-md transition-[background-color,border-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-[var(--apple-label-tertiary)]/55 hover:bg-[var(--apple-surface-elevated)] active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--apple-bg)]"
           >
-            <svg
-              width="12"
-              height="9"
-              viewBox="0 0 12 9"
-              fill="none"
-              aria-hidden="true"
-            >
-              <line
-                x1="1.25"
-                y1="1.5"
-                x2="1.25"
-                y2="7.5"
-                stroke="currentColor"
-                strokeWidth="1.2"
-                strokeLinecap="round"
-                opacity="0.55"
-              />
-              <rect
-                x="3.4"
-                y="1.6"
-                width="5.2"
-                height="5.8"
-                rx="1.2"
-                stroke="currentColor"
-                strokeWidth="1.2"
-              />
-              <line
-                x1="10.75"
-                y1="1.5"
-                x2="10.75"
-                y2="7.5"
-                stroke="currentColor"
-                strokeWidth="1.2"
-                strokeLinecap="round"
-                opacity="0.55"
-              />
-            </svg>
+            <ChevronLeft size={16} strokeWidth={1.85} aria-hidden="true" />
           </button>
 
           <button
             type="button"
-            role="radio"
-            aria-checked={variant === 'v1'}
-            aria-label="Flex Carousel showcase (v1)"
-            title="Flex Carousel (v1)"
-            onClick={() => handleVariantChange('v1')}
-            className={`flex h-[18px] w-[24px] cursor-pointer items-center justify-center rounded-full transition-[background-color,color,transform] duration-150 active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] ${
-              variant === 'v1'
-                ? 'bg-[var(--apple-surface-elevated)] text-[var(--apple-label-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.08)]'
-                : 'text-[var(--apple-label-tertiary)] hover:text-[var(--apple-label-secondary)]'
-            }`}
+            onClick={handleNextCard}
+            aria-label="Next project"
+            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[var(--apple-separator-strong)] bg-[var(--apple-surface-elevated)]/88 text-[var(--apple-label-primary)] backdrop-blur-md transition-[background-color,border-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-[var(--apple-label-tertiary)]/55 hover:bg-[var(--apple-surface-elevated)] active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--apple-bg)]"
           >
-            <svg
-              width="12"
-              height="9"
-              viewBox="0 0 12 9"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M1.25 6.8C1.25 4.2 3.1 2.2 6 2.2C8.9 2.2 10.75 4.2 10.75 6.8"
-                stroke="currentColor"
-                strokeWidth="1.2"
-                strokeLinecap="round"
-              />
-              <circle cx="6" cy="5.8" r="1.15" fill="currentColor" opacity="0.7" />
-            </svg>
+            <ChevronRight size={16} strokeWidth={1.85} aria-hidden="true" />
           </button>
+
+          <button
+            type="button"
+            onClick={handleTogglePlayPause}
+            aria-label={isPaused ? 'Play showcase auto-glide' : 'Pause showcase auto-glide'}
+            aria-pressed={isPaused}
+            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[var(--apple-separator-strong)] bg-[var(--apple-surface-elevated)]/88 text-[var(--apple-label-primary)] backdrop-blur-md transition-[background-color,border-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-[var(--apple-label-tertiary)]/55 hover:bg-[var(--apple-surface-elevated)] active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--apple-bg)]"
+          >
+            {isPaused ? (
+              <Play
+                size={14}
+                strokeWidth={1.9}
+                className="translate-x-[1px]"
+                aria-hidden="true"
+              />
+            ) : (
+              <Pause size={14} strokeWidth={1.9} aria-hidden="true" />
+            )}
+          </button>
+        </div>
+
+        {/* Quiet right-aligned Showcase Effect Switcher (v2 Liquid Lens vs v1 FlexCarousel) */}
+        <div className="flex items-center gap-2">
+          <div
+            role="radiogroup"
+            aria-label="Showcase effect variant"
+            className="inline-flex items-center gap-0.5 rounded-full border border-[var(--apple-separator-subtle)] bg-[var(--apple-bg-secondary)]/75 p-[2.5px] opacity-50 transition-opacity duration-200 hover:opacity-100 focus-within:opacity-100"
+          >
+            <button
+              type="button"
+              role="radio"
+              aria-checked={variant === 'v2'}
+              aria-label="Liquid Lens showcase (v2)"
+              title="Liquid Lens (v2)"
+              onClick={() => handleVariantChange('v2')}
+              className={`flex h-[20px] w-[25px] cursor-pointer items-center justify-center rounded-full transition-[background-color,color,transform] duration-150 active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] ${
+                variant === 'v2'
+                  ? 'bg-[var(--apple-surface-elevated)] text-[var(--apple-label-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.08)]'
+                  : 'text-[var(--apple-label-tertiary)] hover:text-[var(--apple-label-secondary)]'
+              }`}
+            >
+              <svg
+                width="12"
+                height="9"
+                viewBox="0 0 12 9"
+                fill="none"
+                aria-hidden="true"
+              >
+                <line
+                  x1="1.25"
+                  y1="1.5"
+                  x2="1.25"
+                  y2="7.5"
+                  stroke="currentColor"
+                  strokeWidth="1.2"
+                  strokeLinecap="round"
+                  opacity="0.55"
+                />
+                <rect
+                  x="3.4"
+                  y="1.6"
+                  width="5.2"
+                  height="5.8"
+                  rx="1.2"
+                  stroke="currentColor"
+                  strokeWidth="1.2"
+                />
+                <line
+                  x1="10.75"
+                  y1="1.5"
+                  x2="10.75"
+                  y2="7.5"
+                  stroke="currentColor"
+                  strokeWidth="1.2"
+                  strokeLinecap="round"
+                  opacity="0.55"
+                />
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              role="radio"
+              aria-checked={variant === 'v1'}
+              aria-label="Flex Carousel showcase (v1)"
+              title="Flex Carousel (v1)"
+              onClick={() => handleVariantChange('v1')}
+              className={`flex h-[20px] w-[25px] cursor-pointer items-center justify-center rounded-full transition-[background-color,color,transform] duration-150 active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] ${
+                variant === 'v1'
+                  ? 'bg-[var(--apple-surface-elevated)] text-[var(--apple-label-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.08)]'
+                  : 'text-[var(--apple-label-tertiary)] hover:text-[var(--apple-label-secondary)]'
+              }`}
+            >
+              <svg
+                width="12"
+                height="9"
+                viewBox="0 0 12 9"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M1.25 6.8C1.25 4.2 3.1 2.2 6 2.2C8.9 2.2 10.75 4.2 10.75 6.8"
+                  stroke="currentColor"
+                  strokeWidth="1.2"
+                  strokeLinecap="round"
+                />
+                <circle cx="6" cy="5.8" r="1.15" fill="currentColor" opacity="0.7" />
+              </svg>
+            </button>
+          </div>
         </div>
       </div>
     </section>

@@ -2,18 +2,13 @@ import { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import { PROJECTS } from '../data/projects';
 import { VERIFIED_TESTIMONIALS } from '../data/testimonials';
-import {
-  CAPABILITIES,
-  COLLABORATION_CONTEXTS,
-  EXPERIMENTS,
-  SITE_CONFIG,
-} from '../data/site';
+import { SITE_CONFIG } from '../data/site';
 import { FeaturedWorkRail } from '../components/FeaturedWorkRail';
 import { TestimonialsSection } from '../components/TestimonialsSection';
 import { AboutJournalBook } from '../components/AboutJournalBook';
-import { ChevronDown, ChevronRight, Copy } from 'lucide-react';
+import { ChevronRight, Copy } from 'lucide-react';
 import { AnimatedCheckIcon } from '../components/icons/AnimatedLucide';
-import { playSuccessChime, playTick } from '../utils/soundEngine';
+import { playSuccessChime } from '../utils/soundEngine';
 import { showToast } from '../utils/toast';
 import { EASE_APPLE, VIEWPORT_REVEAL } from '../utils/motion';
 
@@ -29,9 +24,6 @@ const FEATURED_PROJECT_SLUGS = [
 ] as const;
 
 export function HomePage({ onNavigate }: HomePageProps) {
-  const [expandedExperiment, setExpandedExperiment] = useState<string | null>(
-    EXPERIMENTS[0].id,
-  );
   const [copiedEmail, setCopiedEmail] = useState(false);
 
   const featuredProjects = useMemo(() => {
@@ -56,7 +48,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
   return (
     <div className="bg-[var(--apple-bg)]">
       {/* Hero Section — Compact Left-Aligned Designer Intro */}
-      <section className="editorial-hero-glow relative">
+      <section className="relative bg-[var(--apple-bg)]">
         <div className="mx-auto max-w-[1160px] px-5 pb-10 pt-12 text-left sm:px-8 sm:pb-12 sm:pt-16">
         <motion.h1
           initial={{ opacity: 0, y: 8 }}
@@ -144,195 +136,13 @@ export function HomePage({ onNavigate }: HomePageProps) {
         </div>
       </section>
 
-      {/* Capabilities & Collaboration — Clean Architectural Secondary Band */}
-      <section
-        aria-labelledby="capabilities-heading"
-        className="bg-[var(--apple-bg-secondary)] py-24 sm:py-32"
-      >
-        <div className="mx-auto max-w-[1160px] px-5 sm:px-8">
-          <div className="max-w-[660px]">
-            <p className="type-eyebrow text-[var(--apple-label-secondary)]">
-              Capabilities
-            </p>
-            <h2
-              id="capabilities-heading"
-              className="type-title-1 measure-title mt-2.5"
-            >
-              Where I contribute most effectively.
-            </h2>
-            <p className="type-body measure-prose mt-4">
-              From early architecture through interactive prototyping and production web delivery, I work closely with small, focused teams.
-            </p>
-          </div>
-
-          {/* Symmetrical 2-Column Hairline Capabilities Grid — Zero Uneven Wrapping */}
-          <div className="mt-14 grid grid-cols-1 border-b border-[var(--apple-separator)] md:grid-cols-2 md:gap-x-12 lg:gap-x-16">
-            {CAPABILITIES.map((capability, idx) => (
-              <motion.div
-                key={capability.id}
-                initial={{ opacity: 0, y: 10 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={VIEWPORT_REVEAL}
-                transition={{
-                  duration: 0.44,
-                  delay: Math.min(idx * 0.025, 0.14),
-                  ease: EASE_APPLE,
-                }}
-                className="flex flex-col border-t border-[var(--apple-separator)] py-6"
-              >
-                <div className="flex items-center justify-between gap-4">
-                  <span className="type-caption shrink-0 font-medium tabular-nums text-[var(--editorial-accent-warm)]">
-                    {String(idx + 1).padStart(2, '0')}
-                  </span>
-                  <p className="type-caption whitespace-nowrap text-right text-[var(--apple-label-tertiary)]">
-                    {capability.focus}
-                  </p>
-                </div>
-                <h3 className="type-headline font-display mt-3 text-[20px] font-semibold tracking-[-0.02em] text-[var(--apple-label-primary)]">
-                  {capability.name}
-                </h3>
-                <p className="type-callout mt-2 max-w-[46ch] text-[var(--apple-label-secondary)]">
-                  {capability.summary}
-                </p>
-              </motion.div>
-            ))}
-          </div>
-
-          {/* Collaboration Context — Crisp Ruled 3-Column Row */}
-          <div className="mt-16 sm:mt-20">
-            <p className="type-eyebrow text-[var(--apple-label-secondary)]">
-              Collaboration
-            </p>
-            <div className="mt-5 grid grid-cols-1 gap-8 md:grid-cols-3 md:gap-10">
-              {COLLABORATION_CONTEXTS.map((item) => (
-                <div
-                  key={item.title}
-                  className="flex flex-col border-t border-[var(--apple-separator)] pt-5"
-                >
-                  <p className="type-caption whitespace-nowrap text-[var(--apple-label-tertiary)]">
-                    {item.scope}
-                  </p>
-                  <h3 className="type-headline font-display mt-2.5 text-[19px] font-semibold tracking-[-0.018em] text-[var(--apple-label-primary)]">
-                    {item.title}
-                  </h3>
-                  <p className="type-callout mt-2 text-[var(--apple-label-secondary)]">
-                    {item.description}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Selected Experiments — iOS Inset Grouped Editorial Appendix */}
-      <section
-        aria-labelledby="experiments-heading"
-        className="bg-[var(--apple-bg)] py-24 sm:py-32"
-      >
-        <div className="mx-auto max-w-[1160px] px-5 sm:px-8">
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
-            <div className="lg:col-span-4">
-              <p className="type-eyebrow text-[var(--apple-label-secondary)]">
-                Appendix · <span className="tabular-nums">{EXPERIMENTS.length} Craft Studies</span>
-              </p>
-              <h2
-                id="experiments-heading"
-                className="type-title-2 measure-title mt-2.5"
-              >
-                Selected experiments &amp; craft studies.
-              </h2>
-              <p className="type-callout measure-prose mt-4">
-                Smaller technical studies built to test timing curves, lighting physics, and unfamiliar input patterns outside formal client scopes.
-              </p>
-            </div>
-
-            <div className="lg:col-span-8">
-              <div className="divide-y divide-[var(--apple-separator-subtle)] border-y border-[var(--apple-separator)]">
-                {EXPERIMENTS.map((experiment) => {
-                  const isOpen = expandedExperiment === experiment.id;
-                  const triggerId = `experiment-trigger-${experiment.id}`;
-                  const panelId = `experiment-panel-${experiment.id}`;
-                  return (
-                    <div key={experiment.id}>
-                      <button
-                        id={triggerId}
-                        type="button"
-                        aria-expanded={isOpen}
-                        aria-controls={panelId}
-                        onClick={() => {
-                          playTick();
-                          setExpandedExperiment(isOpen ? null : experiment.id);
-                        }}
-                        className="group flex w-full items-start justify-between gap-4 py-6 text-left"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="type-caption flex flex-wrap items-center gap-x-2 text-[var(--apple-label-tertiary)]">
-                            <span className="tabular-nums">{experiment.year}</span>
-                            <span aria-hidden="true">·</span>
-                            <span>{experiment.discipline}</span>
-                          </div>
-                          <h3 className="type-title-3 mt-2 text-[20px] transition-colors duration-200 group-hover:text-[var(--apple-link)]">
-                            {experiment.title}
-                          </h3>
-                          <p className="type-callout measure-prose mt-1.5">
-                            {experiment.summary}
-                          </p>
-                        </div>
-
-                        <span
-                          aria-hidden="true"
-                          className="mt-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--apple-separator)] bg-[var(--apple-surface)] text-[var(--apple-label-primary)] transition-[border-color,color,transform] duration-200 group-hover:border-[var(--apple-label-tertiary)] sm:h-9 sm:w-9"
-                        >
-                          <ChevronDown
-                            size={15}
-                            strokeWidth={1.75}
-                            className={`transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                              isOpen
-                                ? 'rotate-180 text-[var(--apple-blue)]'
-                                : 'text-[var(--apple-label-secondary)]'
-                            }`}
-                          />
-                        </span>
-                      </button>
-
-                      {/* Smooth zero-jank grid-rows disclosure */}
-                      <div
-                        id={panelId}
-                        role="region"
-                        aria-labelledby={triggerId}
-                        hidden={!isOpen}
-                        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                          isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
-                        }`}
-                      >
-                        <div className="overflow-hidden">
-                          <div className="measure-prose pb-6 pr-10">
-                            <p className="type-callout text-[var(--apple-label-primary)]">
-                              {experiment.notes}
-                            </p>
-                            <p className="type-footnote mt-3 text-[var(--apple-label-tertiary)]">
-                              Built with: {experiment.stack}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* Verified Testimonials — Automatically hidden when no verified entries exist (P1.10) */}
       <TestimonialsSection entries={VERIFIED_TESTIMONIALS} />
 
       {/* Contact Closing Section — Open Asymmetric Editorial Band */}
       <section
         aria-labelledby="contact-closing-heading"
-        className="bg-[var(--apple-bg-secondary)] py-20 sm:py-28"
+        className="bg-[var(--apple-bg)] py-20 sm:py-28"
       >
         <div className="mx-auto max-w-[1160px] px-5 sm:px-8">
           <div className="grid grid-cols-1 gap-10 border-t border-[var(--apple-separator)] pt-12 lg:grid-cols-12 lg:items-end lg:gap-10">

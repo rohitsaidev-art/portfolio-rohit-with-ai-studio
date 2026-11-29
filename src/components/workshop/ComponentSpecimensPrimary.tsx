@@ -996,7 +996,7 @@ function NavbarSpecimen({
 }: {
   viewportMode: 'desktop' | 'tablet' | 'mobile';
 }) {
-  const [activeNav, setActiveNav] = useState<'Work' | 'Notes' | 'About' | 'Contact'>('Work');
+  const [activeNav, setActiveNav] = useState<'Work' | 'About' | 'Play'>('Work');
   const [scrolled, setScrolled] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
@@ -1012,9 +1012,8 @@ function NavbarSpecimen({
             onChange={setActiveNav}
             options={[
               { id: 'Work', label: 'Work' },
-              { id: 'Notes', label: 'Notes' },
               { id: 'About', label: 'About' },
-              { id: 'Contact', label: 'Contact' },
+              { id: 'Play', label: 'Play' },
             ]}
           />
         </div>
@@ -1041,14 +1040,14 @@ function NavbarSpecimen({
               : 'border-b border-[var(--apple-separator-subtle)]'
           }`}
         >
-          <div className="flex h-[52px] items-center justify-between gap-4 px-5">
-            <span className="font-display shrink-0 text-[15.5px] font-semibold tracking-[-0.022em] text-[var(--apple-label-primary)]">
+          <div className="flex h-[64px] items-center justify-between gap-4 px-5">
+            <span className="font-display shrink-0 text-[20px] font-semibold tracking-[-0.028em] text-[var(--apple-label-primary)]">
               {SITE_CONFIG.name}
             </span>
 
             {!isMobileFrame && (
-              <nav aria-label="Specimen primary nav" className="flex items-center gap-6">
-                {(['Work', 'Notes', 'About', 'Contact'] as const).map((label) => {
+              <nav aria-label="Specimen primary nav" className="flex items-center gap-1.5">
+                {(['Work', 'About', 'Play'] as const).map((label) => {
                   const isActive = activeNav === label;
                   return (
                     <button
@@ -1058,16 +1057,13 @@ function NavbarSpecimen({
                         playTick();
                         setActiveNav(label);
                       }}
-                      className={`relative py-1 text-[13px] ${
+                      className={`relative cursor-pointer rounded-full px-3.5 py-1.5 text-[15.5px] tracking-[-0.012em] transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.96] ${
                         isActive
-                          ? 'font-semibold text-[var(--apple-label-primary)]'
-                          : 'text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)]'
+                          ? 'bg-[var(--apple-label-primary)]/[0.085] font-semibold text-[var(--apple-label-primary)] ring-1 ring-inset ring-[var(--apple-label-primary)]/[0.07]'
+                          : 'font-medium text-[var(--apple-label-secondary)] hover:bg-[var(--apple-label-primary)]/[0.055] hover:text-[var(--apple-label-primary)]'
                       }`}
                     >
                       {label}
-                      {isActive && (
-                        <span className="absolute -bottom-[14px] left-0 right-0 h-[1.5px] rounded-full bg-[var(--apple-label-primary)]" />
-                      )}
                     </button>
                   );
                 })}
@@ -1110,7 +1106,7 @@ function NavbarSpecimen({
           {isMobileFrame && mobileDrawerOpen && (
             <div className="border-t border-[var(--apple-separator-subtle)] bg-[var(--apple-bg)] px-4 pb-5 pt-3">
               <div className="space-y-1">
-                {(['Work', 'Notes', 'About', 'Contact'] as const).map((label) => {
+                {(['Work', 'About', 'Play'] as const).map((label) => {
                   const isActive = activeNav === label;
                   return (
                     <button

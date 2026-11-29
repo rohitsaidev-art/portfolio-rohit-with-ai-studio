@@ -557,10 +557,10 @@ function MusicPwaStudy() {
             Current state:{' '}
             <span className="font-medium text-[var(--apple-label-primary)]">
               {stage === 'ready'
-                ? 'Idle readiness — thumb-aligned primary trigger.'
+                ? 'Idle readiness: thumb-aligned primary trigger.'
                 : stage === 'listening'
-                  ? 'Active sampling — restrained vertical cadence feedback.'
-                  : 'Resolved match — contextual capture note attached automatically.'}
+                  ? 'Active sampling: restrained vertical cadence feedback.'
+                  : 'Resolved match: contextual capture note attached automatically.'}
             </span>
           </div>
         </div>

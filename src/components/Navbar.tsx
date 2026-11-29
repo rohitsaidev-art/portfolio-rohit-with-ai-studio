@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { ArrowLeft, Menu, Search, X } from 'lucide-react';
 import { SITE_CONFIG } from '../data/site';
 import { EASE_APPLE } from '../utils/motion';
 import type { RouteMatch } from '../utils/portfolio';
-import { playTick } from '../utils/soundEngine';
-import { getPrimaryNavItems } from '../utils/studioNavigation';
+import { playTap, playTick } from '../utils/soundEngine';
+import { getHeaderNavItems } from '../utils/studioNavigation';
+import { AppleTooltip } from './AppleTooltip';
 import { HeaderSettingsMenu } from './HeaderSettingsMenu';
-import { Menu, Search, X } from 'lucide-react';
 
 interface NavbarProps {
   route: RouteMatch;
@@ -15,25 +16,38 @@ interface NavbarProps {
   onOpenCommandPalette: () => void;
 }
 
+interface HoverPillGeometry {
+  left: number;
+  width: number;
+  visible: boolean;
+  glide: boolean;
+}
+
 export function Navbar({
   route,
   onNavigate,
   onPrefetchRoute,
   onOpenCommandPalette,
 }: NavbarProps) {
-  const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [hoveredPath, setHoveredPath] = useState<string | null>(null);
+  const [hoverPill, setHoverPill] = useState<HoverPillGeometry>({
+    left: 0,
+    width: 0,
+    visible: false,
+    glide: false,
+  });
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
-  const navItems = getPrimaryNavItems();
+  const navItems = getHeaderNavItems();
+
+  const isCaseStudyRoute = route.page === 'case-study';
+  const isNoteDetailRoute = route.page === 'note-detail';
+  const isMinimalReadingHeader = isCaseStudyRoute || isNoteDetailRoute;
 
   useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 10);
-    };
-    handleScroll();
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+    setHoveredPath(null);
+    setHoverPill((prev) => (prev.visible ? { ...prev, visible: false, glide: false } : prev));
+  }, [route.page]);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -53,86 +67,155 @@ export function Navbar({
     }
     event.preventDefault();
     setMobileOpen(false);
+    setHoveredPath(null);
+    setHoverPill((prev) => ({ ...prev, visible: false, glide: false }));
     onNavigate(path);
   };
+
+  const handleNavItemEnter = (
+    event: React.PointerEvent<HTMLAnchorElement> | React.FocusEvent<HTMLAnchorElement>,
+    path: string,
+  ) => {
+    onPrefetchRoute?.(path);
+    const el = event.currentTarget;
+    const left = el.offsetLeft;
+    const width = el.offsetWidth;
+    setHoveredPath(path);
+    setHoverPill((prev) => ({
+      left,
+      width,
+      visible: true,
+      // Glide smoothly only when moving between sibling items already inside <nav>;
+      // snap instantly on initial entry so the pill never flies in from x = 0.
+      glide: prev.visible,
+    }));
+  };
+
+  const handleNavLeave = () => {
+    setHoveredPath(null);
+    setHoverPill((prev) => ({ ...prev, visible: false, glide: false }));
+  };
+
+  // Distraction-free reading chrome for Case Studies and Note articles:
+  // Only a design-system Back button on the left + Settings control on the right.
+  if (isMinimalReadingHeader) {
+    const backHref = isCaseStudyRoute ? '/work' : '/play';
+    const backLabel = isCaseStudyRoute ? 'Back to Work' : 'Back to Play';
+
+    return (
+      <header
+        data-sticky-nav="true"
+        data-focus-chrome="true"
+        className="editorial-nav-surface sticky top-0 z-40 print:hidden"
+      >
+        <div className="relative mx-auto flex h-[64px] max-w-[1160px] items-center justify-between gap-4 px-5 sm:px-8">
+          <AppleTooltip label={backLabel} placement="bottom">
+            <a
+              href={backHref}
+              aria-label={backLabel}
+              onPointerEnter={() => onPrefetchRoute?.(backHref)}
+              onFocus={() => onPrefetchRoute?.(backHref)}
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                e.preventDefault();
+                playTap();
+                onNavigate(backHref);
+              }}
+              className="nav-icon-btn group inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--apple-separator)] bg-transparent text-[var(--apple-label-primary)] transition-[background-color,border-color,color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-[var(--apple-separator-strong)] active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)]"
+            >
+              <ArrowLeft
+                size={18}
+                strokeWidth={1.75}
+                aria-hidden="true"
+                className="transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:-translate-x-0.5"
+              />
+            </a>
+          </AppleTooltip>
+
+          <HeaderSettingsMenu size="desktop" />
+        </div>
+      </header>
+    );
+  }
 
   return (
     <header
       data-sticky-nav="true"
       data-focus-chrome="true"
-      className={`editorial-nav-surface sticky top-0 z-40 transition-[box-shadow,opacity] duration-300 print:hidden ${
-        scrolled ? 'apple-nav-scrolled' : 'border-b border-[var(--apple-separator-subtle)]'
-      }`}
+      className="editorial-nav-surface sticky top-0 z-40 print:hidden"
     >
-      <div className="relative mx-auto flex h-[52px] max-w-[1160px] items-center justify-between gap-8 px-5 sm:px-8">
-        {/* Zone 1: Single-line Apple Display Wordmark */}
+      <div className="relative mx-auto flex h-[64px] max-w-[1160px] items-center justify-between gap-8 px-5 sm:px-8">
+        {/* Zone 1: Pure Editorial Studio Wordmark */}
         <a
           href="/"
           onClick={(e) => handleLinkClick(e, '/')}
-          className="apple-link font-display shrink-0 whitespace-nowrap text-[16px] font-semibold tracking-[-0.022em] text-[var(--apple-label-primary)] hover:opacity-70"
+          className="apple-link font-display shrink-0 cursor-pointer whitespace-nowrap text-[20px] font-semibold tracking-[-0.028em] text-[var(--apple-label-primary)] transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover:opacity-65 active:scale-[0.98] sm:text-[21px]"
         >
           {SITE_CONFIG.name}
         </a>
 
-        {/* Zone 2: Right-aligned Primary Navigation + Unified Settings Icon at extreme right */}
+        {/* Zone 2: Right-aligned Primary Navigation with Fluid Gliding Magnetic Pill + Sibling Focus Dimming */}
         <div className="hidden shrink-0 items-center md:flex">
           <nav
             aria-label="Primary navigation"
-            className="flex items-center gap-7"
+            onPointerLeave={handleNavLeave}
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                handleNavLeave();
+              }
+            }}
+            className="relative flex items-center gap-1"
           >
+            {/* Single gliding sculptural hover pill — invisible at rest, glides seamlessly between links */}
+            <span
+              aria-hidden="true"
+              style={{
+                width: hoverPill.width,
+                transform: `translate3d(${hoverPill.left}px, -50%, 0) scale(${hoverPill.visible ? 1 : 0.96})`,
+                opacity: hoverPill.visible ? 1 : 0,
+                transition: hoverPill.glide
+                  ? 'transform 300ms cubic-bezier(0.22, 1, 0.36, 1), width 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms cubic-bezier(0.22, 1, 0.36, 1)'
+                  : 'opacity 240ms cubic-bezier(0.22, 1, 0.36, 1), transform 260ms cubic-bezier(0.22, 1, 0.36, 1)',
+              }}
+              className="pointer-events-none absolute left-0 top-1/2 z-0 h-[36px] rounded-full bg-[var(--apple-bg-secondary)] shadow-[var(--shadow-apple-pill)] will-change-transform"
+            />
+
             {navItems.map((item) => {
               const isActive = item.match(route);
+              const isHovered = hoveredPath === item.path;
+              const isDimmedSibling = hoveredPath !== null && !isHovered;
+
               return (
                 <a
                   key={item.path}
                   href={item.path}
-                  onPointerEnter={() => onPrefetchRoute?.(item.path)}
-                  onFocus={() => onPrefetchRoute?.(item.path)}
+                  onPointerEnter={(e) => handleNavItemEnter(e, item.path)}
+                  onFocus={(e) => handleNavItemEnter(e, item.path)}
                   onClick={(e) => handleLinkClick(e, item.path)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`apple-link relative shrink-0 whitespace-nowrap py-1 text-[13px] tracking-[-0.008em] ${
-                    isActive
-                      ? 'font-semibold text-[var(--apple-label-primary)]'
-                      : 'font-normal text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)]'
+                  className={`relative z-10 inline-flex h-[36px] shrink-0 cursor-pointer select-none items-center whitespace-nowrap rounded-full px-4 text-[15.5px] tracking-[-0.014em] transition-[color,opacity,transform] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] ${
+                    isActive ? 'font-semibold' : 'font-medium'
+                  } ${
+                    isHovered
+                      ? 'text-[var(--apple-label-primary)] opacity-100'
+                      : isDimmedSibling
+                        ? isActive
+                          ? 'text-[var(--apple-label-primary)] opacity-40'
+                          : 'text-[var(--apple-label-secondary)] opacity-40'
+                        : isActive
+                          ? 'text-[var(--apple-label-primary)] opacity-100'
+                          : 'text-[var(--apple-label-secondary)] opacity-100'
                   }`}
                 >
                   {item.label}
-                  {isActive && (
-                    <motion.span
-                      layoutId="apple-nav-active-underline"
-                      transition={{ type: 'spring', stiffness: 420, damping: 36 }}
-                      className="absolute -bottom-[14px] left-0 right-0 h-[1.5px] rounded-full bg-[var(--apple-label-primary)]"
-                    />
-                  )}
                 </a>
               );
             })}
-            <a
-              href="/flex-carousel"
-              onPointerEnter={() => onPrefetchRoute?.('/flex-carousel')}
-              onFocus={() => onPrefetchRoute?.('/flex-carousel')}
-              onClick={(e) => handleLinkClick(e, '/flex-carousel')}
-              aria-current={route.page === 'flex-carousel' ? 'page' : undefined}
-              className={`apple-link relative shrink-0 whitespace-nowrap py-1 text-[13px] tracking-[-0.008em] ${
-                route.page === 'flex-carousel'
-                  ? 'font-semibold text-[var(--apple-label-primary)]'
-                  : 'font-normal text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)]'
-              }`}
-            >
-              Carousel Lab
-              {route.page === 'flex-carousel' && (
-                <motion.span
-                  layoutId="apple-nav-active-underline"
-                  transition={{ type: 'spring', stiffness: 420, damping: 36 }}
-                  className="absolute -bottom-[14px] left-0 right-0 h-[1.5px] rounded-full bg-[var(--apple-label-primary)]"
-                />
-              )}
-            </a>
           </nav>
 
           <span
             aria-hidden="true"
-            className="mx-4 h-4 w-px bg-[var(--apple-separator)]"
+            className="mx-3.5 h-4 w-px bg-[var(--apple-separator)]"
           />
 
           <HeaderSettingsMenu size="desktop" />
@@ -194,7 +277,7 @@ export function Navbar({
                     href={item.path}
                     onClick={(e) => handleLinkClick(e, item.path)}
                     aria-current={isActive ? 'page' : undefined}
-                    className={`apple-link flex min-h-[46px] items-center justify-between rounded-2xl px-4 text-[17px] font-medium tracking-[-0.02em] transition-colors ${
+                    className={`apple-link flex min-h-[46px] cursor-pointer items-center justify-between rounded-2xl px-4 text-[17px] font-medium tracking-[-0.02em] transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.98] ${
                       isActive
                         ? 'bg-[var(--apple-bg-secondary)] text-[var(--apple-label-primary)]'
                         : 'text-[var(--apple-label-secondary)] hover:bg-[var(--apple-bg-secondary)] hover:text-[var(--apple-label-primary)]'
@@ -207,21 +290,6 @@ export function Navbar({
                   </a>
                 );
               })}
-              <a
-                href="/flex-carousel"
-                onClick={(e) => handleLinkClick(e, '/flex-carousel')}
-                aria-current={route.page === 'flex-carousel' ? 'page' : undefined}
-                className={`apple-link flex min-h-[46px] items-center justify-between rounded-2xl px-4 text-[17px] font-medium tracking-[-0.02em] transition-colors ${
-                  route.page === 'flex-carousel'
-                    ? 'bg-[var(--apple-bg-secondary)] text-[var(--apple-label-primary)]'
-                    : 'text-[var(--apple-label-secondary)] hover:bg-[var(--apple-bg-secondary)] hover:text-[var(--apple-label-primary)]'
-                }`}
-              >
-                <span>Carousel Lab</span>
-                {route.page === 'flex-carousel' && (
-                  <span className="text-[13px] font-medium text-[var(--apple-link)]">Current</span>
-                )}
-              </a>
             </nav>
 
             <div className="mt-5 border-t border-[var(--apple-separator-subtle)] pt-5">

@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import {
   clearCaseStudyTransition,
   getActiveCaseStudyTransition,
+  setCaseStudyTransitionPhase,
   subscribeCaseStudyTransition,
   type CaseStudyTransitionRequest,
 } from '../utils/caseStudyTransition';
@@ -14,13 +15,30 @@ interface CaseStudyTransitionOverlayProps {
   activeCaseStudySlug: string | null;
 }
 
-type TransitionPhase = 'expanding' | 'revealing';
+interface TargetHeroRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  borderRadius: number;
+}
+
+const EASE_FLUID_SHEET: [number, number, number, number] = [0.32, 0.72, 0, 1];
+const LIFT_ANTICIPATION_MS = 175;
+const GLIDE_DURATION_S = 0.7;
+const GLIDE_HANDOFF_MS = 685;
+const HANDOFF_FADE_MS = 200;
 
 /**
- * Hardware-accelerated root-level transition veil that seamlessly picks up
- * from FlexCarousel's WebGL2 focus-zoom card rect, expands cleanly into the
- * page canvas, triggers the route swap behind the veil, and dissolves to reveal
- * the live Case Study page with zero flash or jarring cut.
+ * Shared-element Case Study transition choreography (3-Act Apple Fluid Motion).
+ *
+ * Act 1 (0–175ms): Tactile lift & elevation acknowledgment on the clicked card
+ *                  while the surrounding homepage softly clears behind a calm veil.
+ * Act 2 (175–875ms): Weighted 700ms fluid glide ([0.32, 0.72, 0, 1]) into the
+ *                  live `[data-case-study-hero-frame]` coordinates while the card
+ *                  overlay dissolves organically and inner cover artwork settles optically.
+ * Act 3 (handoff): Seamless 200ms dissolve onto the live Case Study cover image
+ *                  synchronized with the incoming Case Study typography wave.
  */
 export function CaseStudyTransitionOverlay({
   activeCaseStudySlug,
@@ -28,141 +46,252 @@ export function CaseStudyTransitionOverlay({
   const [request, setRequest] = useState<CaseStudyTransitionRequest | null>(
     () => getActiveCaseStudyTransition(),
   );
-  const [phase, setPhase] = useState<TransitionPhase>('expanding');
+  const [targetRect, setTargetRect] = useState<TargetHeroRect | null>(null);
+  const [overlayFadingOut, setOverlayFadingOut] = useState(false);
+
   const hasNavigatedRef = useRef(false);
+  const activeIdRef = useRef<number | null>(null);
 
   useEffect(() => {
     return subscribeCaseStudyTransition((next) => {
-      hasNavigatedRef.current = false;
-      setPhase('expanding');
+      if (!next) {
+        activeIdRef.current = null;
+        hasNavigatedRef.current = false;
+        setRequest(null);
+        setTargetRect(null);
+        setOverlayFadingOut(false);
+        return;
+      }
+      if (next.id !== activeIdRef.current) {
+        activeIdRef.current = next.id;
+        hasNavigatedRef.current = false;
+        setTargetRect(null);
+        setOverlayFadingOut(false);
+      }
       setRequest(next);
     });
   }, []);
 
-  // Trigger navigation once the card veil has smoothly taken over and covered the viewport
+  // Act 1: Give the clicked card a deliberate 175ms anticipation/elevation beat while
+  // the calm atmospheric veil clears the surrounding homepage before swapping routes.
   useEffect(() => {
     if (!request) return;
 
-    const navTimer = window.setTimeout(() => {
-      if (!hasNavigatedRef.current) {
-        hasNavigatedRef.current = true;
-        request.onNavigateNow();
-      }
-    }, 220);
+    const reqId = request.id;
+    let navTimer = 0;
+
+    if (!hasNavigatedRef.current) {
+      navTimer = window.setTimeout(() => {
+        if (!hasNavigatedRef.current && activeIdRef.current === reqId) {
+          hasNavigatedRef.current = true;
+          request.onNavigateNow();
+        }
+      }, LIFT_ANTICIPATION_MS);
+    }
 
     // Hard safety net so the overlay can never remain stuck under any condition
     const failSafeTimer = window.setTimeout(() => {
-      clearCaseStudyTransition(request.id);
-    }, 1250);
+      setCaseStudyTransitionPhase(reqId, 'handoff');
+      clearCaseStudyTransition(reqId);
+    }, 1850);
 
     return () => {
-      window.clearTimeout(navTimer);
+      if (navTimer) window.clearTimeout(navTimer);
       window.clearTimeout(failSafeTimer);
     };
   }, [request]);
 
-  // As soon as the target Case Study route is mounted, hold 2 frames for first paint then unveil
+  // Act 2 & 3: As soon as the target Case Study route is mounted, measure the real hero
+  // frame and launch the uninterrupted weighted glide directly into its exact coordinates.
   useEffect(() => {
-    if (!request || phase !== 'expanding') return;
-    if (activeCaseStudySlug !== request.slug) return;
+    if (!request || activeCaseStudySlug !== request.slug || targetRect) return;
 
-    let raf1 = 0;
-    let raf2 = 0;
-    let doneTimer = 0;
+    const reqId = request.id;
+    let cancelled = false;
+    let attempts = 0;
+    let rafId = 0;
+    let handoffTimer = 0;
+    let clearTimer = 0;
 
-    raf1 = window.requestAnimationFrame(() => {
-      raf2 = window.requestAnimationFrame(() => {
-        setPhase('revealing');
-        doneTimer = window.setTimeout(() => {
-          clearCaseStudyTransition(request.id);
-        }, 300);
+    const measureTarget = () => {
+      if (cancelled || activeIdRef.current !== reqId) return;
+
+      const heroEl = document.querySelector<HTMLElement>(
+        `[data-case-study-hero-frame="${CSS.escape(request.slug)}"]`,
+      );
+
+      if (!heroEl) {
+        attempts += 1;
+        if (attempts < 28) {
+          rafId = window.requestAnimationFrame(measureTarget);
+        } else {
+          setCaseStudyTransitionPhase(reqId, 'handoff');
+          setOverlayFadingOut(true);
+          clearTimer = window.setTimeout(() => {
+            clearCaseStudyTransition(reqId);
+          }, HANDOFF_FADE_MS);
+        }
+        return;
+      }
+
+      const bounds = heroEl.getBoundingClientRect();
+      if (bounds.width < 20 || bounds.height < 20) {
+        attempts += 1;
+        if (attempts < 28) {
+          rafId = window.requestAnimationFrame(measureTarget);
+        }
+        return;
+      }
+
+      const computedRadius = parseFloat(window.getComputedStyle(heroEl).borderRadius) || 20;
+
+      setTargetRect({
+        left: bounds.left,
+        top: bounds.top,
+        width: bounds.width,
+        height: bounds.height,
+        borderRadius: computedRadius,
       });
+
+      // Match the 700ms fluid glide: reveal the live hero image right as the card
+      // lands in exact pixel alignment, then dissolve the flying shell invisibly.
+      handoffTimer = window.setTimeout(() => {
+        if (cancelled) return;
+        setCaseStudyTransitionPhase(reqId, 'handoff');
+        setOverlayFadingOut(true);
+        clearTimer = window.setTimeout(() => {
+          clearCaseStudyTransition(reqId);
+        }, HANDOFF_FADE_MS);
+      }, GLIDE_HANDOFF_MS);
+    };
+
+    // Wait 2 paint frames after route commit so scroll-to-top + layout have settled
+    rafId = window.requestAnimationFrame(() => {
+      rafId = window.requestAnimationFrame(measureTarget);
     });
 
     return () => {
-      window.cancelAnimationFrame(raf1);
-      window.cancelAnimationFrame(raf2);
-      window.clearTimeout(doneTimer);
+      cancelled = true;
+      if (rafId) window.cancelAnimationFrame(rafId);
+      if (handoffTimer) window.clearTimeout(handoffTimer);
+      if (clearTimer) window.clearTimeout(clearTimer);
     };
-  }, [request, phase, activeCaseStudySlug]);
+  }, [request, activeCaseStudySlug, targetRect]);
+
+  // If the user clicks another nav link mid-glide, dismiss the overlay immediately
+  useEffect(() => {
+    if (!request || !targetRect) return;
+    if (activeCaseStudySlug !== request.slug) {
+      clearCaseStudyTransition(request.id);
+    }
+  }, [request, targetRect, activeCaseStudySlug]);
 
   if (!request || typeof document === 'undefined') {
     return null;
   }
 
-  const vw = window.innerWidth || 1440;
-  const vh = window.innerHeight || 900;
-
-  // Target expanded geometry: rises slightly toward the top editorial framing while scaling gently
-  const targetWidth = Math.min(vw * 0.94, Math.max(request.rect.width * 1.07, 1120));
-  const scaleFactor = targetWidth / Math.max(request.rect.width, 1);
-  const centerOffsetX = vw / 2 - (request.rect.left + request.rect.width / 2);
-  const centerOffsetY = vh * 0.46 - (request.rect.top + request.rect.height / 2);
-
-  const isRevealing = phase === 'revealing';
+  const isFlying = Boolean(targetRect);
+  const startRect = request.rect;
 
   return createPortal(
     <motion.div
       key={request.id}
       aria-hidden="true"
-      className="fixed inset-0 z-[90] overflow-hidden"
-      style={{
-        pointerEvents: isRevealing ? 'none' : 'auto',
-      }}
+      className="pointer-events-none fixed inset-0 z-[35] overflow-hidden"
       initial={{ opacity: 1 }}
-      animate={{ opacity: isRevealing ? 0 : 1 }}
-      transition={{ duration: 0.28, ease: EASE_APPLE }}
+      animate={{ opacity: overlayFadingOut ? 0 : 1 }}
+      transition={{ duration: HANDOFF_FADE_MS / 1000, ease: 'easeOut' }}
     >
-      {/* Full-viewport page canvas veil absorbing surrounding homepage chrome */}
+      {/* Calm atmospheric canvas veil: shields the route swap smoothly during Act 1,
+          then lifts organically as the Case Study typography wave arrives in Act 2 */}
       <motion.div
         className="absolute inset-0 bg-[var(--apple-bg)]"
         initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.22, ease: EASE_APPLE }}
+        animate={{ opacity: isFlying ? 0 : 1 }}
+        transition={{
+          duration: isFlying ? 0.44 : 0.19,
+          delay: isFlying ? 0.08 : 0,
+          ease: isFlying ? EASE_APPLE : EASE_FLUID_SHEET,
+        }}
       />
 
-      {/* Exact clicked card surface expanding smoothly from its WebGL2 focus rect */}
+      {/* Shared-Element Morph Frame:
+          Lifts slightly on click (Act 1), then glides with weighted Apple Fluid deceleration
+          directly into the live Case Study hero frame (Act 2) with zero aspect-ratio distortion. */}
       <motion.div
-        className="absolute overflow-hidden will-change-transform"
         style={{
-          left: request.rect.left,
-          top: request.rect.top,
-          width: request.rect.width,
-          height: request.rect.height,
-          borderRadius: request.borderRadius,
+          contain: 'layout style',
+          boxShadow: '0 22px 54px rgba(0, 0, 0, 0.20)',
         }}
+        className="absolute overflow-hidden bg-[#141416] will-change-[left,top,width,height,border-radius,transform]"
         initial={{
-          x: 0,
-          y: 0,
-          scale: 1,
-          opacity: 1,
+          left: startRect.left,
+          top: startRect.top,
+          width: startRect.width,
+          height: startRect.height,
+          borderRadius: request.borderRadius,
+          scale: 0.992,
         }}
         animate={
-          isRevealing
+          targetRect
             ? {
-                x: centerOffsetX,
-                y: centerOffsetY - 18,
-                scale: scaleFactor * 1.03,
-                opacity: 0,
+                left: targetRect.left,
+                top: targetRect.top,
+                width: targetRect.width,
+                height: targetRect.height,
+                borderRadius: targetRect.borderRadius,
+                scale: 1,
               }
             : {
-                x: centerOffsetX,
-                y: centerOffsetY,
-                scale: scaleFactor,
-                opacity: 0.94,
+                left: startRect.left,
+                top: startRect.top,
+                width: startRect.width,
+                height: startRect.height,
+                borderRadius: request.borderRadius,
+                scale: 1.016,
               }
         }
-        transition={{
-          duration: isRevealing ? 0.28 : 0.28,
-          ease: EASE_APPLE,
-        }}
+        transition={
+          targetRect
+            ? {
+                duration: GLIDE_DURATION_S,
+                ease: EASE_FLUID_SHEET,
+              }
+            : {
+                duration: LIFT_ANTICIPATION_MS / 1000,
+                ease: EASE_APPLE,
+              }
+        }
       >
-        <img
-          src={request.imageSrc}
-          alt={request.title}
-          className="h-full w-full object-cover"
+        {/* Base Layer: Clean un-overlaid Case Study cover artwork with subtle optical settle */}
+        <motion.img
+          src={request.coverImageSrc}
+          alt=""
+          className="absolute inset-0 h-full w-full object-cover"
           decoding="sync"
+          initial={{ scale: 1.032 }}
+          animate={{ scale: isFlying ? 1 : 1.024 }}
+          transition={{
+            duration: isFlying ? GLIDE_DURATION_S : LIFT_ANTICIPATION_MS / 1000,
+            ease: EASE_FLUID_SHEET,
+          }}
         />
+
+        {/* Top Layer: Styled Homepage card texture that melts cleanly away during the first half of flight */}
+        {request.imageSrc !== request.coverImageSrc && (
+          <motion.img
+            src={request.imageSrc}
+            alt=""
+            className="absolute inset-0 h-full w-full object-cover"
+            decoding="sync"
+            initial={{ opacity: 1 }}
+            animate={{ opacity: isFlying ? 0 : 0.96 }}
+            transition={{
+              duration: isFlying ? 0.36 : 0.14,
+              ease: EASE_APPLE,
+            }}
+          />
+        )}
       </motion.div>
     </motion.div>,
     document.body,
