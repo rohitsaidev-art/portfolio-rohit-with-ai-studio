@@ -124,6 +124,10 @@ export interface CaseStudyNarrativeSource {
     highlights: readonly { title: string; body: string }[];
     gallery: readonly { src: string }[];
   };
+  brandShowcase?: {
+    fullWidthMockups: readonly { src: string }[];
+    bentoItems: readonly { src: string }[];
+  };
   reflections: {
     heading: string;
     summary: string;
@@ -480,6 +484,18 @@ export function getCaseStudyMetrics(
   for (const item of project.solution.gallery) {
     if (item.src.trim()) {
       uniqueVisuals.add(item.src.trim());
+    }
+  }
+  if (project.brandShowcase) {
+    for (const plate of project.brandShowcase.fullWidthMockups) {
+      if (plate.src.trim()) {
+        uniqueVisuals.add(plate.src.trim());
+      }
+    }
+    for (const tile of project.brandShowcase.bentoItems) {
+      if (tile.src.trim()) {
+        uniqueVisuals.add(tile.src.trim());
+      }
     }
   }
 

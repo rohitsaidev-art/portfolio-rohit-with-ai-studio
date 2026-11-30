@@ -6,11 +6,13 @@ import { EASE_APPLE, VIEWPORT_REVEAL } from '../utils/motion';
 
 export type ProjectCardVariant = 'featured' | 'standard' | 'wide' | 'rail';
 export type ProjectCardDensity = 'compact' | 'comfortable';
+export type ProjectCardLayoutVersion = 'v1' | 'v2';
 
 interface ProjectCardProps {
   project: CaseStudyProject;
   onNavigate: (path: string) => void;
   variant?: ProjectCardVariant;
+  layoutVersion?: ProjectCardLayoutVersion;
   index?: number;
   mediaClassName?: string;
   cardClassName?: string;
@@ -24,6 +26,7 @@ interface ProjectCardProps {
 const IMAGE_DIMENSIONS: Record<string, { width: number; height: number }> = {
   stallsync: { width: 1376, height: 768 },
   mycroharvest: { width: 1376, height: 768 },
+  'kanso-roastery': { width: 1376, height: 768 },
 };
 
 function resolveCardChips(project: CaseStudyProject, maxCount: number): string[] {
@@ -47,6 +50,7 @@ export function ProjectCard({
   project,
   onNavigate,
   variant = 'standard',
+  layoutVersion = 'v1',
   index = 0,
   mediaClassName,
   cardClassName,
@@ -72,7 +76,10 @@ export function ProjectCard({
   const isLargeHeroCard =
     variant === 'rail' || variant === 'featured' || variant === 'wide';
 
-  const renderBackdropMedia = (eagerOverride?: boolean) => (
+  const renderBackdropMedia = (
+    eagerOverride?: boolean,
+    version: ProjectCardLayoutVersion = 'v1',
+  ) => (
     <>
       {!imageError ? (
         <img
@@ -92,37 +99,66 @@ export function ProjectCard({
         <div className="absolute inset-0 bg-[var(--apple-bg-secondary)]" />
       )}
 
-      {/* Seamless multi-stop eased bottom-to-top fade (zero visible contour edge on bright photography) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background: isCompact
-            ? 'linear-gradient(180deg, rgba(10,10,12,0) 0%, rgba(10,10,12,0) 24%, rgba(10,10,12,0.015) 36%, rgba(10,10,12,0.05) 48%, rgba(10,10,12,0.13) 60%, rgba(10,10,12,0.28) 72%, rgba(10,10,12,0.48) 84%, rgba(10,10,12,0.68) 94%, rgba(10,10,12,0.78) 100%)'
-            : 'linear-gradient(180deg, rgba(10,10,12,0) 0%, rgba(10,10,12,0) 28%, rgba(10,10,12,0.015) 40%, rgba(10,10,12,0.045) 52%, rgba(10,10,12,0.12) 64%, rgba(10,10,12,0.26) 76%, rgba(10,10,12,0.46) 88%, rgba(10,10,12,0.66) 100%)',
-        }}
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(ellipse 85% 55% at 20% 96%, rgba(10,10,12,0.22) 0%, rgba(10,10,12,0.08) 52%, rgba(10,10,12,0) 100%)',
-        }}
-      />
+      {version === 'v2' ? (
+        <>
+          {/* Seamless top-to-bottom eased scrim protecting top title + 2-line summary */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(10,10,12,0.78) 0%, rgba(10,10,12,0.62) 13%, rgba(10,10,12,0.36) 27%, rgba(10,10,12,0.14) 40%, rgba(10,10,12,0.025) 52%, rgba(10,10,12,0) 62%)',
+            }}
+          />
+          {/* Subtle bottom-to-top edge scrim protecting bottom categories + hover arrow while leaving center artwork open */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(0deg, rgba(10,10,12,0.68) 0%, rgba(10,10,12,0.42) 12%, rgba(10,10,12,0.14) 24%, rgba(10,10,12,0) 38%)',
+            }}
+          />
+        </>
+      ) : (
+        <>
+          {/* Seamless multi-stop eased bottom-to-top fade (zero visible contour edge on bright photography) */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background: isCompact
+                ? 'linear-gradient(180deg, rgba(10,10,12,0) 0%, rgba(10,10,12,0) 24%, rgba(10,10,12,0.015) 36%, rgba(10,10,12,0.05) 48%, rgba(10,10,12,0.13) 60%, rgba(10,10,12,0.28) 72%, rgba(10,10,12,0.48) 84%, rgba(10,10,12,0.68) 94%, rgba(10,10,12,0.78) 100%)'
+                : 'linear-gradient(180deg, rgba(10,10,12,0) 0%, rgba(10,10,12,0) 28%, rgba(10,10,12,0.015) 40%, rgba(10,10,12,0.045) 52%, rgba(10,10,12,0.12) 64%, rgba(10,10,12,0.26) 76%, rgba(10,10,12,0.46) 88%, rgba(10,10,12,0.66) 100%)',
+            }}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(ellipse 85% 55% at 20% 96%, rgba(10,10,12,0.22) 0%, rgba(10,10,12,0.08) 52%, rgba(10,10,12,0) 100%)',
+            }}
+          />
+        </>
+      )}
     </>
   );
 
-  const renderArrowBadge = (small = false) => {
+  const renderArrowBadge = (small = false, inline = false) => {
     const iconSize = small ? 16 : 18;
+    const positionClasses = inline
+      ? small
+        ? 'relative shrink-0 h-9 w-9'
+        : 'relative shrink-0 h-10 w-10'
+      : small
+        ? 'absolute right-4 top-4 h-9 w-9'
+        : 'absolute right-5 top-5 h-10 w-10 sm:right-6 sm:top-6';
+
     return (
       <span
         aria-hidden="true"
-        className={`project-card-arrow-badge pointer-events-none absolute z-10 inline-flex items-center justify-center overflow-hidden rounded-full bg-white/95 text-[#141416] shadow-[0_2px_6px_rgba(0,0,0,0.06),0_10px_24px_-4px_rgba(0,0,0,0.10)] ring-1 ring-black/[0.05] ${
-          small
-            ? 'right-4 top-4 h-9 w-9'
-            : 'right-5 top-5 h-10 w-10 sm:right-6 sm:top-6'
-        }`}
+        className={`project-card-arrow-badge pointer-events-none z-10 inline-flex items-center justify-center overflow-hidden rounded-full bg-white/95 text-[#141416] shadow-[0_2px_6px_rgba(0,0,0,0.06),0_10px_24px_-4px_rgba(0,0,0,0.10)] ring-1 ring-black/[0.05] ${positionClasses}`}
       >
         <span className="relative inline-flex h-full w-full items-center justify-center overflow-hidden">
           <ArrowUpRight
@@ -140,10 +176,16 @@ export function ProjectCard({
     );
   };
 
-  const renderOutlinedChips = (small = false) => (
+  const renderOutlinedChips = (small = false, flushTop = false) => (
     <div
       className={`flex flex-wrap items-center ${
-        small ? 'mt-4 gap-2' : 'mt-5 gap-2.5'
+        flushTop
+          ? small
+            ? 'gap-2'
+            : 'gap-2.5'
+          : small
+            ? 'mt-4 gap-2'
+            : 'mt-5 gap-2.5'
       }`}
     >
       {chipLabels.map((label) => (
@@ -175,7 +217,7 @@ export function ProjectCard({
           aria-label={`Open ${project.title} case study`}
           className="rail-project-card group relative flex aspect-[16/11] w-full flex-col justify-end overflow-hidden rounded-[22px] bg-[var(--apple-bg-secondary)] shadow-none ring-1 ring-inset ring-white/[0.08] sm:aspect-[16/10] lg:aspect-[16/9.4] lg:max-h-[560px]"
         >
-          {renderBackdropMedia(true)}
+          {renderBackdropMedia(true, 'v1')}
           {renderArrowBadge(false)}
 
           {/* Foreground editorial overlay */}
@@ -222,7 +264,7 @@ export function ProjectCard({
           aria-label={`Open ${project.title} case study`}
           className="rail-project-card group relative flex aspect-[16/11] w-full flex-col justify-end overflow-hidden rounded-[22px] bg-[var(--apple-bg-secondary)] shadow-none ring-1 ring-inset ring-white/[0.08] sm:aspect-[16/9.5] lg:max-h-[540px]"
         >
-          {renderBackdropMedia(false)}
+          {renderBackdropMedia(false, 'v1')}
           {renderArrowBadge(false)}
 
           <div className="relative z-10 flex flex-col justify-end gap-5 p-6 sm:p-8 lg:flex-row lg:items-end lg:justify-between lg:gap-10 lg:p-9">
@@ -252,16 +294,80 @@ export function ProjectCard({
     );
   }
 
-  const standardCardContent = (
+  const isV2 = layoutVersion === 'v2';
+
+  const standardCardContent = isV2 ? (
     <a
       href={`/work/${project.slug}`}
       onClick={handleClick}
       aria-label={`Open ${project.title} case study`}
+      data-card-version="v2"
+      className={`rail-project-card group relative flex w-full flex-col justify-between overflow-hidden bg-[var(--apple-bg-secondary)] shadow-none ring-1 ring-inset ring-white/[0.08] ${
+        cardClassName ? cardClassName : 'rounded-[22px]'
+      } ${mediaClassName ? mediaClassName : 'aspect-[4/4.2]'}`}
+    >
+      {renderBackdropMedia(false, 'v2')}
+
+      {/* V2 Top Header: Project Title + 2-Line Explanation */}
+      <div
+        className={
+          isCompact
+            ? 'relative z-10 px-5 pt-5 sm:px-6 sm:pt-6'
+            : showcaseScale
+              ? 'relative z-10 px-6 pt-6 sm:px-7 sm:pt-7'
+              : 'relative z-10 px-5 pt-5 sm:px-6 sm:pt-6'
+        }
+      >
+        <h3
+          className={`font-display font-medium leading-[1.1] tracking-[-0.024em] text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.34)] [text-wrap:balance] ${
+            isCompact
+              ? 'text-[21px] sm:text-[22.5px]'
+              : showcaseScale
+                ? 'text-[24px] sm:text-[27px]'
+                : 'text-[22px] sm:text-[24px]'
+          }`}
+        >
+          {project.title}
+        </h3>
+
+        <p
+          className={`font-light leading-[1.34] tracking-[-0.004em] text-white/88 drop-shadow-[0_1px_8px_rgba(0,0,0,0.32)] [text-wrap:balance] ${
+            isCompact
+              ? 'mt-1.5 max-w-[36ch] text-[13.5px]'
+              : showcaseScale
+                ? 'mt-2 max-w-[46ch] text-[14.5px] sm:text-[15px]'
+                : 'mt-1.5 max-w-[42ch] text-[14px]'
+          }`}
+        >
+          {project.cardSummary}
+        </p>
+      </div>
+
+      {/* V2 Bottom Bar: Category Chips + Hover Arrow Badge */}
+      <div
+        className={`relative z-10 flex items-end justify-between gap-3 ${
+          isCompact
+            ? 'px-5 pb-5 sm:px-6 sm:pb-6'
+            : showcaseScale
+              ? 'px-6 pb-6 sm:px-7 sm:pb-7'
+              : 'px-5 pb-5 sm:px-6 sm:pb-6'
+        }`}
+      >
+        {renderOutlinedChips(isCompact || !showcaseScale, true)}
+        {renderArrowBadge(isCompact || !showcaseScale, true)}
+      </div>
+    </a>
+  ) : (
+    <a
+      href={`/work/${project.slug}`}
+      onClick={handleClick}
+      aria-label={`Open ${project.title} case study`}
+      data-card-version="v1"
       className={`rail-project-card group relative flex w-full flex-col justify-end overflow-hidden bg-[var(--apple-bg-secondary)] shadow-none ring-1 ring-inset ring-white/[0.08] ${
         cardClassName ? cardClassName : 'rounded-[22px]'
       } ${mediaClassName ? mediaClassName : 'aspect-[4/4.2]'}`}
     >
-      {renderBackdropMedia(false)}
+      {renderBackdropMedia(false, 'v1')}
       {renderArrowBadge(isCompact || !showcaseScale)}
 
       <div

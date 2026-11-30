@@ -41,6 +41,8 @@ export function CaseStudyPrototype({ kind }: CaseStudyPrototypeProps) {
       return <HubAppsStudy />;
     case 'mycroharvest':
       return <MycroHarvestStudy />;
+    case 'kanso-roastery':
+      return <KansoBrandStudy />;
   }
 }
 
@@ -1077,6 +1079,323 @@ function MycroHarvestStudy() {
         <span className="font-semibold text-[var(--apple-label-primary)]">Stage note: </span>
         {activeStage.note}
       </p>
+    </div>
+  );
+}
+
+/* 7. Kanso Roastery Interactive Brand, Logo Construction & Merch Lockup Explorer */
+const KANSO_SURFACES = [
+  {
+    id: 'bone',
+    label: 'Warm Bone Paper',
+    bg: '#F4EFE6',
+    fg: '#141210',
+    muted: '#6C6459',
+    accent: '#B8532E',
+    gridStroke: 'rgba(20, 18, 16, 0.22)',
+    note: '350gsm uncoated cotton rag box with 0.6mm blind-deboss impression.',
+  },
+  {
+    id: 'espresso',
+    label: 'Espresso Charcoal',
+    bg: '#181614',
+    fg: '#F6F2EA',
+    muted: '#ACA397',
+    accent: '#D97B54',
+    gridStroke: 'rgba(246, 242, 234, 0.22)',
+    note: 'Inverted belly-band and matte powder-coated travel tumbler finish.',
+  },
+  {
+    id: 'travertine',
+    label: 'Raw Travertine',
+    bg: '#DED4C5',
+    fg: '#181512',
+    muted: '#5F574D',
+    accent: '#9C4221',
+    gridStroke: 'rgba(24, 21, 18, 0.22)',
+    note: 'Laser-etched architectural stone plinth & woven 14oz organic canvas.',
+  },
+] as const;
+
+function KansoApertureMark({
+  color,
+  size = 112,
+  showGrid = false,
+  gridColor = 'rgba(20,18,16,0.2)',
+}: {
+  color: string;
+  size?: number;
+  showGrid?: boolean;
+  gridColor?: string;
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 120 120"
+      fill="none"
+      role="img"
+      aria-label="Kanso Roastery geometric split-ring aperture logo mark"
+    >
+      {showGrid && (
+        <g stroke={gridColor} strokeWidth="0.85">
+          {/* Outer clearspace frame */}
+          <rect x="6" y="6" width="108" height="108" strokeDasharray="3 3" />
+          {/* Orthogonal crosshairs */}
+          <line x1="60" y1="2" x2="60" y2="118" />
+          <line x1="2" y1="60" x2="118" y2="60" />
+          {/* 45-degree structural construction axis */}
+          <line x1="12" y1="108" x2="108" y2="12" />
+          <line x1="12" y1="12" x2="108" y2="108" strokeDasharray="2.5 2.5" />
+          {/* Concentric ratio circles */}
+          <circle cx="60" cy="60" r="46" strokeDasharray="2.5 2.5" />
+          <circle cx="60" cy="60" r="38" strokeDasharray="2.5 2.5" />
+          <circle cx="60" cy="60" r="9" />
+          {/* Clearspace corner markers */}
+          <text
+            x="10"
+            y="16"
+            fill={gridColor}
+            stroke="none"
+            fontSize="6.5"
+            fontFamily="var(--font-sf-text)"
+          >
+            1x = 14u
+          </text>
+        </g>
+      )}
+      {/* Outer architectural circle (1:6 optical stroke) */}
+      <circle
+        cx="60"
+        cy="60"
+        r="41"
+        stroke={color}
+        strokeWidth="6.8"
+      />
+      {/* Diagonal draw-down channel with clean semicircular central pour notch */}
+      <path
+        d="M31 89 L53.5 66.5 A 9.2 9.2 0 1 1 66.5 53.5 L89 31"
+        stroke={color}
+        strokeWidth="6.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function KansoMonogramGlyph({ color, size = 34 }: { color: string; size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 40 40"
+      fill="none"
+      role="img"
+      aria-label="Kanso condensed K roaster glyph"
+    >
+      <path
+        d="M11 8V32M11 20.5L26.5 8.5M18 15L28 32"
+        stroke={color}
+        strokeWidth="3.6"
+        strokeLinecap="square"
+        strokeLinejoin="miter"
+      />
+    </svg>
+  );
+}
+
+function KansoBrandStudy() {
+  const [surfaceId, setSurfaceId] = useState<'bone' | 'espresso' | 'travertine'>('bone');
+  const [showGrid, setShowGrid] = useState<boolean>(true);
+  const [lockupMode, setLockupMode] = useState<'primary' | 'horizontal' | 'merch-cap'>('primary');
+
+  const surface = KANSO_SURFACES.find((s) => s.id === surfaceId) ?? KANSO_SURFACES[0];
+
+  return (
+    <div className="rounded-[24px] bg-[var(--apple-bg-secondary)] p-6 sm:p-8 lg:p-10">
+      <div className="flex flex-col gap-4 pb-6 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <p className="type-headline font-display text-[19px]">
+            Mark Construction, Lockups &amp; Substrate System
+          </p>
+          <p className="type-footnote mt-1 font-normal text-[var(--apple-label-secondary)]">
+            Inspect proportional geometry, wordmark spacing, and surface finishes across print &amp; merch.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <AppleSegmentedControl
+            compact
+            ariaLabel="Brand substrate surface"
+            layoutGroupId="kanso-surface-pill"
+            value={surfaceId}
+            onChange={setSurfaceId}
+            options={KANSO_SURFACES.map((s) => ({ id: s.id, label: s.label }))}
+          />
+          <button
+            type="button"
+            aria-pressed={showGrid}
+            onClick={() => {
+              playTick();
+              setShowGrid((prev) => !prev);
+            }}
+            className={`inline-flex h-[34px] items-center rounded-full border px-3.5 text-[12px] font-medium tracking-[-0.01em] transition-colors ${
+              showGrid
+                ? 'border-[var(--apple-blue)]/40 bg-[var(--apple-blue)]/10 text-[var(--apple-link)]'
+                : 'border-[var(--apple-separator)] bg-[var(--apple-surface-elevated)] text-[var(--apple-label-secondary)]'
+            }`}
+          >
+            {showGrid ? 'Construction Grid: On' : 'Construction Grid: Off'}
+          </button>
+        </div>
+      </div>
+
+      {/* Main Wide Visual Stage */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <div
+          data-brand-surface-tone={surfaceId === 'espresso' ? 'dark' : 'light'}
+          style={{ backgroundColor: surface.bg, color: surface.fg }}
+          className="relative flex min-h-[300px] flex-col items-center justify-center rounded-[20px] p-8 ring-1 ring-inset ring-black/[0.08] transition-colors duration-300 lg:col-span-8 lg:min-h-[340px]"
+        >
+          <div className="mb-6 flex items-center gap-1.5 rounded-full border border-current/15 px-1 py-1 text-[11px] font-medium">
+            {(
+              [
+                { id: 'primary', label: 'Primary Carton Lockup' },
+                { id: 'horizontal', label: 'Wordmark & Monogram' },
+                { id: 'merch-cap', label: 'Embroidered K Stamp' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => {
+                  playTick();
+                  setLockupMode(opt.id);
+                }}
+                style={{
+                  backgroundColor: lockupMode === opt.id ? surface.fg : 'transparent',
+                  color: lockupMode === opt.id ? surface.bg : surface.fg,
+                }}
+                className="rounded-full px-3 py-1 transition-colors duration-200"
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
+          {lockupMode === 'primary' && (
+            <div className="flex flex-col items-center text-center">
+              <KansoApertureMark
+                color={surface.fg}
+                size={124}
+                showGrid={showGrid}
+                gridColor={surface.gridStroke}
+              />
+              <span className="mt-4 font-display text-[28px] font-semibold tracking-[0.22em]">
+                KANSO
+              </span>
+              <span
+                style={{ color: surface.muted }}
+                className="mt-1 text-[11px] font-medium tracking-[0.28em]"
+              >
+                ROASTERY · KYOTO
+              </span>
+            </div>
+          )}
+
+          {lockupMode === 'horizontal' && (
+            <div className="flex flex-wrap items-center justify-center gap-6 px-4">
+              <KansoApertureMark
+                color={surface.fg}
+                size={84}
+                showGrid={showGrid}
+                gridColor={surface.gridStroke}
+              />
+              <div className="h-12 w-px opacity-20" style={{ backgroundColor: surface.fg }} />
+              <div className="text-left">
+                <p className="font-display text-[32px] font-semibold leading-none tracking-[0.2em]">
+                  KANSO
+                </p>
+                <p
+                  style={{ color: surface.muted }}
+                  className="mt-2 text-[11.5px] font-medium tracking-[0.24em]"
+                >
+                  SINGLE ORIGIN COFFEE
+                </p>
+              </div>
+            </div>
+          )}
+
+          {lockupMode === 'merch-cap' && (
+            <div className="flex flex-col items-center text-center">
+              <div
+                className="flex h-28 w-28 items-center justify-center rounded-full border border-current/15"
+              >
+                <KansoMonogramGlyph color={surface.fg} size={58} />
+              </div>
+              <p className="mt-4 font-display text-[17px] font-semibold tracking-[0.26em]">
+                KANSO ARCHIVE
+              </p>
+              <p
+                style={{ color: surface.muted }}
+                className="mt-1.5 max-w-[34ch] text-[12.5px] leading-relaxed"
+              >
+                Condensed K glyph calibrated for twill embroidery, origin seals, and ceramic base stamps.
+              </p>
+            </div>
+          )}
+
+          <p
+            style={{ color: surface.muted }}
+            className="mt-6 text-center text-[12px]"
+          >
+            {surface.note}
+          </p>
+        </div>
+
+        {/* Right Companion Spec Column */}
+        <div className="flex flex-col justify-between gap-4 lg:col-span-4">
+          <div className="apple-surface-subtle rounded-[20px] p-5">
+            <p className="type-caption text-[var(--apple-label-tertiary)]">
+              Geometry &amp; Proportion Spec
+            </p>
+            <dl className="mt-3.5 divide-y divide-[var(--apple-separator-subtle)] text-[13px]">
+              {[
+                ['Ring Stroke Ratio', '1 : 6.0 diameter'],
+                ['Pour Channel Axis', '45° optical diagonal'],
+                ['Minimum Clearspace', '0.5× outer diameter'],
+                ['Min Print Width', '12mm carton / 6mm cap'],
+                ['Wordmark Tracking', '+0.22em wide grotesque'],
+              ].map(([k, v]) => (
+                <div key={k} className="flex items-center justify-between py-2">
+                  <dt className="text-[var(--apple-label-secondary)]">{k}</dt>
+                  <dd className="tabular-nums font-medium text-[var(--apple-label-primary)]">
+                    {v}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+
+          <div className="apple-surface-subtle rounded-[20px] p-5">
+            <p className="type-caption text-[var(--apple-label-tertiary)]">
+              Dual-Mark System Pairing
+            </p>
+            <div className="mt-3 flex items-center gap-4">
+              <div className="flex h-12 w-12 items-center justify-center rounded-[12px] bg-[var(--apple-bg-secondary)]">
+                <KansoApertureMark color="var(--apple-label-primary)" size={32} />
+              </div>
+              <div className="flex h-12 w-12 items-center justify-center rounded-[12px] bg-[var(--apple-bg-secondary)]">
+                <KansoMonogramGlyph color="var(--apple-label-primary)" size={28} />
+              </div>
+              <p className="text-[12.5px] leading-[1.45] text-[var(--apple-label-secondary)]">
+                Primary aperture seal leads flat packaging; bold K monogram anchors bags &amp; caps.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

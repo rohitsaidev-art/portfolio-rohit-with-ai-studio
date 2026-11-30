@@ -96,8 +96,8 @@ export const TOC_VARIANTS: readonly TocVariantMeta[] = [
     shortName: 'Scroll Index',
     inspiration: 'Kokonut UI Scroll Index',
     summary:
-      'Proportional vertical tick rail with a continuous reading playhead, Gaussian dock-swell magnification on hover, direct pointer drag-scrubbing with flick momentum snap, and a brief section-entry label flash.',
-    strengths: 'Shows real section length proportions and continuous progress between headings with physical scrub control.',
+      'Proportional vertical tick rail synced to active reading sections, Gaussian dock-swell magnification on hover, direct pointer drag-scrubbing with flick momentum snap, and brief section-entry label reveal.',
+    strengths: 'Shows real section length proportions with clean active-tick lockstep and physical scrub control.',
   },
 ];
 
@@ -123,6 +123,7 @@ interface TableOfContentsProps {
   narratingChapterId?: string | null;
   onSelectChapter: (id: string) => void;
   layoutNamespace?: string;
+  scrollIndexLineStyle?: 'standard' | 'micro' | 'none';
 }
 
 /**
@@ -139,6 +140,7 @@ export function TableOfContents({
   narratingChapterId,
   onSelectChapter,
   layoutNamespace = 'toc',
+  scrollIndexLineStyle = 'micro',
 }: TableOfContentsProps) {
   switch (variant) {
     case 'notch-rail':
@@ -207,7 +209,7 @@ export function TableOfContents({
           readingProgress={readingProgress}
           narratingChapterId={narratingChapterId}
           onSelectChapter={onSelectChapter}
-          className="sticky top-28"
+          lineStyle={scrollIndexLineStyle}
         />
       );
   }

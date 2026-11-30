@@ -14,6 +14,7 @@ import { flushSync } from 'react-dom';
 import { MotionConfig, motion } from 'motion/react';
 import {
   DEFAULT_HALO_CONFIG,
+  cancelActiveHaloTransition,
   runFullPageHaloTransition,
 } from './transition/haloTransition';
 import { PROJECTS } from './data/projects';
@@ -27,6 +28,7 @@ import { CommandPalette } from './components/CommandPalette';
 import { ColophonDrawer } from './components/ColophonDrawer';
 import { HomePage } from './pages/HomePage';
 import {
+  clearCaseStudyTransition,
   getActiveCaseStudyTransition,
   subscribeCaseStudyTransition,
 } from './utils/caseStudyTransition';
@@ -82,6 +84,7 @@ function createPreloadableLazy<T extends ComponentType<any>>(
   return {
     Component: PreloadableComponent,
     preload: () => (loaded ? Promise.resolve() : load().then(() => undefined)),
+    isLoaded: () => Boolean(loaded),
   };
 }
 
@@ -143,6 +146,29 @@ function preloadRouteChunk(match: RouteMatch): Promise<void> {
       return flexCarouselLabRoute.preload();
     default:
       return Promise.resolve();
+  }
+}
+
+function isRouteChunkLoaded(match: RouteMatch): boolean {
+  switch (match.page) {
+    case 'work':
+      return workRoute.isLoaded();
+    case 'case-study':
+      return caseStudyRoute.isLoaded();
+    case 'notes':
+      return notesRoute.isLoaded();
+    case 'note-detail':
+      return noteDetailRoute.isLoaded();
+    case 'about':
+      return aboutRoute.isLoaded();
+    case 'contact':
+      return contactRoute.isLoaded();
+    case 'design-system':
+      return designWorkshopRoute.isLoaded();
+    case 'flex-carousel':
+      return flexCarouselLabRoute.isLoaded();
+    default:
+      return true;
   }
 }
 
@@ -233,6 +259,9 @@ export default function App() {
   );
   const hasMountedRef = useRef(false);
   const skipRouteMotionRef = useRef(false);
+  const routeRef = useRef(route);
+  routeRef.current = route;
+  const navigationTokenRef = useRef(0);
   const lastClickOriginRef = useRef<{ x: number; y: number; time: number } | null>(
     null,
   );
@@ -353,114 +382,156 @@ export default function App() {
     }
   }, []);
 
-  const navigate = useCallback(
-    (path: string) => {
-      const normalized = path.startsWith('/') ? path : `/${path}`;
-      const [beforeHash, hashPart = ''] = normalized.split('#');
-      const [pathnamePart, searchPart = ''] = beforeHash.split('?');
-      const cleanPathname = pathnamePart || '/';
-      const cleanSearch = searchPart ? `?${searchPart}` : '';
+  const navigate = useCallback((path: string) => {
+    const normalized = path.startsWith('/') ? path : `/${path}`;
+    const [beforeHash, hashPart = ''] = normalized.split('#');
+    const [pathnamePart, searchPart = ''] = beforeHash.split('?');
+    const cleanPathname = pathnamePart || '/';
+    const cleanSearch = searchPart ? `?${searchPart}` : '';
 
-      const currentFull = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-      const targetFull = `${cleanPathname}${cleanSearch}${hashPart ? `#${hashPart}` : ''}`;
+    const currentFull = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    const targetFull = `${cleanPathname}${cleanSearch}${hashPart ? `#${hashPart}` : ''}`;
 
-      const urlChanged = currentFull !== targetFull;
+    const urlChanged = currentFull !== targetFull;
+    if (urlChanged) {
+      window.history.pushState({}, '', targetFull);
+    }
+
+    const currentRoute = routeRef.current;
+    const nextRoute = parseRoute(cleanPathname);
+
+    const currentKey =
+      currentRoute.page === 'case-study'
+        ? `case-study-${currentRoute.slug}`
+        : currentRoute.page === 'note-detail'
+          ? `note-detail-${currentRoute.slug}`
+          : currentRoute.page === 'design-system'
+            ? `design-system-${currentRoute.section}`
+            : currentRoute.page;
+    const nextKey =
+      nextRoute.page === 'case-study'
+        ? `case-study-${nextRoute.slug}`
+        : nextRoute.page === 'note-detail'
+          ? `note-detail-${nextRoute.slug}`
+          : nextRoute.page === 'design-system'
+            ? `design-system-${nextRoute.section}`
+            : nextRoute.page;
+
+    if (currentKey === nextKey) {
+      cancelActiveHaloTransition();
+      clearCaseStudyTransition();
       if (urlChanged) {
-        window.history.pushState({}, '', targetFull);
+        window.dispatchEvent(new PopStateEvent('popstate'));
       }
-
-      const nextRoute = parseRoute(cleanPathname);
-
-      const currentKey =
-        route.page === 'case-study'
-          ? `case-study-${route.slug}`
-          : route.page === 'note-detail'
-            ? `note-detail-${route.slug}`
-            : route.page === 'design-system'
-              ? `design-system-${route.section}`
-              : route.page;
-      const nextKey =
-        nextRoute.page === 'case-study'
-          ? `case-study-${nextRoute.slug}`
-          : nextRoute.page === 'note-detail'
-            ? `note-detail-${nextRoute.slug}`
-            : nextRoute.page === 'design-system'
-              ? `design-system-${nextRoute.section}`
-              : nextRoute.page;
-
-      if (currentKey === nextKey) {
-        if (urlChanged) {
-          window.dispatchEvent(new PopStateEvent('popstate'));
-        }
-        if (hashPart) {
-          scrollToElementById(hashPart);
-        } else {
-          scrollToTop('smooth');
-        }
-        return;
+      if (hashPart) {
+        scrollToElementById(hashPart);
+      } else if (window.scrollY > 1) {
+        scrollToTop('smooth');
       }
+      return;
+    }
 
-      pendingHashRef.current = hashPart || null;
+    pendingHashRef.current = hashPart || null;
 
-      const currentGroupKey = getRouteGroupKey(route);
-      const nextGroupKey = getRouteGroupKey(nextRoute);
-      const shouldRunHalo =
-        currentGroupKey !== nextGroupKey && !getActiveCaseStudyTransition();
+    // If a case-study card lift/glide is active for a different target, dismiss it
+    // immediately so its Act 1 timer cannot override this navigation.
+    const activeCardTransition = getActiveCaseStudyTransition();
+    const matchesActiveCardTransition =
+      Boolean(activeCardTransition) &&
+      nextRoute.page === 'case-study' &&
+      nextRoute.slug === activeCardTransition?.slug;
+    if (activeCardTransition && !matchesActiveCardTransition) {
+      clearCaseStudyTransition();
+    }
 
-      if (!shouldRunHalo) {
-        setRoute(nextRoute);
-        return;
-      }
+    const currentGroupKey = getRouteGroupKey(currentRoute);
+    const nextGroupKey = getRouteGroupKey(nextRoute);
+    const shouldRunHalo =
+      currentGroupKey !== nextGroupKey && !matchesActiveCardTransition;
 
-      // Resolve transition origin from recent click/pointer, active element, or top-center nav
-      const now = performance.now();
-      const recentClick = lastClickOriginRef.current;
-      let origin: { x: number; y: number };
-      if (recentClick && now - recentClick.time < 650) {
-        origin = { x: recentClick.x, y: recentClick.y };
+    const navToken = ++navigationTokenRef.current;
+
+    if (!shouldRunHalo) {
+      cancelActiveHaloTransition();
+      skipRouteMotionRef.current = false;
+      routeRef.current = nextRoute;
+      setRoute(nextRoute);
+      return;
+    }
+
+    // Resolve transition origin from recent click/pointer, active element, or top-center nav
+    const now = performance.now();
+    const recentClick = lastClickOriginRef.current;
+    let origin: { x: number; y: number };
+    if (recentClick && now - recentClick.time < 650) {
+      origin = { x: recentClick.x, y: recentClick.y };
+    } else {
+      const activeRect =
+        document.activeElement instanceof Element
+          ? document.activeElement.getBoundingClientRect()
+          : null;
+      if (activeRect && activeRect.width > 0 && activeRect.height > 0) {
+        origin = {
+          x: activeRect.left + activeRect.width / 2,
+          y: activeRect.top + activeRect.height / 2,
+        };
       } else {
-        const activeRect =
-          document.activeElement instanceof Element
-            ? document.activeElement.getBoundingClientRect()
-            : null;
-        if (activeRect && activeRect.width > 0 && activeRect.height > 0) {
-          origin = {
-            x: activeRect.left + activeRect.width / 2,
-            y: activeRect.top + activeRect.height / 2,
-          };
-        } else {
-          origin = { x: window.innerWidth / 2, y: 26 };
-        }
+        origin = { x: window.innerWidth / 2, y: 26 };
       }
+    }
 
-      skipRouteMotionRef.current = true;
-      const started = runFullPageHaloTransition(
-        origin,
-        async () => {
+    const commitRoute = () => {
+      if (navigationTokenRef.current !== navToken) return;
+      routeRef.current = nextRoute;
+      flushSync(() => {
+        setRoute(nextRoute);
+      });
+    };
+
+    skipRouteMotionRef.current = true;
+    const updateDom = isRouteChunkLoaded(nextRoute)
+      ? () => {
+          try {
+            commitRoute();
+          } finally {
+            if (navigationTokenRef.current === navToken) {
+              skipRouteMotionRef.current = false;
+            }
+          }
+        }
+      : async () => {
           try {
             await preloadRouteChunk(nextRoute);
-            flushSync(() => {
-              setRoute(nextRoute);
-            });
+            commitRoute();
           } finally {
-            skipRouteMotionRef.current = false;
+            if (navigationTokenRef.current === navToken) {
+              skipRouteMotionRef.current = false;
+            }
           }
-        },
-        DEFAULT_HALO_CONFIG,
-      );
-      if (!started) {
-        skipRouteMotionRef.current = false;
-      }
-    },
-    [route],
-  );
+        };
+
+    const started = runFullPageHaloTransition(
+      origin,
+      updateDom,
+      DEFAULT_HALO_CONFIG,
+    );
+    if (!started && navigationTokenRef.current === navToken) {
+      skipRouteMotionRef.current = false;
+    }
+  }, []);
 
   useEffect(() => {
     const handlePopState = () => {
+      cancelActiveHaloTransition();
+      clearCaseStudyTransition();
+      navigationTokenRef.current += 1;
+      skipRouteMotionRef.current = false;
       pendingHashRef.current = window.location.hash
         ? window.location.hash.slice(1)
         : null;
-      setRoute(parseRoute(window.location.pathname));
+      const nextRoute = parseRoute(window.location.pathname);
+      routeRef.current = nextRoute;
+      setRoute(nextRoute);
     };
 
     window.addEventListener('popstate', handlePopState);
@@ -481,11 +552,12 @@ export default function App() {
     if (targetHash) {
       pendingHashRef.current = null;
       if (!scrollToElementById(targetHash, { behavior: 'auto' })) {
-        window.requestAnimationFrame(() => {
+        const rafId = window.requestAnimationFrame(() => {
           if (!scrollToElementById(targetHash, { behavior: 'auto' })) {
             scrollToTop('auto');
           }
         });
+        return () => window.cancelAnimationFrame(rafId);
       }
       return;
     }
@@ -497,10 +569,10 @@ export default function App() {
     const initialHash = pendingHashRef.current;
     if (!initialHash) return;
     pendingHashRef.current = null;
-    const timer = window.setTimeout(() => {
+    const rafId = window.requestAnimationFrame(() => {
       scrollToElementById(initialHash);
-    }, 80);
-    return () => window.clearTimeout(timer);
+    });
+    return () => window.cancelAnimationFrame(rafId);
   }, []);
 
   const activeProject =

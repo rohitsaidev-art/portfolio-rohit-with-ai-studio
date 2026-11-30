@@ -63,15 +63,25 @@ export function scrollToTop(requested: 'smooth' | 'auto' = 'auto'): void {
   const lenis = getLenisInstance();
   const behavior = resolveScrollBehavior(requested);
 
-  if (lenis) {
-    if (behavior === 'auto') {
-      lenis.scrollTo(0, { immediate: true });
-    } else {
-      lenis.scrollTo(0, {
-        duration: 0.75,
-        easing: (t) => 1 - Math.pow(1 - t, 4),
-      });
+  if (behavior === 'auto') {
+    if (lenis) {
+      lenis.scrollTo(0, { immediate: true, force: true });
     }
+    if (window.scrollY !== 0) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    }
+    return;
+  }
+
+  if (window.scrollY <= 1 && !lenis?.isScrolling) {
+    return;
+  }
+
+  if (lenis) {
+    lenis.scrollTo(0, {
+      duration: 0.75,
+      easing: (t) => 1 - Math.pow(1 - t, 4),
+    });
     return;
   }
 
@@ -125,7 +135,8 @@ export function scrollToElementById(
   const lenis = getLenisInstance();
   if (lenis) {
     if (behavior === 'auto') {
-      lenis.scrollTo(top, { immediate: true });
+      lenis.scrollTo(top, { immediate: true, force: true });
+      window.scrollTo({ top, left: 0, behavior: 'auto' });
     } else {
       lenis.scrollTo(top, {
         duration: 0.85,

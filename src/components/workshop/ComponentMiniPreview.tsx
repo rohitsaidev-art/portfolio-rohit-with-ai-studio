@@ -360,6 +360,49 @@ function renderTileSpecimen(
         </div>
       );
 
+    case 'project-card-v2':
+      return (
+        <div className="relative aspect-[4/4.6] w-full max-w-[168px] overflow-hidden rounded-[16px] bg-[var(--apple-bg-tertiary)] shadow-2xs ring-1 ring-black/8">
+          <img
+            src={sampleProject.coverImage}
+            alt=""
+            loading="lazy"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(10,10,12,0.74) 0%, rgba(10,10,12,0.18) 42%, rgba(10,10,12,0) 60%, rgba(10,10,12,0.62) 100%)',
+            }}
+          />
+          <div className="relative z-10 flex h-full flex-col justify-between p-2.5">
+            <div>
+              <p className="truncate text-[11.5px] font-semibold leading-tight text-white">
+                {sampleProject.title}
+              </p>
+              <p className="mt-1 line-clamp-2 text-[8.5px] leading-[1.3] text-white/82">
+                {sampleProject.cardSummary}
+              </p>
+            </div>
+            <div className="flex items-end justify-between gap-1.5">
+              <div className="flex flex-wrap gap-1">
+                <span className="rounded-full border border-white/50 px-1.5 py-[2px] text-[7px] uppercase tracking-[0.06em] text-white/90">
+                  SaaS
+                </span>
+                <span className="rounded-full border border-white/50 px-1.5 py-[2px] text-[7px] uppercase tracking-[0.06em] text-white/90">
+                  Mobile
+                </span>
+              </div>
+              <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/95 text-[#141416]">
+                <ArrowUpRight size={10} strokeWidth={2.2} />
+              </span>
+            </div>
+          </div>
+        </div>
+      );
+
     case 'related-project-cards':
       return (
         <div className="grid w-full max-w-[260px] grid-cols-2 gap-2.5">
@@ -960,6 +1003,36 @@ function renderTileSpecimen(
           </div>
           <span className="text-[11px] text-[var(--apple-label-tertiary)]">
             Syncs chapters &amp; audio length
+          </span>
+        </div>
+      );
+
+    case 'cursor-follower':
+      return (
+        <div className="relative flex h-[92px] w-full max-w-[232px] items-center justify-center">
+          <div className="grid h-full w-full grid-cols-2 gap-3">
+            <div className="rounded-[12px] border border-[var(--apple-separator)] bg-[var(--apple-surface-elevated)]" />
+            <div className="rounded-[12px] border border-[var(--apple-separator)] bg-[var(--apple-surface-elevated)]" />
+          </div>
+          <div
+            aria-hidden="true"
+            className="absolute left-1/2 top-0 h-full -translate-x-1/2 border-l border-dashed border-[var(--apple-separator-strong)]"
+          />
+          <span
+            aria-hidden="true"
+            className="relative z-10 h-2 w-2 -translate-x-2 translate-y-2.5 rounded-full bg-[var(--apple-label-primary)]/75 ring-2 ring-[var(--apple-bg)]"
+          />
+          <span
+            className="relative z-10 -translate-y-1 translate-x-0.5 inline-flex items-center justify-center rounded-full px-4 py-2 text-[13px] font-medium leading-none tracking-[-0.012em] text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.22)]"
+            style={{
+              backgroundColor: 'rgba(48, 50, 56, 0.66)',
+              backdropFilter: 'blur(18px) saturate(165%)',
+              WebkitBackdropFilter: 'blur(18px) saturate(165%)',
+              boxShadow:
+                '0 0 0 0.5px rgba(255, 255, 255, 0.24) inset, 0 10px 24px -6px rgba(0, 0, 0, 0.24)',
+            }}
+          >
+            View Details
           </span>
         </div>
       );

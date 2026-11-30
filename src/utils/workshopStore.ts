@@ -440,9 +440,31 @@ export function isValidDecisionStatus(value: unknown): value is DecisionStatus {
   );
 }
 
-const DECISION_LOG_SEED_KEY = 'portfolio_workshop_decision_log_card_layout_seed_v1';
+const DECISION_LOG_SEED_KEY = 'portfolio_workshop_decision_log_seed_v2';
 
 const SEED_DECISION_LOG_ENTRIES: readonly DecisionLogEntry[] = [
+  {
+    id: 'experiment:about-page:practice-timeline',
+    subjectType: 'experiment',
+    subjectId: 'about-practice-timeline',
+    title: 'About Page — Practice Timeline & Selected Independent Work',
+    variantLabel: 'Archived Section: Practice Timeline / Selected independent work & roles',
+    status: 'rejected',
+    parameters: {
+      page: '/about',
+      sectionEyebrow: 'Practice Timeline',
+      sectionHeading: 'Selected independent work & roles',
+      layoutPattern: '4/8 editorial split grouped descending by project.year from PROJECTS',
+      fieldsRendered: 'title link, role, category, shortDescription, timeline',
+      restorable: true,
+    },
+    paletteContext: 'cool',
+    themeContext: 'light',
+    rationale:
+      'Removed from /about during the About page layout revamp because its 4/8 stacked chronology repeated the exact layout rhythm of surrounding sections and duplicated case-study inventory already navigable on /work. Preserved here in the Decision Log so it can be reviewed or restored in a distinct format later.',
+    createdAt: '2026-11-29T02:20:00.000Z',
+    updatedAt: '2026-11-29T02:20:00.000Z',
+  },
   {
     id: 'experiment:homepage-card-layout:bottom-anchor',
     subjectType: 'experiment',

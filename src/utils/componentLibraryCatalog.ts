@@ -760,7 +760,7 @@ export const COMPONENT_LIBRARY_ITEMS: readonly ComponentLibraryItem[] = [
       { name: 'Local Ribbon (apple-local-nav)', usage: 'Sticky horizontal frosted chapter bar anchored beneath the global navbar.' },
       { name: 'iOS Capsule (ios-capsule)', usage: 'Floating circular-progress pill that opens an iOS chapter popover sheet.' },
       { name: 'Chapter Scrubber (chapter-scrubber)', usage: 'Minimalist vertical tick rail showing only the active heading beside an Editorial Cobalt (--apple-blue) tick at rest and revealing all headings in place on hover or focus.' },
-      { name: 'Scroll Index (scroll-index)', usage: 'Kokonut UI proportional vertical tick rail with a continuous reading playhead, Gaussian dock-swell pointer magnification, direct drag scrubbing with flick momentum snap, and a brief section-entry label flash.' },
+      { name: 'Scroll Index (scroll-index)', usage: 'Kokonut UI proportional vertical tick rail locked to active sections, with Gaussian dock-swell pointer magnification, direct drag scrubbing with flick momentum snap, and brief section-entry label reveal.' },
     ],
     interactionStates: [
       { state: 'Default', trigger: 'Unvisited chapter', treatment: 'Muted secondary/tertiary ink or collapsed hairline notch.' },
@@ -1049,6 +1049,86 @@ export const COMPONENT_LIBRARY_ITEMS: readonly ComponentLibraryItem[] = [
       {
         doText: 'Keep card descriptions concise (1–2 sentences) so paired grid and rail cards align cleanly.',
         dontText: 'Let unconstrained paragraphs create uneven heights across horizontal rail cards.',
+      },
+    ],
+    supportsViewportPreview: true,
+  },
+  {
+    id: 'project-card-v2',
+    categoryId: 'cards-content',
+    name: 'Project Card V2',
+    shortTitle: 'Project Card V2',
+    status: 'production',
+    purpose:
+      'Top-editorial variant of the full-bleed portfolio project card placing the project title and 2-line explanation at the top of the frame while anchoring category chips and the hover arrow badge along the bottom edge so central project photography breathes openly.',
+    anatomy: [
+      'Outer semantic <article> / <motion.article> container wrapping a single borderless full-bleed .rail-project-card <a> link',
+      'Dual-edge seamless gradient scrims (top-to-bottom fade behind headline + light bottom-to-top edge fade behind chips)',
+      'Top header block: SF Pro Display project title + balanced 2-line cardSummary',
+      'Bottom bar: flex row pairing outlined category chips on the left with the hover-revealed circular ArrowUpRight badge on the right',
+    ],
+    variants: [
+      {
+        name: 'Compact Archive (layoutVersion="v2" density="compact")',
+        usage: '4:5.05 portrait grid card used alternating with V1 in the live /work archive for side-by-side layout evaluation.',
+      },
+      {
+        name: 'Comfortable Standard (layoutVersion="v2" density="comfortable")',
+        usage: 'Roomier 4:4.2 card proportions with expanded padding and type scale.',
+      },
+    ],
+    interactionStates: [
+      {
+        state: 'Default',
+        trigger: 'Resting card',
+        treatment: 'Title and summary anchored top-left; outlined category chips anchored bottom-left; hover arrow hidden at opacity 0.',
+      },
+      {
+        state: 'Hover',
+        trigger: 'Pointer hover on link card',
+        treatment: 'Cover image glides smoothly to scale(1.045); circular white ArrowUpRight badge reveals cleanly beside bottom-right chips with dual-arrow diagonal swap.',
+      },
+      {
+        state: 'Pressed / Active',
+        trigger: 'Pointer down',
+        treatment: 'Subtle tactile settle to scale(0.992) at 140ms.',
+      },
+      {
+        state: 'Focus-visible',
+        trigger: 'Keyboard Tab',
+        treatment: 'Reveals the bottom-right ArrowUpRight badge cleanly with keyboard focus ring.',
+      },
+    ],
+    behavior:
+      'Clicking the card navigates to /work/:slug while preserving native Cmd/Ctrl+Click new-tab behavior. Bottom chips and arrow badge share a non-overlapping flex bar so chips never collide with the hover arrow.',
+    animation:
+      '700ms cubic-bezier(0.22,1,0.36,1) image zoom; 360–420ms dual-arrow reveal and diagonal swap; reduced-motion collapses all transforms to instant opacity.',
+    responsiveBehavior:
+      'Adapts smoothly from 3-column desktop Work grids to 2-column tablet and single-column mobile layouts while keeping top typography and bottom chips separated by open visual space.',
+    accessibility: [
+      'Single clean <a> link surface with descriptive aria-label and zero nested interactive controls.',
+      'Dual feathered dark scrims preserve readable foreground contrast across both dark and bright studio photography.',
+      'Decorative arrow badge marked aria-hidden="true" and revealed on keyboard :focus-visible as well as fine-pointer :hover.',
+    ],
+    tokensUsed: [
+      '--apple-bg-secondary',
+      '--apple-label-primary',
+      '--ease-editorial-out',
+    ],
+    implementation: {
+      sourcePath: 'src/components/ProjectCard.tsx',
+      exportName: 'ProjectCard',
+      cssClasses: ['.rail-project-card', '.project-card-arrow-badge'],
+      snippet: `<ProjectCard project={PROJECTS[0]} onNavigate={onNavigate} layoutVersion="v2" density="compact" mediaClassName="aspect-[4/5.05]" />`,
+    },
+    usageGuidance: [
+      'Use layoutVersion="v2" when leading with the project title and summary above the focal artwork improves scannability.',
+      'Pair with V1 in /work or compare directly inside Portfolio Studio before standardizing across the full archive.',
+    ],
+    doDonts: [
+      {
+        doText: 'Keep cardSummary to two tight lines so the center of the project photography stays unobstructed.',
+        dontText: 'Stack extra metadata pills or long paragraphs at the top that push down into the main subject of the image.',
       },
     ],
     supportsViewportPreview: true,
@@ -2947,6 +3027,65 @@ export const COMPONENT_LIBRARY_ITEMS: readonly ComponentLibraryItem[] = [
       {
         doText: 'Wrap clickable gallery images in a semantic <button> rather than adding onClick to <img>.',
         dontText: 'Open Lightbox without passing an explicit caption and alt description.',
+      },
+    ],
+  },
+  {
+    id: 'cursor-follower',
+    categoryId: 'media-interactive',
+    name: 'Cursor Follower Scope',
+    shortTitle: 'Cursor Follower',
+    status: 'production',
+    purpose:
+      'Container-scoped frosted glass pill cursor follower ("View Details") that tracks smoothly across interactive cards with zero rotational wobble, blurs busy imagery underneath for high legibility, fades cleanly when pausing in gaps or exiting the grid container, and glides uninterrupted when sweeping directly between adjacent cards.',
+    anatomy: [
+      'Outer CursorFollowScope wrapper (relative overflow-clip) bounding all target items',
+      'Direct-transform GPU layer anchored bottom-left with tight diagonal top-right pointer offset (+6px, -6px)',
+      'Inner fade/scale layer (opacity 0 → 1, scale 0.94 → 1) with cubic-bezier(0.23, 1, 0.32, 1) transitions',
+      'Frosted translucent neutral capsule (backdrop-filter: blur(18px) saturate(165%)) with specular inner hairline rim and crisp white SF Pro Text label',
+    ],
+    variants: [
+      { name: 'Medium Pill (size="md")', usage: 'Default size used across Home Hero Showcase, Work grid, Play experiments, and Design Journal rows.' },
+      { name: 'Compact Pill (size="sm")', usage: 'Optional tighter pill density for smaller specimen grids.' },
+      { name: 'Contextual Target Labels', usage: 'Overrides defaultLabel via data-cursor-label on individual targets.' },
+    ],
+    interactionStates: [
+      { state: 'Default', trigger: 'Outside container or paused in grid gap (>85ms)', treatment: 'Hidden at opacity 0 and scale 0.94 with pointer-events disabled.' },
+      { state: 'Hover', trigger: 'Fine pointer enters [data-cursor-target]', treatment: 'Snaps at tight diagonal top-right offset (+6px, -6px) on reveal, fades smoothly to opacity 1 / scale 1, and tracks via critically damped fluid spring physics without rotational tilt.' },
+      { state: 'Disabled', trigger: 'Touch devices, active carousel drag, or expanded interactive widgets', treatment: 'Suppressed so direct manipulation (carousel drag, 3D toys) stays unobstructed.' },
+    ],
+    behavior:
+      'Hovering any [data-cursor-target] snaps the pill tightly diagonally top-right of the pointer on first reveal and tracks smoothly via critically damped sub-stepped spring physics with zero bounce or wobble. Crossing directly between cards within 85ms cancels the gap fade timer so it glides seamlessly card-to-card; strong 18px frosted backdrop blur keeps white text legible over both pale paper and high-contrast photography.',
+    animation:
+      '180ms opacity + 200ms scale(0.94 → 1) cubic-bezier(0.23, 1, 0.32, 1) appear/disappear; sub-stepped critically damped spring (k=148, c=25) mutating translate3d directly in rAF; reduced-motion snaps without spring lag or scale.',
+    responsiveBehavior:
+      'Gated strictly to (hover: hover) and (pointer: fine) devices; touch pointers never reveal or stick a floating cursor pill.',
+    accessibility: [
+      'Purely decorative pointer-events: none + aria-hidden="true" layer so links and buttons remain natively accessible.',
+      'Respects prefers-reduced-motion: reduce by disabling spring lag and scale transforms.',
+    ],
+    tokensUsed: [
+      '--apple-bg',
+      '--apple-bg-secondary',
+      '--apple-surface-elevated',
+      '--apple-separator',
+      '--apple-label-primary',
+      '--font-sf-text',
+    ],
+    implementation: {
+      sourcePath: 'src/components/CursorFollowScope.tsx',
+      exportName: 'CursorFollowScope',
+      cssClasses: ['.overflow-clip', '.pointer-events-none', '.rounded-full'],
+      snippet: `<CursorFollowScope defaultLabel="View Details">\n  <div className="grid grid-cols-3 gap-4">\n    {items.map((item) => (\n      <div key={item.id} data-cursor-target="">{item.card}</div>\n    ))}\n  </div>\n</CursorFollowScope>`,
+    },
+    usageGuidance: [
+      'Wrap ONLY the direct card/row grid container in CursorFollowScope so filters, headings, and page margins stay completely clean.',
+      'Omit data-cursor-target whenever a card expands into an interactive 3D/canvas control (e.g. PlayExperimentsGallery expanded state).',
+    ],
+    doDonts: [
+      {
+        doText: 'Keep cursor coordinates in mutable refs updated via requestAnimationFrame to avoid 60fps React re-renders.',
+        dontText: 'Add rotational tilt or under-damped spring overshoot to cursor labels—keep motion level and critically damped.',
       },
     ],
   },

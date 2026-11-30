@@ -37,6 +37,7 @@ import { FoldedLetterSpecimen } from './FoldedLetterSpecimen';
 import { CrumpledPaperSpecimen } from './CrumpledPaperSpecimen';
 import { DeskCopierSpecimen } from './DeskCopierSpecimen';
 import { ColophonDrawer } from '../ColophonDrawer';
+import { CursorFollowScope } from '../CursorFollowScope';
 import { Lightbox, type LightboxImage } from '../Lightbox';
 import { LocalTimeClock } from '../LocalTimeClock';
 import { ReaderComfortPopover } from '../ReaderComfortPopover';
@@ -1480,6 +1481,69 @@ function ReadingDepthSpecimen() {
 }
 
 /* ==========================================================================
+   G7. Cursor Follower Scope (Real Production Component)
+   ========================================================================== */
+function CursorFollowerSpecimen() {
+  const [size, setSize] = useState<'md' | 'sm'>('md');
+  const [labelMode, setLabelMode] = useState<'View Details' | 'Open Study'>('View Details');
+  const sampleCards = PROJECTS.slice(0, 4);
+
+  return (
+    <div>
+      <ControlBar>
+        <MiniChoiceGroup
+          ariaLabel="Cursor follower pill label"
+          value={labelMode}
+          onChange={setLabelMode}
+          options={[
+            { id: 'View Details', label: 'View Details' },
+            { id: 'Open Study', label: 'Open Study' },
+          ]}
+        />
+        <MiniChoiceGroup
+          ariaLabel="Cursor follower pill size"
+          value={size}
+          onChange={setSize}
+          options={[
+            { id: 'md', label: 'Standard (md)' },
+            { id: 'sm', label: 'Compact (sm)' },
+          ]}
+        />
+      </ControlBar>
+
+      <CursorFollowScope defaultLabel={labelMode} size={size}>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {sampleCards.map((project, idx) => (
+            <div
+              key={project.slug}
+              data-cursor-target=""
+              className="group relative flex h-[156px] cursor-pointer flex-col justify-between overflow-hidden rounded-[20px] border border-[var(--apple-separator)] bg-[var(--apple-surface-elevated)] p-5 transition-colors duration-200 hover:border-[var(--apple-separator-strong)] hover:bg-[var(--apple-bg-secondary)]"
+            >
+              <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--apple-label-tertiary)]">
+                <span>Card 0{idx + 1}</span>
+                <span>{project.year}</span>
+              </div>
+              <div>
+                <p className="font-display text-[17px] font-semibold tracking-[-0.02em] text-[var(--apple-label-primary)]">
+                  {project.title}
+                </p>
+                <p className="mt-1 line-clamp-1 text-[13px] text-[var(--apple-label-secondary)]">
+                  {project.shortDescription}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </CursorFollowScope>
+
+      <p className="type-footnote mt-3.5 font-normal text-[var(--apple-label-tertiary)]">
+        Sweep swiftly across cards to watch the frosted pill glide continuously; pause in the 16px gap or exit the grid to see it fade cleanly out.
+      </p>
+    </div>
+  );
+}
+
+/* ==========================================================================
    H1. Section Headers & Hairline Dividers
    ========================================================================== */
 function SectionHeadersSpecimen() {
@@ -1832,6 +1896,8 @@ export function renderSecondarySpecimen({
       return <LocalTimeClockSpecimen />;
     case 'reading-depth-switcher':
       return <ReadingDepthSpecimen />;
+    case 'cursor-follower':
+      return <CursorFollowerSpecimen />;
     case 'section-headers-dividers':
       return <SectionHeadersSpecimen />;
     case 'structured-tables-lists':

@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Check, ChevronDown } from 'lucide-react';
 import { PROJECTS, type CaseStudyProject } from '../data/projects';
 import { ProjectCard } from '../components/ProjectCard';
+import { CursorFollowScope } from '../components/CursorFollowScope';
 import {
   AnimatedAllWorkIcon,
   AnimatedBrandIdentityIcon,
@@ -212,7 +213,7 @@ export function WorkPage({ onNavigate }: WorkPageProps) {
   return (
     <div className="bg-[var(--apple-bg)]">
       {/* Work Index Header */}
-      <header className="mx-auto max-w-[1280px] px-5 pb-5 pt-12 sm:px-8 sm:pb-6 sm:pt-16">
+      <header className="mx-auto max-w-[1160px] px-5 pb-5 pt-12 sm:px-8 sm:pb-6 sm:pt-16">
         <h1 className="type-display">Work</h1>
       </header>
 
@@ -221,7 +222,7 @@ export function WorkPage({ onNavigate }: WorkPageProps) {
         aria-label="Project archive"
         className="bg-transparent pb-16 pt-2 sm:pb-24 sm:pt-4"
       >
-        <div className="mx-auto max-w-[1280px] px-5 sm:px-8">
+        <div className="mx-auto max-w-[1160px] px-5 sm:px-8">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             {/* High-Legibility Category Filter Row with Gliding Hover Pill + Calm Active Pill */}
             <div className="max-w-full overflow-x-auto py-1">
@@ -461,25 +462,29 @@ export function WorkPage({ onNavigate }: WorkPageProps) {
                   </button>
                 </motion.div>
               ) : (
-                <motion.div
+                <CursorFollowScope
                   key="projects-grid"
-                  initial={hasInteractedRef.current ? { opacity: 0 } : false}
-                  animate={{ opacity: 1 }}
-                  exit={{
-                    opacity: 0,
-                    transition: { duration: 0.24, ease: EASE_EXIT },
-                  }}
-                  transition={{ duration: 0.34, ease: EASE_APPLE }}
-                  className="relative grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3"
+                  defaultLabel="View Details"
                 >
-                  <AnimatePresence
-                    mode="popLayout"
-                    initial={hasInteractedRef.current}
+                  <motion.div
+                    initial={hasInteractedRef.current ? { opacity: 0 } : false}
+                    animate={{ opacity: 1 }}
+                    exit={{
+                      opacity: 0,
+                      transition: { duration: 0.24, ease: EASE_EXIT },
+                    }}
+                    transition={{ duration: 0.34, ease: EASE_APPLE }}
+                    className="relative grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3"
                   >
-                    {visibleProjects.map((project: CaseStudyProject, index: number) => (
-                      <motion.div
-                        key={project.slug}
-                        layout={prefersReducedMotion ? false : 'position'}
+                    <AnimatePresence
+                      mode="popLayout"
+                      initial={hasInteractedRef.current}
+                    >
+                      {visibleProjects.map((project: CaseStudyProject, index: number) => (
+                        <motion.div
+                          key={project.slug}
+                          data-cursor-target=""
+                          layout={prefersReducedMotion ? false : 'position'}
                         initial={
                           prefersReducedMotion
                             ? { opacity: 0 }
@@ -528,6 +533,7 @@ export function WorkPage({ onNavigate }: WorkPageProps) {
                         <ProjectCard
                           project={project}
                           onNavigate={onNavigate}
+                          layoutVersion={index % 2 === 0 ? 'v1' : 'v2'}
                           index={index}
                           mediaClassName="aspect-[4/5.05]"
                           cardClassName="rounded-[24px]"
@@ -540,6 +546,7 @@ export function WorkPage({ onNavigate }: WorkPageProps) {
                     ))}
                   </AnimatePresence>
                 </motion.div>
+                </CursorFollowScope>
               )}
             </AnimatePresence>
           </div>

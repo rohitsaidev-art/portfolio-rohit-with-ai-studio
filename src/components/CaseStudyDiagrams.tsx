@@ -23,6 +23,8 @@ export function CaseStudyDiagram({ kind }: CaseStudyDiagramProps) {
       return <PrecognitionFlowDiagram />;
     case 'hubapps':
       return <HubAppsTokenDemo />;
+    case 'kanso-roastery':
+      return <KansoIdentitySystemDiagram />;
     default:
       return null;
   }
@@ -1094,6 +1096,118 @@ function HubAppsTokenDemo() {
               ))}
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ==========================================================================
+   4. Kanso Roastery — Material Swatches, Type Hierarchy & Merch Spec Board
+   ========================================================================== */
+const KANSO_PALETTE_SWATCHES = [
+  {
+    name: 'Warm Bone',
+    hex: '#F4EFE6',
+    role: 'Primary cotton carton stock',
+    finish: '350gsm uncoated Gmund / blind deboss',
+    darkInk: true,
+  },
+  {
+    name: 'Espresso Ink',
+    hex: '#141210',
+    role: 'Primary mark & belly bands',
+    finish: 'Matte soy ink & satin foil press',
+    darkInk: false,
+  },
+  {
+    name: 'Raw Travertine',
+    hex: '#D5C7B8',
+    role: 'Architectural counter & canvas',
+    finish: 'Honed limestone & unbleached cotton duck',
+    darkInk: true,
+  },
+  {
+    name: 'Roasted Sienna',
+    hex: '#B8532E',
+    role: 'Seasonal harvest accent',
+    finish: 'Spot Pantone seal for micro-lot releases',
+    darkInk: false,
+  },
+] as const;
+
+function KansoIdentitySystemDiagram() {
+  const [selectedSwatchIndex, setSelectedSwatchIndex] = useState(0);
+  const activeSwatch = KANSO_PALETTE_SWATCHES[selectedSwatchIndex] ?? KANSO_PALETTE_SWATCHES[0];
+
+  return (
+    <div className="mt-10 rounded-[24px] bg-[var(--apple-bg-secondary)] p-6 sm:p-8 lg:p-10">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="type-caption text-[var(--apple-link)]">
+            Identity Token &amp; Material Sheet
+          </p>
+          <h3 className="type-title-3 mt-1 text-[20px]">
+            Tactile Color System, Typography &amp; Merchandise Production Specs
+          </h3>
+        </div>
+        <p className="type-caption font-normal text-[var(--apple-label-tertiary)]">
+          Select a pigment swatch to inspect paper &amp; finish pairing
+        </p>
+      </div>
+
+      {/* 4-Column Material Swatches */}
+      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {KANSO_PALETTE_SWATCHES.map((swatch, idx) => {
+          const isSelected = idx === selectedSwatchIndex;
+          return (
+            <button
+              key={swatch.name}
+              type="button"
+              onClick={() => {
+                playTick();
+                setSelectedSwatchIndex(idx);
+              }}
+              className={`apple-surface-subtle group rounded-[18px] p-4 text-left transition-[transform,box-shadow] duration-200 ${
+                isSelected ? 'ring-2 ring-[var(--apple-blue)]' : 'hover:-translate-y-0.5'
+              }`}
+            >
+              <div
+                style={{ backgroundColor: swatch.hex }}
+                className="flex h-20 w-full items-end justify-between rounded-[12px] p-3 ring-1 ring-inset ring-black/[0.08]"
+              >
+                <span
+                  className={`font-mono text-[11px] font-medium ${
+                    swatch.darkInk ? 'text-[#141210]' : 'text-[#F6F2EA]'
+                  }`}
+                >
+                  {swatch.hex}
+                </span>
+              </div>
+              <p className="mt-3 text-[14.5px] font-semibold tracking-[-0.012em] text-[var(--apple-label-primary)]">
+                {swatch.name}
+              </p>
+              <p className="mt-0.5 text-[12.5px] text-[var(--apple-label-secondary)]">
+                {swatch.role}
+              </p>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="apple-surface-subtle mt-5 flex flex-col justify-between gap-4 rounded-[18px] px-5 py-4 sm:flex-row sm:items-center">
+        <div>
+          <p className="type-caption text-[var(--apple-link)]">
+            Selected Substrate · {activeSwatch.name} ({activeSwatch.hex})
+          </p>
+          <p className="type-callout mt-1 text-[var(--apple-label-primary)]">
+            {activeSwatch.finish}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-4 text-[12.5px] text-[var(--apple-label-secondary)]">
+          <span>Tote: 14oz organic cotton screenprint</span>
+          <span>·</span>
+          <span>Cap: Chain-stitched 3D puff K monogram</span>
         </div>
       </div>
     </div>

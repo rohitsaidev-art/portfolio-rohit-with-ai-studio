@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import { PROJECTS } from '../data/projects';
-import { VERIFIED_TESTIMONIALS } from '../data/testimonials';
 import { SITE_CONFIG } from '../data/site';
 import { FeaturedWorkRail } from '../components/FeaturedWorkRail';
-import { TestimonialsSection } from '../components/TestimonialsSection';
+import { StickyTestimonialsWall } from '../components/StickyTestimonialsWall';
 import { AboutJournalBook } from '../components/AboutJournalBook';
 import { ChevronRight, Copy } from 'lucide-react';
 import { AnimatedCheckIcon } from '../components/icons/AnimatedLucide';
@@ -136,8 +135,8 @@ export function HomePage({ onNavigate }: HomePageProps) {
         </div>
       </section>
 
-      {/* Verified Testimonials — Automatically hidden when no verified entries exist (P1.10) */}
-      <TestimonialsSection entries={VERIFIED_TESTIMONIALS} />
+      {/* Organic Sticky-Note Wall — Uncategorized notes from collaborators, founders & friends */}
+      <StickyTestimonialsWall />
 
       {/* Contact Closing Section — Open Asymmetric Editorial Band */}
       <section

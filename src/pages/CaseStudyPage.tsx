@@ -15,7 +15,7 @@ import { ReaderComfortPopover } from '../components/ReaderComfortPopover';
 import { BeforeAfterComparator } from '../components/BeforeAfterComparator';
 import { MobileReadingBar } from '../components/MobileReadingBar';
 import { TableOfContents } from '../components/TableOfContents';
-import { Maximize2 } from 'lucide-react';
+import { ZoomIn } from 'lucide-react';
 import {
   getCaseStudyMetrics,
   getRelatedProjects,
@@ -88,7 +88,9 @@ export function CaseStudyPage({
   }, [project.slug]);
 
   const coverDims =
-    project.slug === 'stallsync' || project.slug === 'mycroharvest'
+    project.slug === 'stallsync' ||
+    project.slug === 'mycroharvest' ||
+    project.slug === 'kanso-roastery'
       ? { width: 1376, height: 768 }
       : { width: 1200, height: 896 };
 
@@ -298,6 +300,30 @@ export function CaseStudyPage({
       }
     });
 
+    project.brandShowcase?.fullWidthMockups.forEach((plate, idx) => {
+      if (!items.some((existing) => existing.src === plate.src)) {
+        items.push({
+          src: plate.src,
+          alt: plate.alt,
+          caption: plate.caption,
+          label: `Product Study 0${idx + 1}`,
+          kind: 'image',
+        });
+      }
+    });
+
+    project.brandShowcase?.bentoItems.forEach((tile, idx) => {
+      if (!items.some((existing) => existing.src === tile.src)) {
+        items.push({
+          src: tile.src,
+          alt: tile.alt,
+          caption: tile.caption,
+          label: `Brand Bento 0${idx + 1}`,
+          kind: 'image',
+        });
+      }
+    });
+
     items.push({
       src: `prototype:${project.slug}`,
       alt: `${project.title} interactive prototype`,
@@ -310,7 +336,8 @@ export function CaseStudyPage({
     if (
       project.prototypeKind === 'stallsync' ||
       project.prototypeKind === 'precognition-labs' ||
-      project.prototypeKind === 'hubapps'
+      project.prototypeKind === 'hubapps' ||
+      project.prototypeKind === 'kanso-roastery'
     ) {
       items.push({
         src: `diagram:${project.slug}`,
@@ -318,11 +345,15 @@ export function CaseStudyPage({
         caption:
           project.prototypeKind === 'hubapps'
             ? 'Interactive spacing, surface elevation, and corner-radius token study.'
-            : 'System architecture and interaction state flow.',
+            : project.prototypeKind === 'kanso-roastery'
+              ? 'Material surfaces, ink specifications, and physical merchandise system.'
+              : 'System architecture and interaction state flow.',
         label:
           project.prototypeKind === 'hubapps'
             ? 'Design Tokens'
-            : 'System Architecture',
+            : project.prototypeKind === 'kanso-roastery'
+              ? 'Brand Material System'
+              : 'System Architecture',
         kind: 'node',
         render: () => <CaseStudyDiagram kind={project.prototypeKind} />,
       });
@@ -378,6 +409,12 @@ export function CaseStudyPage({
     tocVariant === 'wave-scrubber' ||
     tocVariant === 'scroll-index';
 
+  const usesCompactSidebar =
+    tocVariant === 'notch-rail' ||
+    tocVariant === 'chapter-scrubber' ||
+    tocVariant === 'wave-scrubber' ||
+    tocVariant === 'scroll-index';
+
   const chapterScrollMarginClass =
     tocVariant === 'apple-local-nav'
       ? 'scroll-mt-[var(--scroll-offset-header-subnav)]'
@@ -407,13 +444,56 @@ export function CaseStudyPage({
             {project.title}
           </h1>
 
-          <p className="type-lead measure-lead mt-5">
-            {project.tagline}
+          <p className="type-lead mt-5 max-w-[58ch]">
+            {project.caseStudyByline || project.tagline}
           </p>
+
+          {/* Clean 4-Column Metadata Strip (Role, Scope, Industry, Platform) */}
+          <dl className="mt-10 grid grid-cols-2 gap-x-8 gap-y-6 border-t border-dashed border-[var(--apple-separator-strong)] pt-6 sm:grid-cols-4 sm:gap-x-10">
+            <div>
+              <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--apple-label-tertiary)]">
+                Role
+              </dt>
+              <dd className="mt-2.5 space-y-0.5 text-[14.5px] font-normal leading-[1.45] tracking-[-0.01em] text-[var(--apple-label-primary)]">
+                <div>{project.role}</div>
+                <div className="text-[var(--apple-label-secondary)]">
+                  {project.timeline}, {project.year}
+                </div>
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--apple-label-tertiary)]">
+                Scope
+              </dt>
+              <dd className="mt-2.5 space-y-0.5 text-[14.5px] font-normal leading-[1.45] tracking-[-0.01em] text-[var(--apple-label-primary)]">
+                {(project.scope ?? ['Web']).map((item) => (
+                  <div key={item}>{item}</div>
+                ))}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--apple-label-tertiary)]">
+                Industry
+              </dt>
+              <dd className="mt-2.5 space-y-0.5 text-[14.5px] font-normal leading-[1.45] tracking-[-0.01em] text-[var(--apple-label-primary)]">
+                {project.industry.includes(' & ') && project.industry !== 'Trust & Safety'
+                  ? project.industry.split(' & ').map((part) => <div key={part}>{part}</div>)
+                  : <div>{project.industry}</div>}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--apple-label-tertiary)]">
+                Platform
+              </dt>
+              <dd className="mt-2.5 space-y-0.5 text-[14.5px] font-normal leading-[1.45] tracking-[-0.01em] text-[var(--apple-label-primary)]">
+                <div>{project.platform}</div>
+              </dd>
+            </div>
+          </dl>
         </motion.div>
 
-        {/* Elevated Cover Visual — directly under Title & Byline, with single-line caption */}
-        <figure className="mt-8">
+        {/* Elevated Cover Visual directly under Title, Byline & Key Metadata */}
+        <figure className="mt-10">
           <button
             type="button"
             data-case-study-hero-frame={project.slug}
@@ -423,7 +503,7 @@ export function CaseStudyPage({
             }}
             aria-label={`Inspect ${project.title} cover image and case study media`}
             style={{ opacity: heroMorphFlying ? 0 : 1 }}
-            className="group relative block w-full cursor-zoom-in overflow-hidden rounded-[20px] bg-[var(--apple-bg-secondary)] text-left ring-1 ring-inset ring-black/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--apple-bg)] dark:ring-white/[0.07]"
+            className="cursor-magnifier group relative block w-full overflow-hidden rounded-[20px] bg-[var(--apple-bg-secondary)] text-left ring-1 ring-inset ring-black/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--apple-bg)] dark:ring-white/[0.07]"
           >
             <div className="aspect-[16/9] w-full overflow-hidden sm:aspect-[21/10]">
               <img
@@ -445,54 +525,17 @@ export function CaseStudyPage({
                   : 'opacity-75 sm:translate-y-1 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-visible:translate-y-0 sm:group-focus-visible:opacity-100'
               }`}
             >
-              <Maximize2 size={14.5} strokeWidth={1.75} />
+              <ZoomIn size={14.5} strokeWidth={1.75} />
             </span>
           </button>
           <figcaption
-            className={`type-footnote mt-3.5 font-normal text-[var(--apple-label-tertiary)] transition-opacity duration-300 ${
-              heroMorphFlying ? 'opacity-0' : 'opacity-100'
+            className={`mt-2.5 truncate text-[12px] font-normal leading-[1.35] tracking-[-0.005em] text-[var(--apple-label-tertiary)] opacity-75 transition-opacity duration-300 ${
+              heroMorphFlying ? 'opacity-0' : 'opacity-75'
             }`}
           >
             {project.coverCaption}
           </figcaption>
         </figure>
-
-        {/* Clean 4-Column Metadata Strip positioned underneath the hero image & caption */}
-        <motion.dl
-          initial={arrivedViaMorphRef.current ? { opacity: 0, y: 10 } : false}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{
-            duration: 0.5,
-            delay: arrivedViaMorphRef.current ? 0.36 : 0,
-            ease: EASE_APPLE,
-          }}
-          className="mt-7 grid grid-cols-2 gap-x-6 gap-y-5 py-1.5 sm:grid-cols-4"
-        >
-          <div>
-            <dt className="type-caption text-[var(--apple-label-tertiary)]">Role</dt>
-            <dd className="mt-1.5 text-[15px] font-medium tracking-[-0.014em] text-[var(--apple-label-primary)]">
-              {project.role}
-            </dd>
-          </div>
-          <div>
-            <dt className="type-caption text-[var(--apple-label-tertiary)]">Timeline</dt>
-            <dd className="mt-1.5 text-[15px] font-medium tracking-[-0.014em] text-[var(--apple-label-primary)]">
-              {project.timeline}
-            </dd>
-          </div>
-          <div>
-            <dt className="type-caption text-[var(--apple-label-tertiary)]">Platform</dt>
-            <dd className="mt-1.5 text-[15px] font-medium tracking-[-0.014em] text-[var(--apple-label-primary)]">
-              {project.platform}
-            </dd>
-          </div>
-          <div>
-            <dt className="type-caption text-[var(--apple-label-tertiary)]">Industry</dt>
-            <dd className="mt-1.5 text-[15px] font-medium tracking-[-0.014em] text-[var(--apple-label-primary)]">
-              {project.industry}
-            </dd>
-          </div>
-        </motion.dl>
 
         {/* Genuine Client, Collaborators & Tools Metadata */}
         <ProjectCreditsSection credits={project.credits} />
@@ -591,7 +634,9 @@ export function CaseStudyPage({
         <div
           className={
             usesSidebarColumn
-              ? 'grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16'
+              ? usesCompactSidebar
+                ? 'grid grid-cols-1 gap-10 lg:grid-cols-[164px_minmax(0,1fr)] lg:gap-8'
+                : 'grid grid-cols-1 gap-10 lg:grid-cols-[208px_minmax(0,1fr)] lg:gap-10'
               : 'mx-auto max-w-[820px]'
           }
         >
@@ -599,7 +644,7 @@ export function CaseStudyPage({
           {usesSidebarColumn && (
             <aside
               data-focus-chrome="true"
-              className="relative z-30 hidden lg:col-span-3 lg:block print:hidden"
+              className="relative z-30 hidden lg:block print:hidden"
             >
               <div className="sticky top-24">
                 <TableOfContents
@@ -610,19 +655,14 @@ export function CaseStudyPage({
                   narratingChapterId={narratingChapterId}
                   onSelectChapter={scrollToChapter}
                   layoutNamespace={`case-${project.slug}-${readingDepth}`}
+                  scrollIndexLineStyle="micro"
                 />
               </div>
             </aside>
           )}
 
-          {/* Main Story Flow — Disciplined Editorial Rhythm & ~60ch Measure */}
-          <div
-            className={
-              usesSidebarColumn
-                ? 'space-y-24 lg:col-span-9'
-                : 'space-y-24'
-            }
-          >
+          {/* Main Story Flow — Balanced Editorial Rhythm */}
+          <div className="min-w-0 space-y-24">
             {/* 01. At-a-Glance Overview (Shared across Skim & Full Story) */}
             <section
               id="overview"
@@ -1078,7 +1118,7 @@ export function CaseStudyPage({
                 <CaseStudyPrototype kind={project.prototypeKind} />
               </div>
 
-              {/* System Architecture Diagram / Design Token Demo (StallSync, Precognition Labs, HubApps — P3.6) */}
+              {/* System Architecture Diagram / Design Token Demo */}
               <CaseStudyDiagram kind={project.prototypeKind} />
 
               <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2">
@@ -1095,7 +1135,7 @@ export function CaseStudyPage({
                 ))}
               </div>
 
-              {/* Inline Visual Gallery from genuine available project assets (P2.6) */}
+              {/* Inline Visual Gallery from genuine available project assets */}
               {project.solution.gallery.length > 0 && (
                 <div className="mt-10">
                   <p className="type-caption mb-4 text-[var(--apple-label-tertiary)]">
@@ -1122,7 +1162,7 @@ export function CaseStudyPage({
                               setLightboxIndex(lbIdx);
                             }}
                             aria-label={`Inspect ${item.alt} full screen`}
-                            className="group relative block w-full cursor-zoom-in overflow-hidden rounded-[20px] bg-[var(--apple-bg-secondary)] text-left ring-1 ring-inset ring-black/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--apple-bg)] dark:ring-white/[0.07]"
+                            className="cursor-magnifier group relative block w-full overflow-hidden rounded-[20px] bg-[var(--apple-bg-secondary)] text-left ring-1 ring-inset ring-black/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--apple-bg)] dark:ring-white/[0.07]"
                           >
                             <div
                               className={
@@ -1146,10 +1186,10 @@ export function CaseStudyPage({
                               aria-hidden="true"
                               className="pointer-events-none absolute bottom-3.5 right-3.5 inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.16] bg-black/45 text-white/90 opacity-75 backdrop-blur-md transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-active:scale-95 sm:translate-y-1 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-visible:translate-y-0 sm:group-focus-visible:opacity-100 print:hidden"
                             >
-                              <Maximize2 size={13.5} strokeWidth={1.75} />
+                              <ZoomIn size={13.5} strokeWidth={1.75} />
                             </span>
                           </button>
-                          <figcaption className="type-footnote measure-prose mt-3 font-normal text-[var(--apple-label-tertiary)]">
+                          <figcaption className="mt-2.5 truncate text-[12px] font-normal leading-[1.35] tracking-[-0.005em] text-[var(--apple-label-tertiary)] opacity-75">
                             {item.caption}
                           </figcaption>
                         </figure>
@@ -1159,7 +1199,7 @@ export function CaseStudyPage({
                 </div>
               )}
 
-              {/* Before / After Comparator — rendered ONLY when genuine before/after assets exist (P2.7) */}
+              {/* Before / After Comparator — rendered ONLY when genuine before/after assets exist */}
               {project.beforeAfter && (
                 <div className="mt-10">
                   <p className="type-caption mb-4 text-[var(--apple-label-tertiary)]">
@@ -1177,8 +1217,8 @@ export function CaseStudyPage({
                 </div>
               )}
 
-              {/* In Skim Mode, offer clean one-click upgrade to Full Story */}
-              {isSkim && (
+              {/* In Skim Mode (when no full-width brandShowcase splits below), offer one-click upgrade */}
+              {isSkim && !project.brandShowcase && (
                 <div className="mt-10 flex flex-col items-start justify-between gap-4 rounded-[20px] border border-[var(--apple-separator)] bg-[var(--apple-bg-secondary)] p-6 sm:flex-row sm:items-center print:hidden">
                   <div>
                     <p className="type-headline text-[16px]">
@@ -1199,93 +1239,385 @@ export function CaseStudyPage({
               )}
             </motion.section>
 
-            {/* 07. Reflections (Full Story only) */}
-            {!isSkim && (
-              <motion.section
-                id="reflections"
-                initial={{ opacity: 0, y: 14 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={VIEWPORT_REVEAL}
-                transition={{ duration: 0.5, ease: EASE_APPLE }}
-                className={`narrating-section narrating-section-divided ${chapterScrollMarginClass} border-t border-[var(--apple-separator)] pt-16 ${
-                  narratingChapterId === 'reflections'
-                    ? 'narrating-section-active'
-                    : ''
-                }`}
-              >
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <p
-                    className={`type-eyebrow transition-colors duration-300 ${
+            {/* Standard single-container flow for non-brand case studies */}
+            {!project.brandShowcase && (
+              <>
+                {/* 07. Reflections (Full Story only) */}
+                {!isSkim && (
+                  <motion.section
+                    id="reflections"
+                    initial={{ opacity: 0, y: 14 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={VIEWPORT_REVEAL}
+                    transition={{ duration: 0.5, ease: EASE_APPLE }}
+                    className={`narrating-section narrating-section-divided ${chapterScrollMarginClass} border-t border-[var(--apple-separator)] pt-16 ${
                       narratingChapterId === 'reflections'
-                        ? 'text-[var(--apple-link)]'
-                        : 'text-[var(--apple-label-tertiary)]'
+                        ? 'narrating-section-active'
+                        : ''
                     }`}
                   >
-                    07 · Reflections &amp; Learnings
-                  </p>
-                  {narratingChapterId === 'reflections' && (
-                    <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium tracking-[-0.008em] text-[var(--apple-link)]">
-                      <MiniAudioEqualizer active={isAudioPlaying} />
-                      <span>Listening</span>
-                    </span>
-                  )}
-                </div>
-                <h2 className="type-title-2 measure-title mt-2.5">
-                  {project.reflections.heading}
-                </h2>
-                <p className="type-body measure-prose mt-5">
-                  {project.reflections.summary}
-                </p>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <p
+                        className={`type-eyebrow transition-colors duration-300 ${
+                          narratingChapterId === 'reflections'
+                            ? 'text-[var(--apple-link)]'
+                            : 'text-[var(--apple-label-tertiary)]'
+                        }`}
+                      >
+                        07 · Reflections &amp; Learnings
+                      </p>
+                      {narratingChapterId === 'reflections' && (
+                        <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium tracking-[-0.008em] text-[var(--apple-link)]">
+                          <MiniAudioEqualizer active={isAudioPlaying} />
+                          <span>Listening</span>
+                        </span>
+                      )}
+                    </div>
+                    <h2 className="type-title-2 measure-title mt-2.5">
+                      {project.reflections.heading}
+                    </h2>
+                    <p className="type-body measure-prose mt-5">
+                      {project.reflections.summary}
+                    </p>
 
-                <div className="mt-9 rounded-[20px] bg-[var(--apple-bg-secondary)] p-7 sm:p-8">
-                  <p className="type-headline text-[15px]">Key takeaways</p>
-                  <ul className="measure-prose mt-4 space-y-3.5 text-[15.5px] leading-[1.58] tracking-[-0.011em] text-[var(--apple-label-secondary)]">
-                    {project.reflections.learnings.map((learning) => (
-                      <li key={learning} className="flex items-start gap-3">
-                        <span
-                          className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--apple-blue)]"
-                          aria-hidden="true"
-                        />
-                        <span>{learning}</span>
-                      </li>
-                    ))}
-                  </ul>
+                    <div className="mt-9 rounded-[20px] bg-[var(--apple-bg-secondary)] p-7 sm:p-8">
+                      <p className="type-headline text-[15px]">Key takeaways</p>
+                      <ul className="measure-prose mt-4 space-y-3.5 text-[15.5px] leading-[1.58] tracking-[-0.011em] text-[var(--apple-label-secondary)]">
+                        {project.reflections.learnings.map((learning) => (
+                          <li key={learning} className="flex items-start gap-3">
+                            <span
+                              className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--apple-blue)]"
+                              aria-hidden="true"
+                            />
+                            <span>{learning}</span>
+                          </li>
+                        ))}
+                      </ul>
 
-                  <p className="type-callout measure-prose mt-7 border-t border-[var(--apple-separator)] pt-5">
-                    <span className="font-semibold text-[var(--apple-label-primary)]">
-                      Looking ahead:{' '}
-                    </span>
-                    {project.reflections.nextDirections}
-                  </p>
-                </div>
-              </motion.section>
+                      <p className="type-callout measure-prose mt-7 border-t border-[var(--apple-separator)] pt-5">
+                        <span className="font-semibold text-[var(--apple-label-primary)]">
+                          Looking ahead:{' '}
+                        </span>
+                        {project.reflections.nextDirections}
+                      </p>
+                    </div>
+                  </motion.section>
+                )}
+
+                {/* Quiet end-of-reading social sharing strip */}
+                <CaseStudyShareBar project={project} />
+              </>
             )}
-
-            {/* Quiet end-of-reading social sharing strip */}
-            <CaseStudyShareBar project={project} />
           </div>
         </div>
 
-        {/* Sentinel marking transition beyond case study reading body into next sections */}
-        <div ref={narrativeEndRef} aria-hidden="true" className="h-px w-full" />
+        {!project.brandShowcase && (
+          <>
+            {/* Sentinel marking transition beyond case study reading body into next sections */}
+            <div ref={narrativeEndRef} aria-hidden="true" className="h-px w-full" />
 
-        {/* Project-scoped verified testimonials (hidden when none exist — P1.10) */}
-        <TestimonialsSection
-          entries={VERIFIED_TESTIMONIALS}
-          projectSlug={project.slug}
-          eyebrow="Project Recommendation"
-          heading={`Perspectives on ${project.title}.`}
-        />
+            {/* Project-scoped verified testimonials (hidden when none exist — P1.10) */}
+            <TestimonialsSection
+              entries={VERIFIED_TESTIMONIALS}
+              projectSlug={project.slug}
+              eyebrow="Project Recommendation"
+              heading={`Perspectives on ${project.title}.`}
+            />
 
-        {/* Contextually Recommended Related Projects (P1.11) */}
-        <div className="print:hidden">
-          <RelatedProjectsSection
-            recommendations={relatedRecommendations}
-            onNavigate={onNavigate}
-          />
-        </div>
-
+            {/* Contextually Recommended Related Projects (P1.11) */}
+            <div className="print:hidden">
+              <RelatedProjectsSection
+                recommendations={relatedRecommendations}
+                onNavigate={onNavigate}
+              />
+            </div>
+          </>
+        )}
       </div>
+
+      {/* Exclusive Width-to-Width Brand Showcase Band (Kanso Roastery only) */}
+      {project.brandShowcase && (
+        <>
+          <section
+            aria-label={`${project.title} full-width product & bento showcase`}
+            className="mt-14 w-full space-y-16 sm:mt-16 sm:space-y-20"
+          >
+            {/* 4 Full-Width Studio Product Mockups */}
+            <div>
+              <div className="mx-auto mb-6 max-w-[1160px] px-5 sm:px-8">
+                <div
+                  className={
+                    usesSidebarColumn
+                      ? usesCompactSidebar
+                        ? 'grid grid-cols-1 lg:grid-cols-[164px_minmax(0,1fr)] lg:gap-8'
+                        : 'grid grid-cols-1 lg:grid-cols-[208px_minmax(0,1fr)] lg:gap-10'
+                      : 'mx-auto max-w-[820px]'
+                  }
+                >
+                  {usesSidebarColumn && <div aria-hidden="true" className="hidden lg:block" />}
+                  <div className="min-w-0">
+                    <h3 className="type-title-3 text-[20px]">
+                      {project.brandShowcase.mockupsTitle}
+                    </h3>
+                    <p className="type-callout measure-prose mt-1.5">
+                      {project.brandShowcase.mockupsIntro}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="w-full space-y-8 px-3 sm:space-y-10 sm:px-5 lg:px-6">
+                {project.brandShowcase.fullWidthMockups.map((plate) => {
+                  const lbIdx = getLightboxIndexForSrc(plate.src);
+                  return (
+                    <figure key={plate.id} className="w-full">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playTap();
+                          setLightboxIndex(lbIdx);
+                        }}
+                        aria-label={`Inspect ${plate.alt} full screen`}
+                        className="cursor-magnifier group relative block w-full overflow-hidden rounded-[18px] bg-[var(--apple-bg-secondary)] text-left ring-1 ring-inset ring-black/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--apple-bg)] sm:rounded-[22px] dark:ring-white/[0.07]"
+                      >
+                        <div className="aspect-[16/9] max-h-[82vh] w-full overflow-hidden">
+                          <img
+                            src={plate.src}
+                            alt={plate.alt}
+                            width={1376}
+                            height={768}
+                            loading="lazy"
+                            decoding="async"
+                            referrerPolicy="no-referrer"
+                            className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.012]"
+                          />
+                        </div>
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute bottom-4 right-4 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.16] bg-black/45 text-white/90 opacity-75 backdrop-blur-md transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-active:scale-95 sm:translate-y-1 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-visible:translate-y-0 sm:group-focus-visible:opacity-100 print:hidden"
+                        >
+                          <ZoomIn size={14} strokeWidth={1.75} />
+                        </span>
+                      </button>
+                      <figcaption className="mt-2.5 truncate px-2 text-[12px] font-normal leading-[1.35] tracking-[-0.005em] text-[var(--apple-label-tertiary)] opacity-75 sm:px-3">
+                        {plate.caption}
+                      </figcaption>
+                    </figure>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Full-Width Single Bento Grid (4 Tiles, No Outer Gray Container) */}
+            <div>
+              <div className="mx-auto mb-6 max-w-[1160px] px-5 sm:px-8">
+                <div
+                  className={
+                    usesSidebarColumn
+                      ? usesCompactSidebar
+                        ? 'grid grid-cols-1 lg:grid-cols-[164px_minmax(0,1fr)] lg:gap-8'
+                        : 'grid grid-cols-1 lg:grid-cols-[208px_minmax(0,1fr)] lg:gap-10'
+                      : 'mx-auto max-w-[820px]'
+                  }
+                >
+                  {usesSidebarColumn && <div aria-hidden="true" className="hidden lg:block" />}
+                  <div className="min-w-0">
+                    <h3 className="type-title-3 text-[20px]">
+                      {project.brandShowcase.bentoTitle}
+                    </h3>
+                    <p className="type-callout measure-prose mt-1.5">
+                      {project.brandShowcase.bentoIntro}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="w-full px-3 sm:px-5 lg:px-6">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:h-[600px] lg:grid-cols-12 lg:grid-rows-2 xl:h-[640px]">
+                  {project.brandShowcase.bentoItems.map((tile) => {
+                    const lbIdx = getLightboxIndexForSrc(tile.src);
+                    const spanClass =
+                      tile.span === 'hero-left'
+                        ? 'aspect-[4/3] sm:col-span-2 lg:col-span-6 lg:row-span-2 lg:aspect-auto lg:h-full'
+                        : tile.span === 'top-mid'
+                          ? 'aspect-square lg:col-span-3 lg:row-span-1 lg:aspect-auto lg:h-full'
+                          : tile.span === 'top-right'
+                            ? 'aspect-[4/3] lg:col-span-3 lg:row-span-1 lg:aspect-auto lg:h-full'
+                            : 'aspect-[16/10] sm:col-span-2 lg:col-span-6 lg:row-span-1 lg:aspect-auto lg:h-full';
+
+                    return (
+                      <button
+                        key={tile.id}
+                        type="button"
+                        onClick={() => {
+                          playTap();
+                          setLightboxIndex(lbIdx);
+                        }}
+                        aria-label={`Inspect ${tile.alt} full screen`}
+                        className={`cursor-magnifier group relative block w-full overflow-hidden rounded-[18px] bg-[var(--apple-bg-secondary)] text-left ring-1 ring-inset ring-black/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--apple-bg)] sm:rounded-[22px] dark:ring-white/[0.06] ${spanClass}`}
+                      >
+                        <img
+                          src={tile.src}
+                          alt={tile.alt}
+                          loading="lazy"
+                          decoding="async"
+                          referrerPolicy="no-referrer"
+                          className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.022]"
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-gradient-to-t from-black/70 via-black/25 to-transparent px-4 pb-3.5 pt-10 opacity-0 transition-opacity duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:opacity-100 group-focus-visible:opacity-100"
+                        >
+                          <span className="truncate text-[12px] font-medium leading-[1.35] tracking-[-0.008em] text-white/90">
+                            {tile.caption}
+                          </span>
+                          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/20 bg-black/45 text-white backdrop-blur-sm">
+                            <ZoomIn size={12.5} strokeWidth={1.85} />
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Resumed Editorial Closing Band (07 Reflections, Share, Testimonials, Related) */}
+          <div className="mx-auto max-w-[1160px] px-5 pb-32 pt-20 sm:px-8">
+            <div
+              className={
+                usesSidebarColumn
+                  ? usesCompactSidebar
+                    ? 'grid grid-cols-1 gap-10 lg:grid-cols-[164px_minmax(0,1fr)] lg:gap-8'
+                    : 'grid grid-cols-1 gap-10 lg:grid-cols-[208px_minmax(0,1fr)] lg:gap-10'
+                  : 'mx-auto max-w-[820px]'
+              }
+            >
+              {usesSidebarColumn && (
+                <aside
+                  data-focus-chrome="true"
+                  className="relative z-30 hidden lg:block print:hidden"
+                >
+                  <div className="sticky top-24">
+                    <TableOfContents
+                      variant={tocVariant}
+                      chapters={chapters}
+                      activeChapter={activeChapter}
+                      readingProgress={readingProgress}
+                      narratingChapterId={narratingChapterId}
+                      onSelectChapter={scrollToChapter}
+                      layoutNamespace={`case-${project.slug}-${readingDepth}-closing`}
+                      scrollIndexLineStyle="micro"
+                    />
+                  </div>
+                </aside>
+              )}
+
+              <div className="min-w-0 space-y-24">
+                {isSkim && (
+                  <div className="flex flex-col items-start justify-between gap-4 rounded-[20px] border border-[var(--apple-separator)] bg-[var(--apple-bg-secondary)] p-6 sm:flex-row sm:items-center print:hidden">
+                    <div>
+                      <p className="type-headline text-[16px]">
+                        Want the complete research, iterations, and reflections?
+                      </p>
+                      <p className="type-footnote mt-1 font-normal text-[var(--apple-label-secondary)]">
+                        Full Story includes all {metrics.chapterCount} chapters ({metrics.readMinutes} min read).
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDepthChange('full')}
+                      className="apple-btn-primary shrink-0"
+                    >
+                      Read Full Story
+                    </button>
+                  </div>
+                )}
+
+                {!isSkim && (
+                  <motion.section
+                    id="reflections"
+                    initial={{ opacity: 0, y: 14 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={VIEWPORT_REVEAL}
+                    transition={{ duration: 0.5, ease: EASE_APPLE }}
+                    className={`narrating-section narrating-section-divided ${chapterScrollMarginClass} border-t border-[var(--apple-separator)] pt-16 ${
+                      narratingChapterId === 'reflections'
+                        ? 'narrating-section-active'
+                        : ''
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <p
+                        className={`type-eyebrow transition-colors duration-300 ${
+                          narratingChapterId === 'reflections'
+                            ? 'text-[var(--apple-link)]'
+                            : 'text-[var(--apple-label-tertiary)]'
+                        }`}
+                      >
+                        07 · Reflections &amp; Learnings
+                      </p>
+                      {narratingChapterId === 'reflections' && (
+                        <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium tracking-[-0.008em] text-[var(--apple-link)]">
+                          <MiniAudioEqualizer active={isAudioPlaying} />
+                          <span>Listening</span>
+                        </span>
+                      )}
+                    </div>
+                    <h2 className="type-title-2 measure-title mt-2.5">
+                      {project.reflections.heading}
+                    </h2>
+                    <p className="type-body measure-prose mt-5">
+                      {project.reflections.summary}
+                    </p>
+
+                    <div className="mt-9 rounded-[20px] bg-[var(--apple-bg-secondary)] p-7 sm:p-8">
+                      <p className="type-headline text-[15px]">Key takeaways</p>
+                      <ul className="measure-prose mt-4 space-y-3.5 text-[15.5px] leading-[1.58] tracking-[-0.011em] text-[var(--apple-label-secondary)]">
+                        {project.reflections.learnings.map((learning) => (
+                          <li key={learning} className="flex items-start gap-3">
+                            <span
+                              className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--apple-blue)]"
+                              aria-hidden="true"
+                            />
+                            <span>{learning}</span>
+                          </li>
+                        ))}
+                      </ul>
+
+                      <p className="type-callout measure-prose mt-7 border-t border-[var(--apple-separator)] pt-5">
+                        <span className="font-semibold text-[var(--apple-label-primary)]">
+                          Looking ahead:{' '}
+                        </span>
+                        {project.reflections.nextDirections}
+                      </p>
+                    </div>
+                  </motion.section>
+                )}
+
+                <CaseStudyShareBar project={project} />
+              </div>
+            </div>
+
+            <div ref={narrativeEndRef} aria-hidden="true" className="h-px w-full" />
+
+            <TestimonialsSection
+              entries={VERIFIED_TESTIMONIALS}
+              projectSlug={project.slug}
+              eyebrow="Project Recommendation"
+              heading={`Perspectives on ${project.title}.`}
+            />
+
+            <div className="print:hidden">
+              <RelatedProjectsSection
+                recommendations={relatedRecommendations}
+                onNavigate={onNavigate}
+              />
+            </div>
+          </div>
+        </>
+      )}
 
       {/* Compact Mobile Bottom Reading Bar (<768px — P2.8) */}
       <MobileReadingBar

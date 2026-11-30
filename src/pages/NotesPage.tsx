@@ -1,27 +1,24 @@
-import { useState } from 'react';
+import { useMemo } from 'react';
+import { ArrowUpRight } from 'lucide-react';
 import { JOURNAL_NOTES } from '../data/notes';
+import { getNoteMetrics } from '../utils/portfolio';
 import { playTap } from '../utils/soundEngine';
 import { PlayExperimentsGallery } from '../components/PlayExperimentsGallery';
+import { CursorFollowScope } from '../components/CursorFollowScope';
 
 interface NotesPageProps {
   onNavigate: (path: string) => void;
 }
 
-interface RowHighlightGeometry {
-  top: number;
-  height: number;
-  visible: boolean;
-  glide: boolean;
-}
-
 export function NotesPage({ onNavigate }: NotesPageProps) {
-  const [hoveredSlug, setHoveredSlug] = useState<string | null>(null);
-  const [rowHighlight, setRowHighlight] = useState<RowHighlightGeometry>({
-    top: 0,
-    height: 0,
-    visible: false,
-    glide: false,
-  });
+  const journalEntries = useMemo(
+    () =>
+      JOURNAL_NOTES.map((note) => ({
+        note,
+        readMinutes: getNoteMetrics(note).readMinutes,
+      })),
+    [],
+  );
 
   const handleLinkClick = (
     event: React.MouseEvent<HTMLAnchorElement>,
@@ -33,37 +30,6 @@ export function NotesPage({ onNavigate }: NotesPageProps) {
     event.preventDefault();
     playTap();
     onNavigate(path);
-  };
-
-  const handleRowEnter = (
-    event: React.PointerEvent<HTMLAnchorElement> | React.FocusEvent<HTMLAnchorElement>,
-    slug: string,
-  ) => {
-    if (
-      'pointerType' in event &&
-      event.pointerType !== 'mouse' &&
-      event.pointerType !== 'pen'
-    ) {
-      return;
-    }
-    const rowEl = event.currentTarget.closest('article');
-    if (!rowEl) return;
-    const top = rowEl.offsetTop;
-    const height = rowEl.offsetHeight;
-    setHoveredSlug(slug);
-    setRowHighlight((prev) => ({
-      top,
-      height,
-      visible: true,
-      glide: prev.visible,
-    }));
-  };
-
-  const handleListLeave = () => {
-    setHoveredSlug(null);
-    setRowHighlight((prev) =>
-      prev.visible ? { ...prev, visible: false, glide: false } : prev,
-    );
   };
 
   return (
@@ -86,75 +52,76 @@ export function NotesPage({ onNavigate }: NotesPageProps) {
       {/* Full-Width Interactive 3D Experiments Gallery */}
       <PlayExperimentsGallery />
 
-      {/* Design Journal — Minimal Pure-Canvas Editorial List (Zero Numbers, Zero Boxes, Zero Layout-Shift Hover) */}
+      {/* Design Journal — Structured Editorial Rows with Excerpts & Reading Time */}
       <section
         aria-labelledby="design-journal-heading"
         className="bg-[var(--apple-bg)] py-20 sm:py-28"
       >
         <div className="mx-auto max-w-[1160px] px-5 sm:px-8">
-          <h2
-            id="design-journal-heading"
-            className="type-title-1 [text-wrap:balance]"
+          <div className="max-w-[660px]">
+            <h2
+              id="design-journal-heading"
+              className="type-title-1 [text-wrap:balance]"
+            >
+              Design Journal
+            </h2>
+            <p className="type-lead mt-3.5 text-[var(--apple-label-secondary)] [text-wrap:pretty]">
+              Short notes on what I observe and learn in everyday design practice, from quiet layout rhythm and interaction feel to the small decisions that make software calmer to use.
+            </p>
+          </div>
+
+          <CursorFollowScope
+            defaultLabel="View Details"
+            className="-mx-3 mt-12 px-3 sm:-mx-5 sm:px-5"
           >
-            Design Journal
-          </h2>
+            <div className="border-t border-[var(--apple-separator)]">
+              {journalEntries.map(({ note, readMinutes }) => {
+                const href = `/notes/${note.slug}`;
 
-          <div
-            onPointerLeave={handleListLeave}
-            onBlur={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                handleListLeave();
-              }
-            }}
-            className="relative mt-10 border-t border-[var(--apple-separator)]"
-          >
-            {/* Single GPU-composited gliding highlight band — sits cleanly between hairlines with zero layout mutation */}
-            <span
-              aria-hidden="true"
-              style={{
-                height: Math.max(0, rowHighlight.height - 8),
-                transform: `translate3d(0, ${rowHighlight.top + 4}px, 0)`,
-                opacity: rowHighlight.visible ? 1 : 0,
-                transition: rowHighlight.glide
-                  ? 'transform 320ms cubic-bezier(0.22, 1, 0.36, 1), height 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms cubic-bezier(0.22, 1, 0.36, 1)'
-                  : 'opacity 240ms cubic-bezier(0.22, 1, 0.36, 1)',
-              }}
-              className="pointer-events-none absolute inset-x-0 top-0 z-0 rounded-[14px] bg-[var(--apple-control-hover)] will-change-transform motion-reduce:transition-none"
-            />
-
-            {JOURNAL_NOTES.map((note) => {
-              const href = `/notes/${note.slug}`;
-              const isHovered = hoveredSlug === note.slug;
-              const isDimmed = hoveredSlug !== null && !isHovered;
-
-              return (
-                <article
-                  key={note.slug}
-                  className="relative z-10 border-b border-[var(--apple-separator)]"
-                >
-                  <a
-                    href={href}
-                    onPointerEnter={(e) => handleRowEnter(e, note.slug)}
-                    onFocus={(e) => handleRowEnter(e, note.slug)}
-                    onClick={(e) => handleLinkClick(e, href)}
-                    className="block cursor-pointer rounded-[14px] px-4 py-6 transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.995] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] sm:px-5 sm:py-7"
+                return (
+                  <article
+                    key={note.slug}
+                    className="border-b border-[var(--apple-separator)] py-2"
                   >
-                    <h3
-                      className={`font-display text-[20px] font-medium leading-[1.28] tracking-[-0.02em] text-[var(--apple-label-primary)] transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transform-none [text-wrap:balance] sm:text-[23px] ${
-                        isHovered
-                          ? 'translate-x-1.5 opacity-100'
-                          : isDimmed
-                            ? 'translate-x-0 opacity-38'
-                            : 'translate-x-0 opacity-100'
-                      }`}
+                    <a
+                      href={href}
+                      data-cursor-target=""
+                      onClick={(e) => handleLinkClick(e, href)}
+                      className="group -mx-3 block cursor-pointer rounded-[20px] px-3 py-5 transition-[background-color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-[var(--apple-bg-secondary)]/85 active:scale-[0.992] motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] sm:-mx-5 sm:px-5 sm:py-7"
                     >
-                      {note.title}
-                    </h3>
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-12 md:items-start md:gap-8">
+                      <div className="md:col-span-9">
+                        <h3 className="font-display text-[21px] font-semibold leading-[1.25] tracking-[-0.022em] text-[var(--apple-label-primary)] transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:translate-x-0.5 motion-reduce:transform-none [text-wrap:balance] sm:text-[24px]">
+                          {note.title}
+                        </h3>
+                        <p className="mt-2.5 max-w-[62ch] text-[15.5px] leading-[1.58] tracking-[-0.01em] text-[var(--apple-label-secondary)] sm:text-[16px]">
+                          {note.excerpt}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center justify-between pt-1 md:col-span-3 md:flex-col md:items-end md:justify-between md:self-stretch md:pt-0.5">
+                        <span className="tabular-nums text-[13.5px] font-medium tracking-[-0.008em] text-[var(--apple-label-tertiary)] transition-colors duration-200 group-hover:text-[var(--apple-label-secondary)]">
+                          {readMinutes} min read
+                        </span>
+
+                        <span
+                          aria-hidden="true"
+                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--apple-separator)] text-[var(--apple-label-secondary)] transition-[background-color,border-color,color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:border-[var(--apple-label-primary)] group-hover:bg-[var(--apple-label-primary)] group-hover:text-[var(--apple-bg)]"
+                        >
+                          <ArrowUpRight
+                            size={15}
+                            strokeWidth={1.85}
+                            className="transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:translate-x-[1.5px] group-hover:-translate-y-[1.5px] motion-reduce:transform-none"
+                          />
+                        </span>
+                      </div>
+                    </div>
                   </a>
                 </article>
               );
             })}
-          </div>
+            </div>
+          </CursorFollowScope>
         </div>
       </section>
     </div>

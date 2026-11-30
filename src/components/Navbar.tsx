@@ -97,7 +97,7 @@ export function Navbar({
   };
 
   // Distraction-free reading chrome for Case Studies and Note articles:
-  // Only a design-system Back button on the left + Settings control on the right.
+  // Transparent pass-through strip with individual frosted-glass floating Back & Settings controls.
   if (isMinimalReadingHeader) {
     const backHref = isCaseStudyRoute ? '/work' : '/play';
     const backLabel = isCaseStudyRoute ? 'Back to Work' : 'Back to Play';
@@ -106,7 +106,7 @@ export function Navbar({
       <header
         data-sticky-nav="true"
         data-focus-chrome="true"
-        className="editorial-nav-surface sticky top-0 z-40 print:hidden"
+        className="pointer-events-none sticky top-0 z-40 bg-transparent print:hidden"
       >
         <div className="relative mx-auto flex h-[64px] max-w-[1160px] items-center justify-between gap-4 px-5 sm:px-8">
           <AppleTooltip label={backLabel} placement="bottom">
@@ -121,7 +121,7 @@ export function Navbar({
                 playTap();
                 onNavigate(backHref);
               }}
-              className="nav-icon-btn group inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--apple-separator)] bg-transparent text-[var(--apple-label-primary)] transition-[background-color,border-color,color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-[var(--apple-separator-strong)] active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)]"
+              className="nav-icon-btn editorial-floating-btn pointer-events-auto group inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--apple-separator)] text-[var(--apple-label-primary)] transition-[background-color,border-color,color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-[var(--apple-separator-strong)] active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)]"
             >
               <ArrowLeft
                 size={18}
@@ -132,7 +132,9 @@ export function Navbar({
             </a>
           </AppleTooltip>
 
-          <HeaderSettingsMenu size="desktop" />
+          <div className="pointer-events-auto">
+            <HeaderSettingsMenu size="desktop" floatingGlass />
+          </div>
         </div>
       </header>
     );
@@ -190,6 +192,11 @@ export function Navbar({
                   key={item.path}
                   href={item.path}
                   onPointerEnter={(e) => handleNavItemEnter(e, item.path)}
+                  onPointerMove={(e) => {
+                    if (hoveredPath !== item.path) {
+                      handleNavItemEnter(e, item.path);
+                    }
+                  }}
                   onFocus={(e) => handleNavItemEnter(e, item.path)}
                   onClick={(e) => handleLinkClick(e, item.path)}
                   aria-current={isActive ? 'page' : undefined}

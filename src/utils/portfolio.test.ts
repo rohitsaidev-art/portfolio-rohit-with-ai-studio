@@ -317,8 +317,11 @@ test('P0.3: reading time and artifact counts reflect all 7 chapters without omit
     assert.equal(metrics.readMinutes, Math.max(1, Math.ceil(fullWords / 210)));
     assert.equal(metrics.chapterCount, 7);
     assert.equal(metrics.interactivePrototypesCount, 1);
-    assert.equal(metrics.visualPlatesCount, 1);
-    assert.equal(metrics.totalArtifactsCount, 2);
+    assert.ok(metrics.visualPlatesCount >= 1);
+    assert.equal(
+      metrics.totalArtifactsCount,
+      metrics.visualPlatesCount + metrics.interactivePrototypesCount,
+    );
     assert.equal(metrics.iterationStagesCount, project.exploration.iterations.length);
   }
 });
@@ -1179,6 +1182,24 @@ test('Final QA: static index.html JSON-LD, robots.txt, sitemap.xml, and all proj
         `Missing gallery image on disk: ${item.src}`,
       );
     }
+    if (project.brandShowcase) {
+      for (const plate of project.brandShowcase.fullWidthMockups) {
+        const platePath = path.join(rootDir, plate.src.replace(/^\//, ''));
+        assert.equal(
+          fs.existsSync(platePath),
+          true,
+          `Missing brand mockup image on disk: ${plate.src}`,
+        );
+      }
+      for (const tile of project.brandShowcase.bentoItems) {
+        const tilePath = path.join(rootDir, tile.src.replace(/^\//, ''));
+        assert.equal(
+          fs.existsSync(tilePath),
+          true,
+          `Missing brand bento image on disk: ${tile.src}`,
+        );
+      }
+    }
   }
 
   // 2. index.html static JSON-LD parses validly and matches SITE_CONFIG.socials
@@ -1567,8 +1588,8 @@ test('Cycle 2 Stage 3: Component Library catalog covers all 8 categories, comple
   const experimentalItems = COMPONENT_LIBRARY_ITEMS.filter(
     (item) => item.status === 'experimental',
   );
-  assert.equal(COMPONENT_LIBRARY_ITEMS.length, 47);
-  assert.equal(productionItems.length, 46);
+  assert.equal(COMPONENT_LIBRARY_ITEMS.length, 49);
+  assert.equal(productionItems.length, 48);
   assert.equal(experimentalItems.length, 1);
   assert.equal(EXCLUDED_COMPONENTS.length, 5);
 

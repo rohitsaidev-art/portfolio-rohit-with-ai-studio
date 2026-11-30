@@ -7,6 +7,10 @@ import {
   TableOfContents,
   type TocChapter,
 } from '../components/TableOfContents';
+import {
+  ScrollIndexToc,
+  type ScrollIndexLineStyle,
+} from '../components/toc/ScrollIndexToc';
 import { AudioPlayer } from '../components/AudioPlayer';
 import { Check, ChevronRight, PanelLeft } from 'lucide-react';
 import type { NarrationSegment } from '../utils/readAloud';
@@ -116,6 +120,10 @@ export function TocLabPage({
   const [narratingChapterId, setNarratingChapterId] = useState<string | null>(
     null,
   );
+  const [iterChapterId, setIterChapterId] = useState<string>(
+    SAMPLE_CHAPTERS[2].id,
+  );
+  const [iterCollapsed, setIterCollapsed] = useState<boolean>(false);
 
   const selectedMeta =
     TOC_VARIANTS.find((v) => v.id === previewVariant) ?? TOC_VARIANTS[0];
@@ -380,6 +388,125 @@ export function TocLabPage({
               </p>
             </div>
           </div>
+
+          {/* Interactive 3-Iteration Comparison for Scroll Index Tick Simplification */}
+          {previewVariant === 'scroll-index' && (
+            <div className="apple-surface-subtle mt-6 rounded-[20px] p-6 sm:p-8">
+              <div className="flex flex-col gap-4 border-b border-[var(--apple-separator)] pb-5 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="type-caption text-[var(--apple-link)]">
+                    Scroll Index Iterations · Compare Live Before Promoting
+                  </p>
+                  <h3 className="type-title-3 mt-1">
+                    Simplifying Indicator Lines
+                  </h3>
+                  <p className="type-footnote mt-1 max-w-[64ch] font-normal text-[var(--apple-label-secondary)]">
+                    Hover over any specimen, click chapters to test state transitions, or switch between Overview (all visible) and Reading (collapsed) mode.
+                  </p>
+                </div>
+
+                <div
+                  role="group"
+                  aria-label="Preview scroll state"
+                  className="apple-segmented shrink-0 self-start sm:self-center"
+                >
+                  {[
+                    { collapsed: false, label: 'Overview (All Labels)' },
+                    { collapsed: true, label: 'Mid-Article (Collapsed)' },
+                  ].map((mode) => {
+                    const active = iterCollapsed === mode.collapsed;
+                    return (
+                      <button
+                        key={mode.label}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => {
+                          playTick();
+                          setIterCollapsed(mode.collapsed);
+                          if (!mode.collapsed) {
+                            setIterChapterId(SAMPLE_CHAPTERS[0].id);
+                          } else if (iterChapterId === SAMPLE_CHAPTERS[0].id) {
+                            setIterChapterId(SAMPLE_CHAPTERS[2].id);
+                          }
+                        }}
+                        className={`apple-segmented-item relative min-h-[32px] px-3 py-1 text-[12px] ${
+                          active
+                            ? 'text-[var(--apple-label-primary)]'
+                            : 'text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)]'
+                        }`}
+                      >
+                        {active && (
+                          <span className="apple-pill-shadow absolute inset-0 rounded-full bg-[var(--apple-control-thumb)]" />
+                        )}
+                        <span className="relative z-10">{mode.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-3">
+                {(
+                  [
+                    {
+                      id: 'standard',
+                      num: 'Iteration 01',
+                      title: 'Short Hairlines (10px)',
+                      note: 'Current production baseline without the floating blue progress needle or hover box.',
+                    },
+                    {
+                      id: 'micro',
+                      num: 'Iteration 02 · Applied',
+                      title: 'Micro Dashes (4px → 9px)',
+                      note: 'Active on Case Studies: 4px idle notches that step clearly to 8px when active and 9px on hover.',
+                    },
+                    {
+                      id: 'none',
+                      num: 'Iteration 03',
+                      title: 'Pure Type (Zero Lines)',
+                      note: 'Removes all tick lines completely; relies solely on color weight, opacity, and spatial order.',
+                    },
+                  ] as const satisfies readonly {
+                    id: ScrollIndexLineStyle;
+                    num: string;
+                    title: string;
+                    note: string;
+                  }[]
+                ).map((iter) => (
+                  <div
+                    key={iter.id}
+                    className="flex flex-col justify-between rounded-[16px] border border-[var(--apple-separator-subtle)] bg-[var(--apple-bg)] p-5"
+                  >
+                    <div>
+                      <p className="type-caption text-[var(--apple-label-tertiary)]">
+                        {iter.num}
+                      </p>
+                      <h4 className="type-headline mt-1 text-[15px]">
+                        {iter.title}
+                      </h4>
+                    </div>
+
+                    <div className="my-5 flex min-h-[184px] items-center pl-2">
+                      <ScrollIndexToc
+                        chapters={tocChapters}
+                        activeChapter={iterChapterId}
+                        onSelectChapter={(id) => {
+                          setIterChapterId(id);
+                          setIterCollapsed(id !== SAMPLE_CHAPTERS[0].id);
+                        }}
+                        lineStyle={iter.id}
+                        previewCollapsed={iterCollapsed}
+                      />
+                    </div>
+
+                    <p className="type-footnote font-normal text-[var(--apple-label-secondary)]">
+                      {iter.note}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
@@ -432,12 +559,14 @@ export function TocLabPage({
         <div
           className={
             usesSidebarColumn
-              ? 'grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16'
+              ? previewVariant === 'macos-sidebar' || previewVariant === 'tactile-scrubber'
+                ? 'grid grid-cols-1 gap-10 lg:grid-cols-[208px_minmax(0,1fr)] lg:gap-10'
+                : 'grid grid-cols-1 gap-10 lg:grid-cols-[164px_minmax(0,1fr)] lg:gap-8'
               : 'mx-auto max-w-[780px]'
           }
         >
           {usesSidebarColumn && (
-            <aside className="relative z-30 hidden lg:col-span-3 lg:block">
+            <aside className="relative z-30 hidden lg:block">
               <TableOfContents
                 variant={previewVariant}
                 chapters={tocChapters}
@@ -446,11 +575,12 @@ export function TocLabPage({
                 narratingChapterId={narratingChapterId}
                 onSelectChapter={scrollToChapter}
                 layoutNamespace="toc-lab"
+                scrollIndexLineStyle="micro"
               />
             </aside>
           )}
 
-          <div className={usesSidebarColumn ? 'space-y-16 lg:col-span-9' : 'space-y-16'}>
+          <div className={usesSidebarColumn ? 'min-w-0 space-y-16' : 'space-y-16'}>
             {SAMPLE_CHAPTERS.map((chapter) => {
               const isNarrating = narratingChapterId === chapter.id;
               return (

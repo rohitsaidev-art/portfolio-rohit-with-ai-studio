@@ -1,5 +1,5 @@
-import { motion } from 'motion/react';
-import { PROJECTS } from '../data/projects';
+import { useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ABOUT_CONTENT,
   CAPABILITIES,
@@ -8,8 +8,8 @@ import {
 } from '../data/site';
 import { LocalTimeClock } from '../components/LocalTimeClock';
 import { AboutJournalBook } from '../components/AboutJournalBook';
-import { ChevronRight, Printer } from 'lucide-react';
-import { EASE_APPLE, VIEWPORT_REVEAL } from '../utils/motion';
+import { ArrowLeft, ArrowRight, Printer } from 'lucide-react';
+import { EASE_APPLE } from '../utils/motion';
 import { playTick } from '../utils/soundEngine';
 
 interface AboutPageProps {
@@ -17,21 +17,27 @@ interface AboutPageProps {
 }
 
 export function AboutPage({ onNavigate }: AboutPageProps) {
-  // Derive strictly factual practice timeline directly from real portfolio records (zero fabricated employers/dates)
-  const timelineByYear = Array.from(
-    PROJECTS.reduce((acc, project) => {
-      const group = acc.get(project.year) ?? [];
-      group.push(project);
-      acc.set(project.year, group);
-      return acc;
-    }, new Map<string, typeof PROJECTS>()),
-  ).sort(([yearA], [yearB]) => Number(yearB) - Number(yearA));
+  const prefersReducedMotion = useReducedMotion();
+  const [activePrincipleIdx, setActivePrincipleIdx] = useState(0);
+  const principles = ABOUT_CONTENT.philosophy;
+  const activePrinciple = principles[activePrincipleIdx] ?? principles[0];
 
   const handlePrintResume = () => {
     playTick();
     if (typeof window !== 'undefined' && typeof window.print === 'function') {
       window.print();
     }
+  };
+
+  const handleSelectPrinciple = (index: number) => {
+    if (index === activePrincipleIdx) return;
+    playTick();
+    setActivePrincipleIdx(index);
+  };
+
+  const handleStepPrinciple = (delta: number) => {
+    const next = (activePrincipleIdx + delta + principles.length) % principles.length;
+    handleSelectPrinciple(next);
   };
 
   return (
@@ -54,8 +60,8 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
         </div>
       </div>
 
-      {/* Intro */}
-      <section className="mx-auto max-w-[1160px] px-5 pb-12 pt-10 sm:px-8 sm:pb-16 sm:pt-14 print:px-0 print:pb-6 print:pt-6">
+      {/* 1. Intro Hero + Interactive Field Journal (Primary Canvas) */}
+      <section className="mx-auto max-w-[1160px] px-5 pb-14 pt-10 sm:px-8 sm:pb-20 sm:pt-14 print:px-0 print:pb-6 print:pt-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <p className="type-eyebrow text-[var(--apple-link)]">
             {ABOUT_CONTENT.eyebrow}
@@ -66,14 +72,19 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
             onClick={handlePrintResume}
             className="apple-btn-tonal !min-h-[44px] !px-4 !py-1.5 !text-[13px] sm:!min-h-[36px] print:hidden"
           >
-            <Printer size={14} strokeWidth={1.75} className="text-[var(--apple-link)]" aria-hidden="true" />
+            <Printer
+              size={14}
+              strokeWidth={1.75}
+              className="text-[var(--apple-link)]"
+              aria-hidden="true"
+            />
             <span>Print Resume</span>
           </button>
         </div>
 
         <div className="mt-4 grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12 print:block">
           <div className="lg:col-span-7">
-            <h1 className="type-title-1 measure-title">
+            <h1 className="type-title-1 measure-title [text-wrap:balance]">
               {ABOUT_CONTENT.headline}
             </h1>
 
@@ -88,19 +99,24 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
           </div>
 
           <div className="flex justify-center pt-2 lg:col-span-5 lg:justify-end lg:pt-0 print:hidden">
-            <AboutJournalBook
-              caption="Field journal · Click to open & flip pages"
-            />
+            <AboutJournalBook caption="Field journal · Click to open & flip pages" />
           </div>
         </div>
       </section>
 
-      {/* Editorial Story */}
-      <section className="bg-[var(--apple-bg-secondary)] py-14 sm:py-20 print:bg-white print:py-6">
+      {/* 2. Editorial Story (Secondary Band) */}
+      <section className="bg-[var(--apple-bg-secondary)] py-16 sm:py-22 print:bg-white print:py-6">
         <div className="mx-auto grid max-w-[1160px] grid-cols-1 gap-8 px-5 sm:px-8 lg:grid-cols-12 lg:gap-12 print:px-0">
-          <div className="lg:col-span-4">
-            <h2 className="type-title-3">Background &amp; practice</h2>
-            <p className="type-footnote mt-2 font-normal text-[var(--apple-label-tertiary)]">
+          <div className="flex flex-col justify-between gap-6 lg:col-span-4">
+            <div>
+              <p className="type-eyebrow text-[var(--apple-label-secondary)]">
+                Background &amp; practice
+              </p>
+              <h2 className="type-title-2 mt-2.5 [text-wrap:balance]">
+                Between architecture and interaction craft.
+              </h2>
+            </div>
+            <p className="type-footnote font-normal text-[var(--apple-label-tertiary)]">
               {SITE_CONFIG.location}
             </p>
           </div>
@@ -113,209 +129,326 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
         </div>
       </section>
 
-      {/* Factual Practice & Case Study Timeline */}
+      {/* 3. Design Philosophy — Interactive Editorial Principle Deck (Primary Canvas) */}
       <section
-        aria-labelledby="practice-timeline-heading"
-        className="bg-[var(--apple-bg)] py-14 sm:py-20 print:py-6"
+        aria-labelledby="design-philosophy-heading"
+        className="bg-[var(--apple-bg)] py-16 sm:py-24 print:py-6"
       >
         <div className="mx-auto max-w-[1160px] px-5 sm:px-8 print:px-0">
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
-            <div className="lg:col-span-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
               <p className="type-eyebrow text-[var(--apple-label-secondary)]">
-                Practice Timeline
+                Design Philosophy
               </p>
-              <h2 id="practice-timeline-heading" className="type-title-2 mt-2">
-                Selected independent work &amp; roles
+              <h2
+                id="design-philosophy-heading"
+                className="type-title-2 measure-title mt-2 [text-wrap:balance]"
+              >
+                Principles that guide my work.
               </h2>
-              <p className="type-callout mt-3">
-                Documented chronology across published case studies as an {SITE_CONFIG.roleTitle}.
-              </p>
+            </div>
+            <p className="type-footnote tabular-nums text-[var(--apple-label-tertiary)] print:hidden">
+              {String(activePrincipleIdx + 1).padStart(2, '0')} / {String(principles.length).padStart(2, '0')}
+            </p>
+          </div>
+
+          {/* Interactive Split Deck (hidden in print, which renders all principles below) */}
+          <div className="mt-10 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12 lg:gap-8 print:hidden">
+            {/* Selector Rail */}
+            <div
+              role="tablist"
+              aria-label="Design philosophy principles"
+              className="flex flex-col justify-between divide-y divide-[var(--apple-separator-subtle)] border-y border-[var(--apple-separator)] lg:col-span-5"
+            >
+              {principles.map((item, idx) => {
+                const isSelected = idx === activePrincipleIdx;
+                return (
+                  <button
+                    key={item.index}
+                    type="button"
+                    role="tab"
+                    id={`philosophy-tab-${item.index}`}
+                    aria-selected={isSelected}
+                    aria-controls={`philosophy-panel-${item.index}`}
+                    onClick={() => handleSelectPrinciple(idx)}
+                    className={`group flex w-full cursor-pointer items-baseline gap-4 px-3 py-5 text-left transition-[background-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--apple-focus-ring)] ${
+                      isSelected
+                        ? 'bg-[var(--apple-bg-secondary)]/85 text-[var(--apple-label-primary)]'
+                        : 'bg-transparent text-[var(--apple-label-secondary)] hover:bg-[var(--apple-control-hover)]/60 hover:text-[var(--apple-label-primary)]'
+                    }`}
+                  >
+                    <span
+                      className={`type-caption shrink-0 tabular-nums transition-colors duration-200 ${
+                        isSelected
+                          ? 'text-[var(--editorial-accent-warm)]'
+                          : 'text-[var(--apple-label-tertiary)] group-hover:text-[var(--apple-label-secondary)]'
+                      }`}
+                    >
+                      {item.index}
+                    </span>
+                    <span
+                      className={`font-display text-[17.5px] tracking-[-0.018em] transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        isSelected
+                          ? 'translate-x-0.5 font-semibold text-[var(--apple-label-primary)]'
+                          : 'font-medium group-hover:translate-x-0.5'
+                      }`}
+                    >
+                      {item.title}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
 
-            <div className="space-y-8 lg:col-span-8">
-              {timelineByYear.map(([year, items]) => (
-                <div
-                  key={year}
-                  className="border-t border-[var(--apple-separator)] pt-6"
+            {/* Active Principle Stage */}
+            <div
+              role="tabpanel"
+              id={`philosophy-panel-${activePrinciple.index}`}
+              aria-labelledby={`philosophy-tab-${activePrinciple.index}`}
+              className="flex flex-col justify-between rounded-[28px] border border-[var(--apple-separator)] bg-[var(--apple-surface-elevated)] p-7 sm:p-10 lg:col-span-7"
+            >
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={activePrinciple.index}
+                  initial={
+                    prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 8 }
+                  }
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={
+                    prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }
+                  }
+                  transition={{ duration: 0.22, ease: EASE_APPLE }}
                 >
-                  <p className="type-title-3 tabular-nums text-[var(--apple-link)]">
-                    {year}
+                  <p className="type-caption tabular-nums text-[var(--editorial-accent-warm)]">
+                    Principle {activePrinciple.index}
                   </p>
-                  <ol className="mt-4 divide-y divide-[var(--apple-separator-subtle)]">
-                    {items.map((project) => (
-                      <li
-                        key={project.slug}
-                        className="flex flex-col gap-2 py-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6"
-                      >
-                        <div className="min-w-0">
-                          <a
-                            href={`/work/${project.slug}`}
-                            onClick={(e) => {
-                              e.preventDefault();
-                              onNavigate(`/work/${project.slug}`);
-                            }}
-                            className="apple-link group inline-flex items-center gap-1.5 text-[16.5px] font-semibold tracking-[-0.015em] text-[var(--apple-label-primary)] hover:text-[var(--apple-link)]"
-                          >
-                            <span>{project.title}</span>
-                            <ChevronRight
-                              size={13}
-                              strokeWidth={2}
-                              aria-hidden="true"
-                              className="text-[var(--apple-label-tertiary)] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-[var(--apple-link)] print:hidden"
-                            />
-                          </a>
-                          <p className="type-footnote mt-0.5 font-normal text-[var(--apple-label-secondary)]">
-                            {project.role} · {project.category}
-                          </p>
-                          <p className="type-footnote mt-1 font-normal text-[var(--apple-label-tertiary)]">
-                            {project.shortDescription}
-                          </p>
-                        </div>
-                        <span className="type-caption shrink-0 whitespace-nowrap font-normal text-[var(--apple-label-tertiary)]">
-                          {project.timeline}
-                        </span>
-                      </li>
-                    ))}
-                  </ol>
+                  <h3 className="font-display mt-4 max-w-[22ch] text-[clamp(1.65rem,2.7vw,2.2rem)] font-semibold leading-[1.14] tracking-[-0.028em] text-[var(--apple-label-primary)] [text-wrap:balance]">
+                    {activePrinciple.title}
+                  </h3>
+                  <p className="type-lead mt-5 max-w-[46ch] text-[var(--apple-label-secondary)]">
+                    {activePrinciple.body}
+                  </p>
+                </motion.div>
+              </AnimatePresence>
+
+              <div className="mt-10 flex items-center justify-between border-t border-[var(--apple-separator-subtle)] pt-5">
+                <div className="flex items-center gap-1.5" aria-hidden="true">
+                  {principles.map((item, idx) => (
+                    <span
+                      key={item.index}
+                      className={`h-1 w-5 rounded-full transition-[opacity,background-color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${
+                        idx === activePrincipleIdx
+                          ? 'bg-[var(--apple-label-primary)] opacity-100'
+                          : 'bg-[var(--apple-separator-strong)] opacity-45'
+                      }`}
+                    />
+                  ))}
                 </div>
-              ))}
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleStepPrinciple(-1)}
+                    aria-label="Previous principle"
+                    className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[var(--apple-separator)] bg-transparent text-[var(--apple-label-primary)] transition-[background-color,border-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-[var(--apple-separator-strong)] hover:bg-[var(--apple-control-hover)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)]"
+                  >
+                    <ArrowLeft size={15} strokeWidth={1.8} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleStepPrinciple(1)}
+                    aria-label="Next principle"
+                    className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[var(--apple-separator)] bg-transparent text-[var(--apple-label-primary)] transition-[background-color,border-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-[var(--apple-separator-strong)] hover:bg-[var(--apple-control-hover)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)]"
+                  >
+                    <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
 
-      {/* Design Philosophy */}
-      <section className="bg-[var(--apple-bg-secondary)] py-14 sm:py-20 print:bg-white print:py-6">
-        <div className="mx-auto max-w-[1160px] px-5 sm:px-8 print:px-0">
-          <p className="type-eyebrow text-[var(--apple-label-secondary)]">
-            Design Philosophy
-          </p>
-          <h2 className="type-title-2 measure-title mt-2.5">
-            Principles that guide my work.
-          </h2>
-
-          <div className="mt-10 grid grid-cols-1 gap-y-10 md:grid-cols-2 md:gap-x-10 lg:gap-x-12">
-            {ABOUT_CONTENT.philosophy.map((item) => (
-              <motion.div
-                key={item.index}
-                initial={{ opacity: 0, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={VIEWPORT_REVEAL}
-                transition={{ duration: 0.48, ease: EASE_APPLE }}
-                className="border-t border-[var(--apple-separator)] pt-6"
-              >
-                <span className="type-caption tabular-nums text-[var(--editorial-accent-warm)]">
+          {/* Print-only full principle list */}
+          <div className="mt-6 hidden grid-cols-2 gap-6 print:grid">
+            {principles.map((item) => (
+              <div key={item.index} className="border-t border-[var(--apple-separator)] pt-4">
+                <p className="type-caption tabular-nums text-[var(--apple-label-secondary)]">
                   {item.index}
-                </span>
-                <h3 className="type-title-3 mt-3">{item.title}</h3>
-                <p className="type-callout measure-prose mt-3">{item.body}</p>
-              </motion.div>
+                </p>
+                <h3 className="type-headline font-display mt-1">{item.title}</h3>
+                <p className="type-callout mt-1.5">{item.body}</p>
+              </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Capabilities & Collaborations */}
-      <section className="bg-[var(--apple-bg)] py-14 sm:py-20 print:py-6">
+      {/* 4. Capabilities — Full-Width 4×2 Architectural Surface Grid (Secondary Band) */}
+      <section
+        aria-labelledby="capabilities-heading"
+        className="bg-[var(--apple-bg-secondary)] py-16 sm:py-24 print:bg-white print:py-6"
+      >
         <div className="mx-auto max-w-[1160px] px-5 sm:px-8 print:px-0">
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
-            <div className="lg:col-span-4">
+          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <div>
               <p className="type-eyebrow text-[var(--apple-label-secondary)]">
                 Capabilities
               </p>
-              <h2 className="type-title-2 mt-2">Disciplines &amp; craft</h2>
+              <h2
+                id="capabilities-heading"
+                className="type-title-2 mt-2 [text-wrap:balance]"
+              >
+                Disciplines &amp; craft
+              </h2>
             </div>
-
-            <div className="grid grid-cols-1 gap-y-8 sm:grid-cols-2 sm:gap-x-8 lg:col-span-8">
-              {CAPABILITIES.map((cap, idx) => (
-                <div
-                  key={cap.id}
-                  className="border-t border-[var(--apple-separator)] pt-5"
-                >
-                  <span className="type-caption tabular-nums text-[var(--editorial-accent-warm)]">
-                    {String(idx + 1).padStart(2, '0')}
-                  </span>
-                  <h3 className="type-headline font-display mt-2">{cap.name}</h3>
-                  <p className="type-callout mt-2">{cap.summary}</p>
-                </div>
-              ))}
-            </div>
+            <p className="type-callout max-w-[44ch] text-[var(--apple-label-secondary)]">
+              End-to-end scope spanning early product architecture, visual systems, and interactive front-end craft.
+            </p>
           </div>
 
-          <div className="mt-16 grid grid-cols-1 gap-10 border-t border-[var(--apple-separator)] pt-14 lg:grid-cols-12 lg:gap-12">
-            <div className="lg:col-span-4">
-              <p className="type-eyebrow text-[var(--apple-label-secondary)]">
-                Collaborations
-              </p>
-              <h2 className="type-title-2 mt-2">How I work with teams</h2>
-            </div>
-
-            <div className="divide-y divide-[var(--apple-separator)] border-y border-[var(--apple-separator)] lg:col-span-8">
-              {COLLABORATION_CONTEXTS.map((ctx) => (
-                <div key={ctx.title} className="py-6">
-                  <p className="type-caption text-[var(--apple-link)]">
-                    {ctx.scope}
+          <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {CAPABILITIES.map((cap, idx) => (
+              <div
+                key={cap.id}
+                className="flex flex-col justify-between rounded-[22px] border border-[var(--apple-separator-subtle)] bg-[var(--apple-bg)] p-6 transition-colors duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-[var(--apple-separator-strong)]"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 text-[12px] font-medium tracking-[0.01em] text-[var(--apple-label-tertiary)]">
+                    <span className="tabular-nums text-[var(--editorial-accent-warm)]">
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <span className="truncate">{cap.focus}</span>
+                  </div>
+                  <h3 className="font-display mt-5 text-[18px] font-semibold leading-[1.24] tracking-[-0.02em] text-[var(--apple-label-primary)]">
+                    {cap.name}
+                  </h3>
+                  <p className="mt-2.5 text-[14.5px] leading-[1.52] tracking-[-0.008em] text-[var(--apple-label-secondary)]">
+                    {cap.summary}
                   </p>
-                  <h3 className="type-title-3 mt-1.5">{ctx.title}</h3>
-                  <p className="type-callout measure-prose mt-2">{ctx.description}</p>
                 </div>
-              ))}
-            </div>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Tools, Interests & Closing CTA */}
-      <section className="bg-[var(--apple-bg-secondary)] py-14 sm:py-20 print:bg-white print:py-6">
+      {/* 5. Collaborations — 3-Column Horizontal Engagement Triptych (Primary Canvas) */}
+      <section
+        aria-labelledby="collaborations-heading"
+        className="bg-[var(--apple-bg)] pb-16 pt-16 sm:pb-20 sm:pt-24 print:py-6"
+      >
         <div className="mx-auto max-w-[1160px] px-5 sm:px-8 print:px-0">
-          <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
-            <div className="lg:col-span-7">
+          <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+            <div>
               <p className="type-eyebrow text-[var(--apple-label-secondary)]">
-                Tools &amp; Technologies
+                Collaborations
               </p>
-              <h2 className="type-title-2 mt-2">Everyday stack</h2>
+              <h2
+                id="collaborations-heading"
+                className="type-title-2 mt-2 [text-wrap:balance]"
+              >
+                How I work with teams
+              </h2>
+            </div>
+            <p className="type-callout max-w-[42ch] text-[var(--apple-label-secondary)]">
+              Flexible ways to plug into a product team, from zero-to-one definition to hands-on engineering polish.
+            </p>
+          </div>
 
-              <div className="mt-8 grid grid-cols-1 gap-8 sm:grid-cols-3">
-                {ABOUT_CONTENT.tools.map((group) => (
-                  <div key={group.group}>
-                    <h3 className="type-footnote font-semibold text-[var(--apple-label-primary)]">
-                      {group.group}
-                    </h3>
-                    <ul className="type-callout mt-3 space-y-2.5">
-                      {group.items.map((item) => (
-                        <li key={item}>{item}</li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
+          <div className="mt-10 grid grid-cols-1 gap-5 lg:grid-cols-3">
+            {COLLABORATION_CONTEXTS.map((ctx, idx) => (
+              <div
+                key={ctx.title}
+                className="flex flex-col justify-between rounded-[24px] border border-[var(--apple-separator)] bg-[var(--apple-surface-elevated)] p-7 sm:p-8"
+              >
+                <div>
+                  <p className="type-caption text-[var(--apple-link)]">
+                    {ctx.scope}
+                  </p>
+                  <h3 className="type-title-3 mt-3 [text-wrap:balance]">
+                    {ctx.title}
+                  </h3>
+                  <p className="type-callout mt-3 text-[var(--apple-label-secondary)]">
+                    {ctx.description}
+                  </p>
+                </div>
+
+                <div className="mt-8 flex items-center justify-between border-t border-[var(--apple-separator-subtle)] pt-4 text-[12px] font-medium text-[var(--apple-label-tertiary)]">
+                  <span>Engagement model</span>
+                  <span className="tabular-nums">
+                    {String(idx + 1).padStart(2, '0')}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 6. Everyday Stack, Personal Interests & Closing CTA — Framed on Primary Canvas so it stays unmistakably distinct from the Secondary-band Footer */}
+      <section
+        aria-label="Tools, personal interests, and contact"
+        className="border-t border-[var(--apple-separator-subtle)] bg-[var(--apple-bg)] pb-20 pt-16 sm:pb-24 sm:pt-20 print:border-t-0 print:py-6"
+      >
+        <div className="mx-auto max-w-[1160px] px-5 sm:px-8 print:px-0">
+          <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">
+            {/* Everyday Stack Panel */}
+            <div className="flex flex-col justify-between rounded-[24px] border border-[var(--apple-separator)] bg-[var(--apple-surface-elevated)] p-7 sm:p-9 lg:col-span-7">
+              <div>
+                <p className="type-eyebrow text-[var(--apple-label-secondary)]">
+                  Tools &amp; Technologies
+                </p>
+                <h2 className="type-title-2 mt-2">Everyday stack</h2>
+
+                <div className="mt-8 grid grid-cols-1 gap-7 sm:grid-cols-3 sm:gap-6">
+                  {ABOUT_CONTENT.tools.map((group) => (
+                    <div
+                      key={group.group}
+                      className="border-t border-[var(--apple-separator-subtle)] pt-4"
+                    >
+                      <h3 className="type-footnote font-semibold text-[var(--apple-label-primary)]">
+                        {group.group}
+                      </h3>
+                      <ul className="mt-3 space-y-2 text-[14.5px] leading-[1.5] text-[var(--apple-label-secondary)]">
+                        {group.items.map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
 
-            <div className="border-t border-[var(--apple-separator)] pt-10 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
-              <p className="type-eyebrow text-[var(--apple-label-secondary)]">
-                Outside the screen
-              </p>
-              <h2 className="type-title-2 mt-2">Personal interests</h2>
-              <ul className="type-callout mt-6 space-y-3">
-                {ABOUT_CONTENT.interests.map((interest) => (
-                  <li key={interest} className="flex items-start gap-2.5">
-                    <span
-                      className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--apple-label-tertiary)]"
-                      aria-hidden="true"
-                    />
-                    <span>{interest}</span>
-                  </li>
-                ))}
-              </ul>
+            {/* Personal Interests Panel */}
+            <div className="flex flex-col justify-between rounded-[24px] border border-[var(--apple-separator)] bg-[var(--apple-surface-elevated)] p-7 sm:p-9 lg:col-span-5">
+              <div>
+                <p className="type-eyebrow text-[var(--apple-label-secondary)]">
+                  Outside the screen
+                </p>
+                <h2 className="type-title-2 mt-2">Personal interests</h2>
+
+                <ol className="mt-7 divide-y divide-[var(--apple-separator-subtle)] border-t border-[var(--apple-separator-subtle)]">
+                  {ABOUT_CONTENT.interests.map((interest, idx) => (
+                    <li
+                      key={interest}
+                      className="flex items-baseline gap-3.5 py-3.5 text-[14.5px] leading-[1.5] text-[var(--apple-label-secondary)] first:pt-4 last:pb-0"
+                    >
+                      <span className="type-caption shrink-0 tabular-nums text-[var(--apple-label-tertiary)]">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <span>{interest}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
             </div>
           </div>
 
-          <div className="mt-20 flex flex-col items-start justify-between gap-6 border-t border-[var(--apple-separator)] pt-12 sm:flex-row sm:items-center print:hidden">
+          {/* Closing Collaboration Invitation Card — anchored cleanly above Footer */}
+          <div className="mt-8 flex flex-col items-start justify-between gap-6 rounded-[28px] border border-[var(--apple-separator)] bg-[var(--apple-surface-elevated)] px-7 py-8 sm:flex-row sm:items-center sm:px-10 sm:py-9 print:hidden">
             <div>
-              <h2 className="type-title-3">
-                Interested in working together?
-              </h2>
-              <p className="type-callout mt-1.5">
+              <h2 className="type-title-3">Interested in working together?</h2>
+              <p className="type-callout mt-1.5 text-[var(--apple-label-secondary)]">
                 {SITE_CONFIG.availabilityFull}
               </p>
             </div>

@@ -9,6 +9,7 @@ import {
   type LiquidLensCardDescriptor,
   type LiquidLensOpticalConfig,
 } from './LiquidLens';
+import { CursorFollowScope } from './CursorFollowScope';
 
 export interface HomeLiquidLensDeckHandle {
   prev: () => void;
@@ -172,6 +173,7 @@ export function HomeLiquidLensDeck({
   const lastWheelTsRef = useRef(0);
 
   const [activeIndex, setActiveIndex] = useState(0);
+  const [isDragSuppressed, setIsDragSuppressed] = useState(false);
   const activeIndexRef = useRef(0);
 
   const strideRef = useRef(stride);
@@ -359,6 +361,7 @@ export function HomeLiquidLensDeck({
       Math.abs(e.clientX - pointerDownXRef.current) > 4
     ) {
       dragMovedRef.current = true;
+      setIsDragSuppressed(true);
       if (!pointerCapturedRef.current) {
         try {
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -382,6 +385,7 @@ export function HomeLiquidLensDeck({
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!isDraggingRef.current) return;
     isDraggingRef.current = false;
+    setIsDragSuppressed(false);
     if (
       pointerCapturedRef.current &&
       e.currentTarget.hasPointerCapture(e.pointerId)
@@ -474,82 +478,89 @@ export function HomeLiquidLensDeck({
   }, [ringSlots, activeIndex, count, styledTextureMap, cardLayout]);
 
   return (
-    <div
-      ref={stageContainerRef}
-      tabIndex={0}
-      role="region"
-      aria-label="Featured work showcase"
-      onKeyDown={handleKeyDown}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerUp}
-      onMouseEnter={() => {
-        isHoveringStageRef.current = true;
-        onPrefetchCaseStudy?.();
-      }}
-      onMouseLeave={() => {
-        isHoveringStageRef.current = false;
-      }}
-      style={{
-        height: metrics.stageHeight,
-        overscrollBehaviorX: 'contain',
-        touchAction: 'pan-y',
-      }}
-      className="relative w-full cursor-grab select-none overflow-hidden bg-[var(--apple-bg)] outline-none active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--apple-focus-ring)]"
+    <CursorFollowScope
+      defaultLabel="View Details"
+      suppressed={isDragSuppressed}
+      className="w-full"
     >
-      {/* Live Interactive DOM Deck Layer (Center remains 100% clear & clickable) */}
       <div
-        className="relative h-full w-full transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
-        style={{ opacity: texturesReady ? 1 : 0 }}
+        ref={stageContainerRef}
+        tabIndex={0}
+        role="region"
+        aria-label="Featured work showcase"
+        onKeyDown={handleKeyDown}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        onMouseEnter={() => {
+          isHoveringStageRef.current = true;
+          onPrefetchCaseStudy?.();
+        }}
+        onMouseLeave={() => {
+          isHoveringStageRef.current = false;
+        }}
+        style={{
+          height: metrics.stageHeight,
+          overscrollBehaviorX: 'contain',
+          touchAction: 'pan-y',
+        }}
+        className="relative w-full cursor-grab select-none overflow-hidden bg-[var(--apple-bg)] outline-none active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--apple-focus-ring)]"
       >
-        {ringSlots.map(({ slotId, project }, idx) => {
-          const src = styledTextureMap[project.slug];
-          return (
-            <article
-              key={slotId}
-              ref={(node) => {
-                cardElRefs.current[idx] = node;
-              }}
-              style={{
-                width: metrics.cardW,
-                height: metrics.cardH,
-                borderRadius: HOME_LIQUID_LENS_DECK.cardRadius,
-              }}
-              className="group absolute top-1/2 left-1/2 overflow-hidden bg-[#141416]"
-            >
-              {src ? (
-                <img
-                  src={src}
-                  alt={project.coverAlt}
+        {/* Live Interactive DOM Deck Layer (Center remains 100% clear & clickable) */}
+        <div
+          className="relative h-full w-full transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          style={{ opacity: texturesReady ? 1 : 0 }}
+        >
+          {ringSlots.map(({ slotId, project }, idx) => {
+            const src = styledTextureMap[project.slug];
+            return (
+              <article
+                key={slotId}
+                data-cursor-target=""
+                ref={(node) => {
+                  cardElRefs.current[idx] = node;
+                }}
+                style={{
+                  width: metrics.cardW,
+                  height: metrics.cardH,
+                  borderRadius: HOME_LIQUID_LENS_DECK.cardRadius,
+                }}
+                className="group absolute top-1/2 left-1/2 overflow-hidden bg-[#141416]"
+              >
+                {src ? (
+                  <img
+                    src={src}
+                    alt={project.coverAlt}
+                    draggable={false}
+                    referrerPolicy="no-referrer"
+                    className="pointer-events-none h-full w-full object-cover transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] group-active:scale-[0.99]"
+                  />
+                ) : null}
+                <a
+                  href={`/work/${project.slug}`}
                   draggable={false}
-                  referrerPolicy="no-referrer"
-                  className="pointer-events-none h-full w-full object-cover transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] group-active:scale-[0.99]"
+                  onClick={(e) => handleOpenCaseStudy(e, project, idx)}
+                  aria-label={`Read ${project.title} case study`}
+                  className="absolute inset-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/80"
                 />
-              ) : null}
-              <a
-                href={`/work/${project.slug}`}
-                draggable={false}
-                onClick={(e) => handleOpenCaseStudy(e, project, idx)}
-                aria-label={`Read ${project.title} case study`}
-                className="absolute inset-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/80"
-              />
-            </article>
-          );
-        })}
-      </div>
+              </article>
+            );
+          })}
+        </div>
 
-      {/* Host-Agnostic WebGL2 Liquid Lens Strips */}
-      {texturesReady && (
-        <LiquidLens
-          cards={lensCards}
-          containerRef={stageContainerRef}
-          axis={HOME_LIQUID_LENS_DECK.axis}
-          stepAside={HOME_LIQUID_LENS_DECK.stepAside}
-          config={HOME_LIQUID_LENS_OPTICAL}
-        />
-      )}
-    </div>
+        {/* Host-Agnostic WebGL2 Liquid Lens Strips */}
+        {texturesReady && (
+          <LiquidLens
+            cards={lensCards}
+            containerRef={stageContainerRef}
+            axis={HOME_LIQUID_LENS_DECK.axis}
+            stepAside={HOME_LIQUID_LENS_DECK.stepAside}
+            config={HOME_LIQUID_LENS_OPTICAL}
+          />
+        )}
+      </div>
+    </CursorFollowScope>
   );
 }
 

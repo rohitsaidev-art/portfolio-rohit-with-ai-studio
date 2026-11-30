@@ -355,11 +355,12 @@ export function createHaloBendController(
   document.documentElement.appendChild(svg);
   const feImage = svg.querySelector('feImage');
 
-  const res = Math.max(4, Math.round(config.bend.res));
+  const res = Math.max(10, Math.round(config.bend.res));
   const mapW = Math.ceil(w / res);
   const mapH = Math.ceil(h / res);
   const stride = (3 * mapW + 3) & -4;
   const bmp = new Uint8ClampedArray(54 + stride * mapH);
+  bmp.fill(128, 54);
   const dv = new DataView(bmp.buffer);
   dv.setUint16(0, 19778, true);
   dv.setUint32(2, bmp.length, true);
@@ -373,36 +374,60 @@ export function createHaloBendController(
 
   let decoding = false;
   let destroyed = false;
+  let clearedToNeutral = false;
   const ringWidth = Math.max(12, config.width);
+  const bandRadius = 3 * ringWidth;
 
   return {
     filterCss: `url(#${packId}) url(#${bendId})`,
     update(radiusPx: number, intensity: number) {
       if (destroyed || !feImage || decoding) return;
+
+      if (intensity <= 0.015) {
+        if (!clearedToNeutral) {
+          clearedToNeutral = true;
+          feImage.setAttribute(
+            'href',
+            'data:image/bmp;base64,Qk06AAAAAAAAADYAAAAoAAAAAQAAAAEAAAABABgAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAgICAAA=='
+          );
+        }
+        return;
+      }
+      clearedToNeutral = false;
+
+      const minDist = Math.max(0, radiusPx - bandRadius);
+      const maxDist = radiusPx + bandRadius;
+      const minDistSq = minDist * minDist;
+      const maxDistSq = maxDist * maxDist;
+
       for (let py = 0; py < mapH; py++) {
         const wy = (py + 0.5) * res;
+        const dy = wy - oy;
+        const dySq = dy * dy;
         const rowBase = 54 + (mapH - 1 - py) * stride;
         for (let px = 0; px < mapW; px++) {
           const wx = (px + 0.5) * res;
           const dx = wx - ox;
-          const dy = wy - oy;
-          const dist = Math.hypot(dx, dy) || 1;
-          const q = (dist - radiusPx) / ringWidth;
-          let sx = 0;
-          let sy = 0;
-          if (q > -3 && q < 3) {
-            const a = 0.75 * q;
-            const edgeFade = Math.max(0, Math.min(1, Math.min(wx, w - wx, h - wy, wy) / 56));
-            const mag = 2.33 * config.bend.push * a * Math.exp(-a * a) * intensity * edgeFade;
-            sx = (-mag * dx) / dist;
-            sy = (-mag * dy) / dist;
-            const bevelEnv = intensity * gaussianFalloff(q);
-            const bevel = (d: number) =>
-              d < 60 ? config.bend.bevel * (1 - d / 60) ** 2 * bevelEnv : 0;
-            sx += bevel(wx) - bevel(w - wx);
-            sy -= bevel(h - wy);
-          }
+          const distSq = dx * dx + dySq;
           const off = rowBase + 3 * px;
+          if (distSq <= minDistSq || distSq >= maxDistSq) {
+            bmp[off] = 128;
+            bmp[off + 1] = 128;
+            bmp[off + 2] = 128;
+            continue;
+          }
+          const dist = Math.sqrt(distSq) || 1;
+          const q = (dist - radiusPx) / ringWidth;
+          const a = 0.75 * q;
+          const edgeFade = Math.max(0, Math.min(1, Math.min(wx, w - wx, h - wy, wy) / 56));
+          const mag = 2.33 * config.bend.push * a * Math.exp(-a * a) * intensity * edgeFade;
+          let sx = (-mag * dx) / dist;
+          let sy = (-mag * dy) / dist;
+          const bevelEnv = intensity * gaussianFalloff(q);
+          const bevel = (d: number) =>
+            d < 60 ? config.bend.bevel * (1 - d / 60) ** 2 * bevelEnv : 0;
+          sx += bevel(wx) - bevel(w - wx);
+          sy -= bevel(h - wy);
           bmp[off] = 128;
           bmp[off + 1] = 128 + (sy / 64) * 255;
           bmp[off + 2] = 128 + (sx / 64) * 255;
@@ -470,9 +495,9 @@ function ensureGlobalViewTransitionCss() {
   }
   :root[data-halo-vt="active"]::view-transition-group(root) { animation: none; }
   :root[data-halo-vt="active"]::view-transition-image-pair(root) { filter: var(--halo-bend,) blur(var(--halo-blur, 0px)); }
-  :root[data-halo-vt="active"]::view-transition-old(root) { animation: halo-hold var(--halo-dur, 1750ms) linear both; }
+  :root[data-halo-vt="active"]::view-transition-old(root) { animation: halo-hold var(--halo-dur, 680ms) linear both; }
   :root[data-halo-vt="active"]::view-transition-new(root) {
-    animation: halo-hold var(--halo-dur, 1750ms) linear both;
+    animation: halo-hold var(--halo-dur, 680ms) linear both;
     -webkit-mask-image: radial-gradient(circle at var(--halo-ox, 0px) var(--halo-oy, 0px), #000 calc(var(--halo-r, 0px) - var(--halo-feather, 60px)), transparent var(--halo-r, 0px));
     mask-image: radial-gradient(circle at var(--halo-ox, 0px) var(--halo-oy, 0px), #000 calc(var(--halo-r, 0px) - var(--halo-feather, 60px)), transparent var(--halo-r, 0px));
   }
@@ -493,13 +518,20 @@ interface ViewTransitionLike {
   skipTransition?: () => void;
 }
 
+const INTERACTIVE_SELECTOR =
+  'a[href], button:not(:disabled), [role="button"], [role="menuitem"], [role="menuitemradio"], summary, label, input, select, textarea';
+
 let activeHaloCleanup: (() => void) | null = null;
 let activeViewTransition: ViewTransitionLike | null = null;
 let haloRunCounter = 0;
 
+export function isHaloTransitionActive(): boolean {
+  return activeViewTransition !== null || activeHaloCleanup !== null;
+}
+
 /**
  * Immediately cancels any in-flight Optical Halo View Transition so rapid nav
- * clicks or theme switches never block or collide with one another.
+ * clicks, hovers, or theme switches never block or collide with one another.
  */
 export function cancelActiveHaloTransition(): void {
   const prevVt = activeViewTransition;
@@ -510,6 +542,99 @@ export function cancelActiveHaloTransition(): void {
   } catch {
     // Ignore if already settled
   }
+}
+
+/**
+ * When a user taps/clicks while Chromium's ::view-transition layer is active,
+ * the initial pointerdown hits <html>. Even after skipTransition() restores
+ * live hit-testing synchronously, Chromium routes the synthesized click to the
+ * lowest common ancestor of pointerdown (<html>) and pointerup (<a>), which is
+ * <html> — swallowing React's onClick on <a>. This lightweight one-shot bridge
+ * forwards that first tap cleanly to the real interactive element underneath
+ * without ever double-firing.
+ */
+function armInterruptedClickRecovery(
+  interactive: HTMLElement,
+  downX: number,
+  downY: number
+): void {
+  let released = false;
+  let handled = false;
+  let fallbackTimer = 0;
+
+  const cleanup = () => {
+    window.removeEventListener('pointerup', onPointerUp, { capture: true });
+    window.removeEventListener('pointercancel', onCancel, { capture: true });
+    window.removeEventListener('click', onClick, { capture: true });
+    window.clearTimeout(fallbackTimer);
+  };
+
+  const isInsideInteractive = (x: number, y: number): boolean => {
+    const hit = document.elementFromPoint(x, y);
+    if (hit && interactive.contains(hit)) return true;
+    const rect = interactive.getBoundingClientRect();
+    return x >= rect.left - 4 && x <= rect.right + 4 && y >= rect.top - 4 && y <= rect.bottom + 4;
+  };
+
+  const triggerInteractive = () => {
+    if (handled) return;
+    handled = true;
+    cleanup();
+    if (interactive.isConnected) {
+      interactive.click();
+    }
+  };
+
+  const onCancel = () => {
+    handled = true;
+    cleanup();
+  };
+
+  const onPointerUp = (upEvent: PointerEvent) => {
+    if (handled) return;
+    const within = isInsideInteractive(upEvent.clientX, upEvent.clientY);
+    if (!within) {
+      onCancel();
+      return;
+    }
+    released = true;
+    // If Chromium skips emitting a click event altogether after LCA collapse,
+    // still deliver Tap #1 immediately on the next task tick.
+    window.clearTimeout(fallbackTimer);
+    fallbackTimer = window.setTimeout(() => {
+      if (!handled && released) {
+        triggerInteractive();
+      }
+    }, 32);
+  };
+
+  const onClick = (clickEvent: MouseEvent) => {
+    if (handled) return;
+    const target = clickEvent.target;
+    if (target instanceof Node && interactive.contains(target)) {
+      // Native click reached the real interactive element directly — do not double-fire.
+      handled = true;
+      cleanup();
+      return;
+    }
+    // Chromium sent the click to <html> because pointerdown hit the view-transition layer.
+    const within =
+      (clickEvent.clientX === 0 && clickEvent.clientY === 0)
+        ? isInsideInteractive(downX, downY)
+        : isInsideInteractive(clickEvent.clientX, clickEvent.clientY);
+    if (!within) {
+      onCancel();
+      return;
+    }
+    clickEvent.preventDefault();
+    clickEvent.stopImmediatePropagation();
+    triggerInteractive();
+  };
+
+  window.addEventListener('pointerup', onPointerUp, { capture: true });
+  window.addEventListener('pointercancel', onCancel, { capture: true });
+  window.addEventListener('click', onClick, { capture: true });
+  fallbackTimer = window.setTimeout(onCancel, 800);
 }
 
 /**
@@ -544,17 +669,42 @@ export function runFullPageHaloTransition(
   const ox = origin.x;
   const oy = origin.y;
   const ringW = Math.max(12, config.width);
-  const maxR =
-    Math.max(
-      Math.hypot(ox, h - oy),
-      Math.hypot(w - ox, h - oy),
-      Math.hypot(ox, oy),
-      Math.hypot(w - ox, oy)
-    ) +
-    3 * ringW;
-  const dur = config.duration;
+  const cornerDist = Math.max(
+    Math.hypot(ox, h - oy),
+    Math.hypot(w - ox, h - oy),
+    Math.hypot(ox, oy),
+    Math.hypot(w - ox, oy)
+  );
+  const maxR = cornerDist + 3 * ringW;
 
-  root.style.setProperty('--halo-dur', `${dur}ms`);
+  // The exponential wipe 1 - 2^(-9u) crosses the farthest viewport corner early
+  // (~34% of nominal duration) and then creeps asymptotically off-screen for >1s.
+  // Preserve the exact initial sweep velocity up to visualClearR, then settle
+  // cleanly so Chromium releases DOM hit-testing the moment the wave exits.
+  const visualClearR = Math.min(
+    maxR,
+    cornerDist + Math.max(config.focus.feather + 36, 1.85 * ringW)
+  );
+  const targetFrac = Math.min(0.995, visualClearR / maxR);
+  const uClear = Math.min(
+    1,
+    Math.max(0.32, -Math.log2(Math.max(0.002, 1 - targetFrac * 0.998046875)) / 9)
+  );
+  const effectiveDur = Math.min(
+    config.duration,
+    Math.max(420, Math.min(560, Math.round(config.duration * uClear)))
+  );
+
+  // Smooth fade-out envelope during the final 28% so the halo settles with zero pop
+  const envelopeAt = (s: number): number => {
+    const u = s * uClear;
+    const base = haloIntensityAt(u);
+    if (s <= 0.72) return base;
+    const tail = Math.max(0, 1 - (s - 0.72) / 0.28);
+    return base * tail * tail;
+  };
+
+  root.style.setProperty('--halo-dur', `${effectiveDur}ms`);
 
   const canvas = document.createElement('canvas');
   canvas.className = 'halo-vt-canvas';
@@ -578,12 +728,78 @@ export function runFullPageHaloTransition(
   };
 
   let rafId = 0;
+  let safetyTimer = 0;
   let stopped = false;
   const anims: Animation[] = [];
+  const startedAt = performance.now();
+
+  const handleInterruptPointerDown = (event: PointerEvent) => {
+    if (stopped) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    // Interrupt immediately so Tap #1 never drops, even mid-sweep.
+    cancelActiveHaloTransition();
+    const realHit = document.elementFromPoint(event.clientX, event.clientY);
+    const interactive = realHit?.closest(INTERACTIVE_SELECTOR) as HTMLElement | null;
+    if (interactive) {
+      armInterruptedClickRecovery(interactive, event.clientX, event.clientY);
+    }
+  };
+
+  const handleInterruptPointerMove = (event: PointerEvent) => {
+    if (stopped) return;
+    if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
+    // Ignore tiny post-click micro-jitter immediately after starting the transition.
+    if (performance.now() - startedAt < 45) return;
+    const navHeader = document.querySelector('header[data-sticky-nav="true"]');
+    if (!navHeader) return;
+    const navRect = navHeader.getBoundingClientRect();
+    const insideNav =
+      event.clientX >= navRect.left &&
+      event.clientX <= navRect.right &&
+      event.clientY >= navRect.top &&
+      event.clientY <= navRect.bottom;
+    if (!insideNav) return;
+
+    const movedDist = Math.hypot(event.clientX - ox, event.clientY - oy);
+    if (movedDist < 16) return;
+
+    // User intentionally glided across the navbar toward another link/control:
+    // release the View Transition immediately so native hover pills & clicks work live.
+    cancelActiveHaloTransition();
+    const hoveredInteractive = document
+      .elementFromPoint(event.clientX, event.clientY)
+      ?.closest('a, button') as HTMLElement | null;
+    if (hoveredInteractive && navHeader.contains(hoveredInteractive)) {
+      hoveredInteractive.dispatchEvent(
+        new PointerEvent('pointerover', {
+          bubbles: true,
+          pointerType: event.pointerType,
+          clientX: event.clientX,
+          clientY: event.clientY,
+        })
+      );
+    }
+  };
+
+  const handleInterruptKeyDown = (event: KeyboardEvent) => {
+    if (stopped) return;
+    if (
+      event.key === 'Tab' ||
+      event.key === 'Enter' ||
+      event.key === 'Escape' ||
+      ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k')
+    ) {
+      cancelActiveHaloTransition();
+    }
+  };
 
   const cleanup = () => {
     if (stopped) return;
     stopped = true;
+    window.clearTimeout(safetyTimer);
+    window.removeEventListener('pointerdown', handleInterruptPointerDown, { capture: true });
+    window.removeEventListener('pointermove', handleInterruptPointerMove, { capture: true });
+    window.removeEventListener('keydown', handleInterruptKeyDown, { capture: true });
     cancelAnimationFrame(rafId);
     anims.forEach((a) => a.cancel());
     canvas.remove();
@@ -596,15 +812,29 @@ export function runFullPageHaloTransition(
   };
   activeHaloCleanup = cleanup;
 
+  window.addEventListener('pointerdown', handleInterruptPointerDown, { capture: true });
+  window.addEventListener('pointermove', handleInterruptPointerMove, {
+    capture: true,
+    passive: true,
+  });
+  window.addEventListener('keydown', handleInterruptKeyDown, { capture: true });
+
   const vt = docWithVT.startViewTransition(updateDom);
   activeViewTransition = vt;
+
+  // Guard against paused/throttled tabs leaving a zombie View Transition behind
+  safetyTimer = window.setTimeout(() => {
+    if (!stopped && activeViewTransition === vt) {
+      cancelActiveHaloTransition();
+    }
+  }, effectiveDur + 120);
 
   vt.ready
     .then(() => {
       if (stopped) return;
       const addAnim = (pseudo: string, keyframes: Keyframe[], easing = 'linear') => {
         const anim = root.animate(keyframes, {
-          duration: dur,
+          duration: effectiveDur,
           fill: 'both',
           easing,
           pseudoElement: pseudo,
@@ -613,41 +843,45 @@ export function runFullPageHaloTransition(
         return anim;
       };
 
-      const curveStr = `linear(${Array.from({ length: 61 }, (_, i) => (haloRadiusAt(i / 60, maxR) / maxR).toFixed(4)).join(',')})`;
+      const endR = Math.max(1, haloRadiusAt(uClear, maxR));
+      const curveStr = `linear(${Array.from({ length: 49 }, (_, i) => (haloRadiusAt((i / 48) * uClear, maxR) / endR).toFixed(4)).join(',')})`;
       const maskAnim = addAnim(
         '::view-transition-new(root)',
         [
           { ...maskProps, '--halo-r': '0px' },
-          { ...maskProps, '--halo-r': `${maxR}px` },
+          { ...maskProps, '--halo-r': `${endR}px` },
         ],
         curveStr
       );
 
       addAnim(
         '::view-transition-new(halo)',
-        Array.from({ length: 31 }, (_, i) => ({
-          opacity: haloIntensityAt(i / 30),
-          offset: i / 30,
+        Array.from({ length: 25 }, (_, i) => ({
+          opacity: envelopeAt(i / 24),
+          offset: i / 24,
         }))
       );
 
       addAnim(
         '::view-transition-image-pair(root)',
-        [0, 0.03, 0.5, 1].map((offset) => ({
+        [0, 0.06, 0.55, 1].map((offset) => ({
           ...pairProps,
-          '--halo-blur': `${config.focus.in * Math.max(0, Math.min(offset / 0.03, 1 - 2 * offset))}px`,
+          '--halo-blur': `${config.focus.in * Math.max(0, Math.min(offset / 0.06, 1 - 1.8 * offset))}px`,
           offset,
         }))
       );
 
       const loop = () => {
         if (stopped) return;
-        const u = Math.min(1, Math.max(0, Number(maskAnim.currentTime ?? 0) / dur));
-        const r = haloRadiusAt(u, maxR);
-        const inten = haloIntensityAt(u);
+        const s = Math.min(1, Math.max(0, Number(maskAnim.currentTime ?? 0) / effectiveDur));
+        const r = haloRadiusAt(s * uClear, maxR);
+        const inten = envelopeAt(s);
         painter.paint(r, inten);
-        bendCtrl?.update(r, inten);
-        rafId = requestAnimationFrame(loop);
+        const bendIntensity = r - 1.6 * ringW > cornerDist ? 0 : inten;
+        bendCtrl?.update(r, bendIntensity);
+        if (s < 1) {
+          rafId = requestAnimationFrame(loop);
+        }
       };
       rafId = requestAnimationFrame(loop);
     })

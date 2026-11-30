@@ -301,9 +301,9 @@ export function ChapterScrubber({
         <span
           aria-hidden="true"
           style={{
-            transform: `translate3d(0, ${resolvedActiveIndex * 32 + 15}px, 0)`,
+            transform: `translate3d(0, ${resolvedActiveIndex * 24 + 11}px, 0)`,
           }}
-          className="toc-scrubber-glider pointer-events-none absolute left-0 top-0 z-10 h-[2px] w-[18px] rounded-full bg-[var(--toc-scrubber-tick-active)] will-change-transform"
+          className="toc-scrubber-glider pointer-events-none absolute left-0 top-0 z-10 h-[2px] w-[14px] rounded-full bg-[var(--toc-scrubber-tick-active)] will-change-transform"
         />
 
         {chapters.map((chapter, index) => {

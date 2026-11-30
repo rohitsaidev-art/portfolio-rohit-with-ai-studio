@@ -6,7 +6,8 @@ export type PrototypeKind =
   | 'curse-of-the-mudradhaar'
   | 'precognition-labs'
   | 'hubapps'
-  | 'mycroharvest';
+  | 'mycroharvest'
+  | 'kanso-roastery';
 
 export interface ProjectGalleryItem {
   id: string;
@@ -50,6 +51,32 @@ export interface ProjectBeforeAfterPair {
 }
 
 export type ProjectCardCategory = 'Mobile' | 'SaaS' | 'Website' | 'Branding';
+export type ProjectScope = 'Web' | 'Brand' | 'Mobile' | 'SaaS';
+
+export interface ProjectBrandMockupPlate {
+  id: string;
+  src: string;
+  alt: string;
+  caption: string;
+  surfaceTone: 'white' | 'gray' | 'dark' | 'neutral';
+}
+
+export interface ProjectBrandBentoTile {
+  id: string;
+  src: string;
+  alt: string;
+  caption: string;
+  span: 'hero-left' | 'top-mid' | 'top-right' | 'bottom-wide';
+}
+
+export interface ProjectBrandShowcase {
+  mockupsTitle: string;
+  mockupsIntro: string;
+  fullWidthMockups: ProjectBrandMockupPlate[];
+  bentoTitle: string;
+  bentoIntro: string;
+  bentoItems: ProjectBrandBentoTile[];
+}
 
 export interface ProjectCardTestimonial {
   quote: string;
@@ -64,10 +91,12 @@ export interface CaseStudyProject {
   slug: string;
   title: string;
   tagline: string;
+  caseStudyByline: string;
   shortDescription: string;
   cardSummary: string;
   cardTestimonial?: ProjectCardTestimonial;
   cardCategories?: readonly ProjectCardCategory[];
+  scope?: readonly ProjectScope[];
   cardIndustry?: string;
   industry: string;
   tags: string[];
@@ -126,6 +155,10 @@ export interface CaseStudyProject {
     highlights: { title: string; body: string }[];
     gallery: ProjectGalleryItem[];
   };
+  /**
+   * Optional visual showcase exclusive to Brand & Identity case studies (full-width product plates + bento grid).
+   */
+  brandShowcase?: ProjectBrandShowcase;
   reflections: {
     heading: string;
     summary: string;
@@ -139,6 +172,8 @@ export const PROJECTS: CaseStudyProject[] = [
     slug: 'stallsync',
     title: 'StallSync',
     tagline: 'A shared operational workspace connecting event organizers with independent stall vendors.',
+    caseStudyByline:
+      'A shared operational workspace connecting event organizers with independent stall vendors. Built to replace scattered PDF floor plans, spreadsheets, and repetitive messaging threads with one live spatial booking canvas that brings zone rules, vendor approvals, and event-day logistics into a single calm system.',
     shortDescription:
       'Simplifying floor-plan allocation, vendor onboarding, and live logistics for multi-stall exhibitions and pop-up markets.',
     cardSummary:
@@ -153,6 +188,7 @@ export const PROJECTS: CaseStudyProject[] = [
       avatarSrc: '/src/assets/images/avatar_rohan_kulkarni_1795900183428.jpg',
     },
     cardCategories: ['SaaS', 'Website'],
+    scope: ['SaaS', 'Web', 'Mobile'],
     cardIndustry: 'Events',
     industry: 'Events & Marketplaces',
     tags: ['SaaS', 'Web App'],
@@ -164,7 +200,7 @@ export const PROJECTS: CaseStudyProject[] = [
     platform: 'Web & Mobile',
     coverImage: '/src/assets/images/project_stallsync_cover_1795571337308.jpg',
     coverAlt: 'Minimal architectural scale model of modular exhibition booths arranged on a grid surface',
-    coverCaption: 'Spatial clarity study: translating physical exhibition floor grids into an approachable booking workflow.',
+    coverCaption: 'Modular exhibition booths translated into a clear floor-plan booking flow.',
     cardLayout: 'featured',
     prototypeKind: 'stallsync',
     overview: {
@@ -278,7 +314,7 @@ export const PROJECTS: CaseStudyProject[] = [
           id: 'stallsync-cover',
           src: '/src/assets/images/project_stallsync_cover_1795571337308.jpg',
           alt: 'Architectural exhibition stall model showing clean grid alignment',
-          caption: 'Modular spatial metaphor informing StallSync’s floor-plan geometry and neutral surface palette.',
+          caption: 'Modular floor-plan geometry paired with a neutral operational surface palette.',
           aspect: '16:9',
         },
       ],
@@ -299,6 +335,8 @@ export const PROJECTS: CaseStudyProject[] = [
     slug: 'music-discovery-pwa',
     title: 'Music Discovery PWA',
     tagline: 'An exploration of frictionless music identification and personal listening memory.',
+    caseStudyByline:
+      'An exploration of frictionless music identification and personal listening memory on the mobile web. Designed around the fleeting moment you overhear an unfamiliar song in a café or film, turning instant capture into a calm, context-rich listening shelf without app-store friction or social clutter.',
     shortDescription:
       'Rethinking how listeners capture overheard tracks, revisit fleeting discoveries, and organize music directly from the mobile web.',
     cardSummary:
@@ -313,6 +351,7 @@ export const PROJECTS: CaseStudyProject[] = [
       avatarSrc: '/src/assets/images/avatar_meera_nair_1795900184788.jpg',
     },
     cardCategories: ['Mobile'],
+    scope: ['Mobile', 'Web'],
     cardIndustry: 'Music & Audio',
     industry: 'Music & Audio',
     tags: ['Mobile App', 'PWA'],
@@ -324,7 +363,7 @@ export const PROJECTS: CaseStudyProject[] = [
     platform: 'Web & Mobile',
     coverImage: '/src/assets/images/project_music_pwa_cover_1795571336710.jpg',
     coverAlt: 'Minimal anodized aluminum acoustic tonearm beside a frosted matte white diffuser disc',
-    coverCaption: 'Tactile acoustics as visual reference: restrained surfaces, crisp radial feedback, and zero capture friction.',
+    coverCaption: 'Machined aluminum acoustics inspiring restrained radial capture feedback.',
     cardLayout: 'large',
     prototypeKind: 'music-discovery-pwa',
     overview: {
@@ -438,7 +477,7 @@ export const PROJECTS: CaseStudyProject[] = [
           id: 'music-pwa-cover',
           src: '/src/assets/images/project_music_pwa_cover_1795571336710.jpg',
           alt: 'Minimalist acoustic tonearm and matte white diffuser study',
-          caption: 'Material inspiration: machined silver aluminum, ceramic matte surfaces, and natural daylight shadows.',
+          caption: 'Matte ceramic and machined aluminum surfaces under natural daylight.',
           aspect: '4:3',
         },
       ],
@@ -459,6 +498,8 @@ export const PROJECTS: CaseStudyProject[] = [
     slug: 'curse-of-the-mudradhaar',
     title: 'The Curse of the Mudradhaar',
     tagline: 'An experimental gesture-controlled interactive gaming experience driven by real-time hand tracking.',
+    caseStudyByline:
+      'An experimental browser-based fantasy game driven by real-time webcam hand tracking and mudra gestures. Focused on bridging probabilistic computer vision with responsive play through forgiving hold windows, calm lighting calibration, and diegetic visual cues that require no keyboard or controller.',
     shortDescription:
       'Exploring expressive webcam hand-mudra input, diegetic feedback, and accessible onboarding for a browser-based interactive game.',
     cardSummary:
@@ -473,6 +514,7 @@ export const PROJECTS: CaseStudyProject[] = [
       avatarSrc: '/src/assets/images/avatar_vikram_deshmukh_1795900184866.jpg',
     },
     cardCategories: ['Website'],
+    scope: ['Web'],
     cardIndustry: 'Gaming',
     industry: 'Gaming & Interactive',
     tags: ['Interactive Web', 'Vision'],
@@ -484,7 +526,7 @@ export const PROJECTS: CaseStudyProject[] = [
     platform: 'Web',
     coverImage: '/src/assets/images/project_mudradhaar_cover_1795571335210.jpg',
     coverAlt: 'Carved matte limestone hand sculpture forming a classical mudra gesture on dark slate',
-    coverCaption: 'Gesture language study: translating classical mudra silhouettes into readable computer-vision landmarks.',
+    coverCaption: 'Limestone mudra silhouettes translated into reliable vision landmarks.',
     cardLayout: 'compact',
     prototypeKind: 'curse-of-the-mudradhaar',
     credits: {
@@ -601,7 +643,7 @@ export const PROJECTS: CaseStudyProject[] = [
           id: 'mudradhaar-cover',
           src: '/src/assets/images/project_mudradhaar_cover_1795571335210.jpg',
           alt: 'Sculptural limestone hand forming a mudra gesture',
-          caption: 'Sculptural study exploring gesture silhouette clarity and directional lighting.',
+          caption: 'Sculptural limestone gesture study under directional lighting.',
           aspect: '4:3',
         },
       ],
@@ -622,6 +664,8 @@ export const PROJECTS: CaseStudyProject[] = [
     slug: 'precognition-labs',
     title: 'Precognition Labs',
     tagline: 'Enterprise trust and safety digital experience built for calm clarity under high-stakes decisions.',
+    caseStudyByline:
+      'An enterprise trust and safety platform designed for calm, evidence-first clarity during high-stakes risk reviews. Moving away from alarmist security tropes, the system pairs structured signal ledgers, restrained severity cues, and transparent policy controls so analysts can verify context before acting.',
     shortDescription:
       'Structuring risk signal review, policy transparency, and brand presence for an enterprise trust and safety platform.',
     cardSummary:
@@ -636,6 +680,7 @@ export const PROJECTS: CaseStudyProject[] = [
       avatarSrc: '/src/assets/images/avatar_ananya_iyer_1795900187768.jpg',
     },
     cardCategories: ['SaaS', 'Website'],
+    scope: ['SaaS', 'Web'],
     cardIndustry: 'Trust & Safety',
     industry: 'Trust & Safety',
     tags: ['Web Design', 'Enterprise'],
@@ -647,7 +692,7 @@ export const PROJECTS: CaseStudyProject[] = [
     platform: 'Web',
     coverImage: '/src/assets/images/project_precognition_cover_1795571336612.jpg',
     coverAlt: 'Precision optical glass prisms and frosted borosilicate lenses aligned on a light architectural surface',
-    coverCaption: 'Visual direction grounded in optical clarity, revealing signal structure without alarmist security clichés.',
+    coverCaption: 'Optical glass prisms reflecting signal transparency without security clichés.',
     cardLayout: 'compact',
     prototypeKind: 'precognition-labs',
     overview: {
@@ -761,7 +806,7 @@ export const PROJECTS: CaseStudyProject[] = [
           id: 'precognition-cover',
           src: '/src/assets/images/project_precognition_cover_1795571336612.jpg',
           alt: 'Optical glass prisms refracting subtle light on an architectural table',
-          caption: 'Optical glass motif representing transparency, inspection, and structured clarity.',
+          caption: 'Refracted optical glass representing structured evidence inspection.',
           aspect: '4:3',
         },
       ],
@@ -782,6 +827,8 @@ export const PROJECTS: CaseStudyProject[] = [
     slug: 'hubapps',
     title: 'HubApps',
     tagline: 'Cohesive SaaS workspace and modular product design across connected business tools.',
+    caseStudyByline:
+      'A cohesive multi-app SaaS workspace and modular design system spanning connected operational tools. Engineered around a predictable navigation shell, token-driven density modes, and keyboard-first component foundations so growing teams can move between distinct products without relearning basic patterns.',
     shortDescription:
       'Unifying multi-app navigation, modular component foundations, and daily workflow clarity for a growing SaaS suite.',
     cardSummary:
@@ -796,6 +843,7 @@ export const PROJECTS: CaseStudyProject[] = [
       avatarSrc: '/src/assets/images/avatar_dev_patel_1795900186344.jpg',
     },
     cardCategories: ['SaaS', 'Branding'],
+    scope: ['SaaS', 'Brand', 'Web'],
     cardIndustry: 'Enterprise',
     industry: 'B2B SaaS',
     tags: ['SaaS', 'Design System'],
@@ -807,7 +855,7 @@ export const PROJECTS: CaseStudyProject[] = [
     platform: 'Web',
     coverImage: '/src/assets/images/project_hubapps_cover_1795571335345.jpg',
     coverAlt: 'Interlocking matte white and brushed aluminum modular geometric tiles arranged on a grid',
-    coverCaption: 'Modular system philosophy: independent tools sharing one calm spatial grammar and component language.',
+    coverCaption: 'Interlocking modular tiles sharing one calm spatial grammar.',
     cardLayout: 'large',
     prototypeKind: 'hubapps',
     overview: {
@@ -921,7 +969,7 @@ export const PROJECTS: CaseStudyProject[] = [
           id: 'hubapps-cover',
           src: '/src/assets/images/project_hubapps_cover_1795571335345.jpg',
           alt: 'Interlocking matte white and aluminum modular geometric tiles',
-          caption: 'Modular geometry study reflecting how HubApps components interlock on a consistent spatial grid.',
+          caption: 'Modular tile geometry aligned to a consistent spatial grid.',
           aspect: '4:3',
         },
       ],
@@ -942,6 +990,8 @@ export const PROJECTS: CaseStudyProject[] = [
     slug: 'mycroharvest',
     title: 'MycroHarvest',
     tagline: 'Calm digital product and monitoring experience for modern specialty cultivation.',
+    caseStudyByline:
+      'A calm digital product and environmental monitoring workspace tailored for modern specialty cultivation. Built to bridge biological growth stages with floor-side usability by combining stage-aware humidity guidance, glanceable drift signals, and generous touch targets so growers can log rooms at arm’s length.',
     shortDescription:
       'Designing an approachable batch-tracking and environmental care interface for controlled-environment growers.',
     cardSummary:
@@ -956,6 +1006,7 @@ export const PROJECTS: CaseStudyProject[] = [
       avatarSrc: '/src/assets/images/avatar_sanya_verma_1795900187261.jpg',
     },
     cardCategories: ['Mobile', 'SaaS'],
+    scope: ['SaaS', 'Mobile', 'Web'],
     cardIndustry: 'AgriTech',
     industry: 'AgriTech',
     tags: ['Web App', 'Tablet UI'],
@@ -967,7 +1018,7 @@ export const PROJECTS: CaseStudyProject[] = [
     platform: 'Web & Tablet',
     coverImage: '/src/assets/images/project_mycroharvest_cover_1795571336250.jpg',
     coverAlt: 'Botanical mycelium and fresh microgreens inside a clear borosilicate glass vessel on pale limestone',
-    coverCaption: 'Organic clarity: pairing clinical precision with natural calm for daily cultivation workflows.',
+    coverCaption: 'Clinical botanical clarity paired with calm daily cultivation telemetry.',
     cardLayout: 'wide',
     prototypeKind: 'mycroharvest',
     overview: {
@@ -1081,7 +1132,7 @@ export const PROJECTS: CaseStudyProject[] = [
           id: 'mycroharvest-cover',
           src: '/src/assets/images/project_mycroharvest_cover_1795571336250.jpg',
           alt: 'Mycelium and microgreens growing inside a glass vessel on limestone',
-          caption: 'Editorial visual direction pairing natural botanical textures with clean architectural surfaces.',
+          caption: 'Botanical specimen paired with clean architectural surfaces.',
           aspect: '16:9',
         },
       ],
@@ -1096,6 +1147,233 @@ export const PROJECTS: CaseStudyProject[] = [
       ],
       nextDirections:
         'Future concepts include seasonal yield comparisons and printable batch traceability labels.',
+    },
+  },
+  {
+    slug: 'kanso-roastery',
+    title: 'Kanso Roastery',
+    tagline: 'Architectural brand identity, modular monogram system, and tactile packaging for specialty coffee.',
+    caseStudyByline:
+      'A complete brand identity, geometric emblem system, and tactile merchandise suite crafted for an architectural specialty coffee roastery. Grounded in the Japanese principle of Kanso, removing ornament until only proportion, raw mineral texture, and brewing ritual remain across cartons, origin tins, and everyday apparel.',
+    shortDescription:
+      'Building a cohesive mark, modular packaging system, and everyday merchandise line rooted in quiet material honesty.',
+    cardSummary:
+      'Brand identity, split-ring emblem architecture, tactile origin packaging, and everyday roastery merchandise.',
+    cardTestimonial: {
+      quote:
+        'Every touchpoint, from debossed origin boxes to our canvas totes and bar aprons, carries the exact same quiet geometric weight without feeling forced.',
+      authorName: 'Kenji Takahashi',
+      designation: 'Founder, Kanso Roastery',
+      avatarInitials: 'KT',
+      avatarPalette: ['#4f483f', '#27231e'],
+    },
+    cardCategories: ['Branding'],
+    scope: ['Brand'],
+    cardIndustry: 'Hospitality',
+    industry: 'Specialty Coffee & Hospitality',
+    tags: ['Brand Identity', 'Logo System', 'Packaging', 'Merchandise'],
+    category: 'Brand & Logo Design',
+    filterGroup: 'brand-identity',
+    role: 'Brand & Identity Designer',
+    year: '2026',
+    timeline: '8 weeks',
+    platform: 'Identity, Print & Merch',
+    coverImage: '/src/assets/images/kanso_brand_hero_1795998313066.jpg',
+    coverAlt:
+      'Embossed warm bone-white Kanso Roastery specialty coffee box stamped with the minimalist geometric split-ring emblem next to a speckled stoneware pour-over dripper on travertine stone',
+    coverCaption:
+      'Blind-debossed origin carton and stoneware dripper on raw travertine.',
+    cardLayout: 'wide',
+    prototypeKind: 'kanso-roastery',
+    credits: {
+      tools: ['Illustrator', 'Figma', 'InDesign', 'Print Production'],
+    },
+    overview: {
+      tldr: 'Kanso Roastery began with one premise: specialty coffee packaging shouts too loudly. Rather than illustrating tropical foliage or busy flavor wheels, the identity centers on a single geometric aperture seal, drawn from a pour-over cone’s draw-down notch, that scales cleanly from blind-debossed origin cartons to woven caps and heavyweight totes.',
+      context:
+        'Operating between a Kyoto micro-roastery and an architectural tasting bar, Kanso needed one visual language that felt at home on porous travertine counters, unbleached kraft shipping mailers, and everyday carry merchandise without relying on seasonal color gimmicks.',
+      deliverables: [
+        'Primary split-ring aperture seal & secondary K monogram',
+        'Geometric construction grid, optical kerning & clearspace spec',
+        'Single-origin carton, gusseted bag & tasting card system',
+        'Cohesive merchandise line: canvas tote, tumbler, cap & ceramics',
+      ],
+      focusAreas: ['Geometric mark craft', 'Tactile print finishes', 'Merchandise cohesion'],
+    },
+    challenge: {
+      heading: 'Standing apart on a crowded shelf through structural restraint.',
+      paragraphs: [
+        'Most independent coffee roasters compete with saturated gradients, custom illustrations for every harvest, and dense tasting notes competing for hierarchy. While expressive at first glance, rotating packaging artwork every six weeks fractures brand recognition and inflates short-run print tooling costs.',
+        'Kanso required a timeless structural system: one standardized box and bag chassis stamped with an unmistakable mark, leaving variable harvest details to interchangeable belly bands and letterpress origin cards.',
+      ],
+      highlightStatement:
+        'Great packaging removes ink instead of adding it, letting cotton rag grain, blind deboss depth, and quiet geometry carry the memory.',
+    },
+    understanding: {
+      heading: 'Tracing the physics of stamping, stitching, and shelf legibility.',
+      intro:
+        'Before finalizing stroke weights, every candidate mark was stress-tested directly against the physical substrates where it would live.',
+      insights: [
+        {
+          title: 'Embossed paper demands bold negative space',
+          detail:
+            'Hairline interior details fill in on 350gsm uncoated cotton board; opening the central pour notch preserved crisp shadow relief under side light.',
+        },
+        {
+          title: 'Caps and totes punish hairline geometry',
+          detail:
+            'Machine embroidery on brushed twill caps requires thicker continuous forms, motivating a paired condensed K monogram alongside the primary aperture ring.',
+        },
+        {
+          title: 'Modular belly bands cut waste across harvests',
+          detail:
+            'Separating the permanent debossed bag chassis from black belly bands let the roastery print fixed runs while swapping seasonal origin specs effortlessly.',
+        },
+      ],
+    },
+    approach: {
+      heading: 'One proportional circle, split by a weighted pour channel.',
+      paragraphs: [
+        'The primary emblem begins with a pure outer ring built on a 1:6 stroke-to-diameter ratio. A diagonal 45-degree bar bisects the void and swells gently at the exact center into a semicircular notch, referencing both a brass coffee scoop and the pause in water flow during a manual pour.',
+        'For paired wordmarks, KANSO is set in wide-tracked geometric grotesque capitals with widened optical apertures on A, N, and O so small heat-foil stamps on ceramic travel tumblers remain sharp at 6mm cap height.',
+      ],
+      principles: [
+        {
+          title: 'Optical symmetry over cold math',
+          description: 'The center pour notch shifts slightly above true geometric bisection so the eye reads the ring as balanced rather than bottom-heavy.',
+        },
+        {
+          title: 'Two-mark family lockup',
+          description: 'The split-ring seal anchors flat packaging and totes, while the sharp carved K glyph stamps origin sleeves and embroidered headwear.',
+        },
+        {
+          title: 'Mineral-first material palette',
+          description: 'Warm Bone, Espresso Ink, Raw Travertine, and Roasted Sienna pigments echo wet clay, burlap, and roast curve progression.',
+        },
+      ],
+    },
+    exploration: {
+      heading: 'Refining mark weight across ceramics, kraft boxes, and cotton weave.',
+      intro:
+        'Three complete identity directions were prototyped physically across paper stock, laser-etched stoneware, and silk-screened canvas.',
+      iterations: [
+        {
+          label: 'Iteration 01',
+          stage: 'Full Japanese brush calligraphy seal',
+          summary: 'Explored hand-inked kanji hanko stamps paired with thin serif typography.',
+          decision: 'Retired because ink bleed obscured fine internal counter-spaces on textured jute bags and small metal tumbler bases.',
+        },
+        {
+          label: 'Iteration 02',
+          stage: 'Segmented bean wireframe badge',
+          summary: 'Tested a thin double-ring crest combining concentric arcs and tasting coordinate numerals.',
+          decision: 'Set aside after 12mm embroidery trials showed thread tension distorting thin inner concentric arcs.',
+        },
+        {
+          label: 'Iteration 03',
+          stage: 'Split-ring aperture seal + paired K monogram',
+          summary: 'Locked in the high-contrast circular split-ring emblem anchored to a 6× clearspace grid alongside the angular K roaster stamp.',
+          decision: 'Adopted for unmistakable recognition at a distance and razor-sharp fidelity across paper, brushed aluminum, and 14oz cotton duck.',
+        },
+      ],
+    },
+    solution: {
+      heading: 'An unmistakable identity from blind-debossed box to studio merch.',
+      intro:
+        'The finished brand architecture deploys as one cohesive kit: fixed architectural cartons, interchangeable single-origin bands, tasting index cards, and an understated everyday merchandise line built for longevity.',
+      prototypeTitle: 'Interactive Logo Construction Grid & Merch Lockup Explorer',
+      prototypeCaption:
+        'Toggle the geometric construction overlay, inspect optical clearspace ratios, and switch substrates across carton, espresso bar, and merchandise.',
+      highlights: [
+        {
+          title: 'Blind-Debossed Structural Packaging',
+          body: 'Matte bone cartons and cream bags feature zero halftone gradients, relying purely on tactile paper stock, belly bands, and roast typography.',
+        },
+        {
+          title: 'Unified Merchandise Grammar',
+          body: 'Heavyweight unbleached totes, matte charcoal tumblers, stoneware cups, and washed espresso caps deploy the exact lockup proportions without tourist clichés.',
+        },
+      ],
+      gallery: [],
+    },
+    brandShowcase: {
+      mockupsTitle: 'Full-Width Studio Product Series',
+      mockupsIntro:
+        'Testing mark contrast and packaging presence across bright chalk-white, neutral concrete-gray, deep obsidian, and warm kraft paper surfaces.',
+      fullWidthMockups: [
+        {
+          id: 'kanso-mockup-white',
+          src: '/src/assets/images/kanso_mockup_white_1796001769263.jpg',
+          alt: 'Kanso Roastery matte bone single-origin coffee bag and matte white ceramic canister photographed on a bright off-white studio surface',
+          caption: 'Off-white studio study with matte bone bag and ceramic canister.',
+          surfaceTone: 'white',
+        },
+        {
+          id: 'kanso-mockup-gray',
+          src: '/src/assets/images/kanso_mockup_gray_1796001771524.jpg',
+          alt: 'Matte slate-gray gooseneck pour-over kettle alongside an unbleached stone-gray coffee pouch and letterpress tasting insert on neutral gray studio backdrop',
+          caption: 'Neutral gray study with slate kettle, stone pouch, and origin card.',
+          surfaceTone: 'gray',
+        },
+        {
+          id: 'kanso-mockup-dark',
+          src: '/src/assets/images/kanso_mockup_dark_1796001773544.jpg',
+          alt: 'Matte jet-black anodized aluminum coffee tin, embossed dark espresso blend box, and dark stoneware espresso cup on obsidian slate',
+          caption: 'Dark charcoal study with satin foil box and anodized canister.',
+          surfaceTone: 'dark',
+        },
+        {
+          id: 'kanso-mockup-packaging',
+          src: '/src/assets/images/kanso_packaging_showcase_1795998315865.jpg',
+          alt: 'Kanso Roastery matte cream coffee pouches sealed with black belly bands alongside Ethiopia and Guatemala origin cards and an open kraft shipping carton',
+          caption: 'Modular bag chassis with interchangeable seasonal belly bands.',
+          surfaceTone: 'neutral',
+        },
+      ],
+      bentoTitle: 'Physical Brand Ecosystem · Bento Overview',
+      bentoIntro:
+        'A single consolidated view of the tactile artifacts across café hardware, blind-debossed stock, pour-over ceramics, and everyday textiles.',
+      bentoItems: [
+        {
+          id: 'kanso-bento-merch',
+          src: '/src/assets/images/kanso_merch_showcase_1795998315982.jpg',
+          alt: 'Kanso Roastery merchandise collection on a travertine counter including canvas tote, matte tumbler, espresso cap, and stoneware cups',
+          caption: 'Café merchandise suite on travertine.',
+          span: 'hero-left',
+        },
+        {
+          id: 'kanso-bento-seal',
+          src: '/src/assets/images/kanso_bento_tin_seal_1796001773909.jpg',
+          alt: 'Close-up macro of brushed stainless coffee bean canister beside blind-debossed 350gsm cotton paper packaging',
+          caption: 'Brushed canister lid & blind-debossed 350gsm cotton board.',
+          span: 'top-mid',
+        },
+        {
+          id: 'kanso-bento-dripper',
+          src: '/src/assets/images/kanso_bento_dripper_cup_1796001775845.jpg',
+          alt: 'Matte speckled ceramic V60 pour-over dripper on glass server with two stamped stoneware espresso cups on travertine',
+          caption: 'Architectural pour-over dripper & stamped stoneware cups.',
+          span: 'top-right',
+        },
+        {
+          id: 'kanso-bento-textiles',
+          src: '/src/assets/images/kanso_bento_tote_apron_1796001773514.jpg',
+          alt: 'Unbleached heavyweight canvas Kanso tote bag beside folded charcoal barista apron with woven label on limestone',
+          caption: 'Heavyweight organic canvas tote & charcoal barista apron.',
+          span: 'bottom-wide',
+        },
+      ],
+    },
+    reflections: {
+      heading: 'Disciplined identity systems gain richness through physical touch.',
+      summary:
+        'Designing Kanso Roastery underscored that brand systems live in material weight, not screen mockups. Testing ink absorption on unbleached canvas and deboss depth on cotton board shaped every decimal of stroke thickness.',
+      learnings: [
+        'Designing for the most forgiving surface (embroidery or raw kraft) protects clarity across every digital breakpoint automatically.',
+        'Separating permanent packaging tooling from modular seasonal belly bands delivers massive print sustainability and visual coherence.',
+      ],
+      nextDirections:
+        'Phase two extends the modular aperture system into wholesale burlap stencil marks, bar glassware, and numbered ceramic seasonal tins.',
     },
   },
 ];

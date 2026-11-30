@@ -124,7 +124,7 @@ export const STUDIO_NAV_GROUPS: readonly StudioNavGroup[] = [
         status: 'live',
         supportsSandboxContext: true,
         description:
-          'Visual inventory of all 47 portfolio components across eight categories. Select any tile to inspect variants and live states.',
+          'Visual inventory of all 49 portfolio components across eight categories. Select any tile to inspect variants and live states.',
       },
       {
         id: 'custom-interactive',

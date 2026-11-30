@@ -20,6 +20,7 @@ import { playTick } from '../utils/soundEngine';
 import { showToast } from '../utils/toast';
 import { useResolvedTheme } from '../utils/useAppearance';
 import { useSoundEnabled } from '../utils/useSoundEnabled';
+import { CursorFollowScope } from './CursorFollowScope';
 
 type PlayExperimentId =
   | 'folded-letter'
@@ -272,6 +273,7 @@ function ExperimentBox({
   return (
     <div
       ref={boxRef}
+      data-cursor-target={!isExpanded && isRevealed ? '' : undefined}
       role={isExpanded ? 'region' : 'button'}
       tabIndex={isExpanded ? -1 : 0}
       aria-label={isExpanded ? item.title : `Open ${item.title} experiment`}
@@ -419,35 +421,37 @@ export function PlayExperimentsGallery() {
       aria-label="Interactive 3D Experiments"
       className="w-full px-4 pb-20 sm:px-6 sm:pb-24 lg:px-8 xl:px-10"
     >
-      <div className="flex w-full flex-col gap-4 sm:gap-5">
-        {PLAY_EXPERIMENT_ROWS.map((row, rowIndex) => {
-          const rowHasExpanded = row.some((item) => item.id === expandedId);
-          return (
-            <div
-              key={rowIndex}
-              className="flex w-full flex-col gap-4 sm:gap-5 lg:flex-row"
-            >
-              {row.map((item, colIndex) => {
-                const isExpanded = expandedId === item.id;
-                const isSiblingYielding = rowHasExpanded && !isExpanded;
-                return (
-                  <ExperimentBox
-                    key={item.id}
-                    item={item}
-                    colIndex={colIndex}
-                    isExpanded={isExpanded}
-                    isSiblingYielding={isSiblingYielding}
-                    isRevealed={revealedIds.has(item.id)}
-                    onReveal={handleReveal}
-                    onToggleExpand={setExpandedId}
-                    onClose={() => setExpandedId(null)}
-                  />
-                );
-              })}
-            </div>
-          );
-        })}
-      </div>
+      <CursorFollowScope defaultLabel="View Details" className="w-full">
+        <div className="flex w-full flex-col gap-4 sm:gap-5">
+          {PLAY_EXPERIMENT_ROWS.map((row, rowIndex) => {
+            const rowHasExpanded = row.some((item) => item.id === expandedId);
+            return (
+              <div
+                key={rowIndex}
+                className="flex w-full flex-col gap-4 sm:gap-5 lg:flex-row"
+              >
+                {row.map((item, colIndex) => {
+                  const isExpanded = expandedId === item.id;
+                  const isSiblingYielding = rowHasExpanded && !isExpanded;
+                  return (
+                    <ExperimentBox
+                      key={item.id}
+                      item={item}
+                      colIndex={colIndex}
+                      isExpanded={isExpanded}
+                      isSiblingYielding={isSiblingYielding}
+                      isRevealed={revealedIds.has(item.id)}
+                      onReveal={handleReveal}
+                      onToggleExpand={setExpandedId}
+                      onClose={() => setExpandedId(null)}
+                    />
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
+      </CursorFollowScope>
     </section>
   );
 }

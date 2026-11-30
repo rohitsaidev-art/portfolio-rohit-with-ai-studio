@@ -1508,6 +1508,96 @@ function ProjectCardSpecimen({
 }
 
 /* ==========================================================================
+   C1b. Project Card V2 Specimen (Top Title/Summary + Bottom Chips & Hover Arrow)
+   ========================================================================== */
+function ProjectCardV2Specimen({
+  onPreviewNavigate,
+}: {
+  onPreviewNavigate: (path: string) => void;
+}) {
+  const [viewMode, setViewMode] = useState<'v2' | 'compare'>('v2');
+  const [projectIndex, setProjectIndex] = useState<string>('0');
+  const project = PROJECTS[Number(projectIndex)] ?? PROJECTS[0];
+
+  return (
+    <div>
+      <ControlBar>
+        <MiniChoiceGroup
+          ariaLabel="ProjectCard V2 preview mode"
+          value={viewMode}
+          onChange={setViewMode}
+          options={[
+            { id: 'v2', label: 'V2 Solo' },
+            { id: 'compare', label: 'V1 vs V2' },
+          ]}
+        />
+        <MiniChoiceGroup
+          ariaLabel="Select real case study for V2"
+          value={projectIndex}
+          onChange={setProjectIndex}
+          options={[
+            { id: '0', label: PROJECTS[0].title },
+            { id: '1', label: PROJECTS[1].title },
+            { id: '3', label: PROJECTS[3].title },
+          ]}
+        />
+      </ControlBar>
+
+      {viewMode === 'compare' ? (
+        <div className="mx-auto grid max-w-[760px] grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--apple-label-tertiary)]">
+              V1 · Bottom Title
+            </p>
+            <ProjectCard
+              project={project}
+              onNavigate={onPreviewNavigate}
+              layoutVersion="v1"
+              mediaClassName="aspect-[4/5.05]"
+              cardClassName="rounded-[24px]"
+              density="compact"
+              disableScrollReveal
+              eagerImage
+              index={0}
+            />
+          </div>
+          <div>
+            <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--apple-label-tertiary)]">
+              V2 · Top Title + Bottom Chips &amp; Arrow
+            </p>
+            <ProjectCard
+              project={project}
+              onNavigate={onPreviewNavigate}
+              layoutVersion="v2"
+              mediaClassName="aspect-[4/5.05]"
+              cardClassName="rounded-[24px]"
+              density="compact"
+              disableScrollReveal
+              eagerImage
+              index={1}
+            />
+          </div>
+        </div>
+      ) : (
+        <div className="mx-auto max-w-[360px]">
+          <ProjectCard
+            project={project}
+            onNavigate={onPreviewNavigate}
+            layoutVersion="v2"
+            mediaClassName="aspect-[4/5.05]"
+            cardClassName="rounded-[24px]"
+            density="compact"
+            disableScrollReveal
+            eagerImage
+            index={0}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ==========================================================================
    C2. Related Project Cards Specimen (Real Production Component)
    ========================================================================== */
 function RelatedProjectsSpecimen({
@@ -2216,6 +2306,8 @@ export function renderPrimarySpecimen({
           onPreviewNavigate={onPreviewNavigate}
         />
       );
+    case 'project-card-v2':
+      return <ProjectCardV2Specimen onPreviewNavigate={onPreviewNavigate} />;
     case 'related-project-cards':
       return <RelatedProjectsSpecimen onPreviewNavigate={onPreviewNavigate} />;
     case 'feature-editorial-cards':

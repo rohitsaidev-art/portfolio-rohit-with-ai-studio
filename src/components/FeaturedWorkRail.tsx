@@ -17,6 +17,7 @@ import {
   type HomeLiquidLensDeckHandle,
 } from './HomeLiquidLensDeck';
 import { ProjectCard } from './ProjectCard';
+import { CursorFollowScope } from './CursorFollowScope';
 
 type RailVariant = 'v2' | 'v1';
 
@@ -334,17 +335,23 @@ export function FeaturedWorkRail({
         aria-label="Selected work"
         className="scroll-mt-[var(--scroll-offset-header)] bg-transparent py-8 sm:py-12"
       >
-        <div className="mx-auto grid max-w-[1160px] grid-cols-1 gap-6 px-5 sm:px-8 md:grid-cols-2">
-          {projects.map((project, index) => (
-            <ProjectCard
-              key={project.slug}
-              project={project}
-              onNavigate={onNavigate}
-              variant="standard"
-              index={index}
-            />
-          ))}
-        </div>
+        <CursorFollowScope
+          defaultLabel="View Details"
+          className="mx-auto max-w-[1160px] px-5 sm:px-8"
+        >
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            {projects.map((project, index) => (
+              <div key={project.slug} data-cursor-target="">
+                <ProjectCard
+                  project={project}
+                  onNavigate={onNavigate}
+                  variant="standard"
+                  index={index}
+                />
+              </div>
+            ))}
+          </div>
+        </CursorFollowScope>
       </section>
     );
   }
@@ -368,39 +375,42 @@ export function FeaturedWorkRail({
           onPrefetchCaseStudy={prefetchCaseStudyPage}
         />
       ) : (
-        <div
-          ref={v1WrapperRef}
-          className="relative h-[315px] w-full sm:h-[520px] lg:h-[690px] xl:h-[810px]"
-        >
-          <FlexCarousel
-            className="featured-work-carousel"
-            items={carouselItems}
-            preset={HOME_FLEX_CAROUSEL_CONFIG.preset}
-            intro={HOME_FLEX_CAROUSEL_CONFIG.intro}
-            cardHeight={cardHeight}
-            gap={HOME_FLEX_CAROUSEL_CONFIG.gap}
-            radius={HOME_FLEX_CAROUSEL_CONFIG.radius}
-            fit={HOME_FLEX_CAROUSEL_CONFIG.fit}
-            lensWidth={HOME_FLEX_CAROUSEL_CONFIG.lensWidth}
-            lensHeight={HOME_FLEX_CAROUSEL_CONFIG.lensHeight}
-            tilt={HOME_FLEX_CAROUSEL_CONFIG.tilt}
-            roundness={HOME_FLEX_CAROUSEL_CONFIG.roundness}
-            bend={HOME_FLEX_CAROUSEL_CONFIG.bend}
-            reach={HOME_FLEX_CAROUSEL_CONFIG.reach}
-            curl={HOME_FLEX_CAROUSEL_CONFIG.curl}
-            dispersion={HOME_FLEX_CAROUSEL_CONFIG.dispersion}
-            liquid={HOME_FLEX_CAROUSEL_CONFIG.liquid}
-            squeeze={HOME_FLEX_CAROUSEL_CONFIG.squeeze}
-            followCursor={HOME_FLEX_CAROUSEL_CONFIG.followCursor}
-            focusOnClick={HOME_FLEX_CAROUSEL_CONFIG.focusOnClick}
-            autoplay={!isPaused}
-            interval={HOME_FLEX_CAROUSEL_CONFIG.interval}
-            captions={HOME_FLEX_CAROUSEL_CONFIG.captions}
-            captureWheel={HOME_FLEX_CAROUSEL_CONFIG.captureWheel}
-            onSelect={handleCardSelect}
-            onFocusReady={handleCardFocusReady}
-          />
-        </div>
+        <CursorFollowScope defaultLabel="View Details" className="w-full">
+          <div
+            ref={v1WrapperRef}
+            data-cursor-target=""
+            className="relative h-[315px] w-full sm:h-[520px] lg:h-[690px] xl:h-[810px]"
+          >
+            <FlexCarousel
+              className="featured-work-carousel"
+              items={carouselItems}
+              preset={HOME_FLEX_CAROUSEL_CONFIG.preset}
+              intro={HOME_FLEX_CAROUSEL_CONFIG.intro}
+              cardHeight={cardHeight}
+              gap={HOME_FLEX_CAROUSEL_CONFIG.gap}
+              radius={HOME_FLEX_CAROUSEL_CONFIG.radius}
+              fit={HOME_FLEX_CAROUSEL_CONFIG.fit}
+              lensWidth={HOME_FLEX_CAROUSEL_CONFIG.lensWidth}
+              lensHeight={HOME_FLEX_CAROUSEL_CONFIG.lensHeight}
+              tilt={HOME_FLEX_CAROUSEL_CONFIG.tilt}
+              roundness={HOME_FLEX_CAROUSEL_CONFIG.roundness}
+              bend={HOME_FLEX_CAROUSEL_CONFIG.bend}
+              reach={HOME_FLEX_CAROUSEL_CONFIG.reach}
+              curl={HOME_FLEX_CAROUSEL_CONFIG.curl}
+              dispersion={HOME_FLEX_CAROUSEL_CONFIG.dispersion}
+              liquid={HOME_FLEX_CAROUSEL_CONFIG.liquid}
+              squeeze={HOME_FLEX_CAROUSEL_CONFIG.squeeze}
+              followCursor={HOME_FLEX_CAROUSEL_CONFIG.followCursor}
+              focusOnClick={HOME_FLEX_CAROUSEL_CONFIG.focusOnClick}
+              autoplay={!isPaused}
+              interval={HOME_FLEX_CAROUSEL_CONFIG.interval}
+              captions={HOME_FLEX_CAROUSEL_CONFIG.captions}
+              captureWheel={HOME_FLEX_CAROUSEL_CONFIG.captureWheel}
+              onSelect={handleCardSelect}
+              onFocusReady={handleCardFocusReady}
+            />
+          </div>
+        </CursorFollowScope>
       )}
 
       {/* Tactile Transport Controls (Left) + Quiet Layout & Effect Switchers (Right) */}
