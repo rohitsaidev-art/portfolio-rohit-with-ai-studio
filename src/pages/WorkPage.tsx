@@ -4,6 +4,7 @@ import { Check, ChevronDown } from 'lucide-react';
 import { PROJECTS, type CaseStudyProject } from '../data/projects';
 import { ProjectCard } from '../components/ProjectCard';
 import { CursorFollowScope } from '../components/CursorFollowScope';
+import { TechTextHeading } from '../components/TechTextHeading';
 import {
   AnimatedAllWorkIcon,
   AnimatedBrandIdentityIcon,
@@ -214,7 +215,7 @@ export function WorkPage({ onNavigate }: WorkPageProps) {
     <div className="bg-[var(--apple-bg)]">
       {/* Work Index Header */}
       <header className="mx-auto max-w-[1160px] px-5 pb-5 pt-12 sm:px-8 sm:pb-6 sm:pt-16">
-        <h1 className="type-display">Work</h1>
+        <TechTextHeading text="Work" className="type-display" />
       </header>
 
       {/* Complete Filterable & Sortable 3-Column Archive */}

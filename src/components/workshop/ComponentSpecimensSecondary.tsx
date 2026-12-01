@@ -3,11 +3,21 @@ import { motion } from 'motion/react';
 import { PROJECTS, type PrototypeKind } from '../../data/projects';
 import { EXPERIMENTS } from '../../data/site';
 import { SPRING_SEGMENT } from '../../utils/motion';
-import { buildWaveformProfile, type NarrationSegment } from '../../utils/readAloud';
+import { buildNarrationTimeline, buildWaveformProfile, type NarrationSegment } from '../../utils/readAloud';
 import { playSuccessChime, playTick } from '../../utils/soundEngine';
 import { showToast } from '../../utils/toast';
-import { AudioPlayer } from '../AudioPlayer';
+import {
+  AudioPlayer,
+  type AudioPlayerProgressSnapshot,
+  type AudioPlayerSeekRequest,
+} from '../AudioPlayer';
 import { AudioWaveform, MiniAudioEqualizer } from '../AudioWaveform';
+import {
+  READ_ALOUD_HIGHLIGHT_VARIANTS,
+  ReadAloudTranscript,
+  type ReadAloudHighlightVariant,
+  type ReadAloudTranscriptBlock,
+} from '../ReadAloudTranscript';
 import { BeforeAfterComparator } from '../BeforeAfterComparator';
 import { CaseStudyDiagram } from '../CaseStudyDiagrams';
 import { CaseStudyPrototype } from '../CaseStudyPrototypes';
@@ -36,6 +46,8 @@ import { InteractiveBookSpecimen } from './InteractiveBookSpecimen';
 import { FoldedLetterSpecimen } from './FoldedLetterSpecimen';
 import { CrumpledPaperSpecimen } from './CrumpledPaperSpecimen';
 import { DeskCopierSpecimen } from './DeskCopierSpecimen';
+import { TopMeshGradientSpecimen } from './TopMeshGradientSpecimen';
+import { ArchitecturalTransitionSpecimen } from './ArchitecturalTransitionSpecimen';
 import { ColophonDrawer } from '../ColophonDrawer';
 import { CursorFollowScope } from '../CursorFollowScope';
 import { Lightbox, type LightboxImage } from '../Lightbox';
@@ -1544,6 +1556,186 @@ function CursorFollowerSpecimen() {
 }
 
 /* ==========================================================================
+   G8. Read-Aloud Transcript Sync (v1 Gray Focus, v2 Paper Yellow, v3 Word Sweep)
+   ========================================================================== */
+const READ_ALOUD_SPECIMEN_BLOCKS: readonly ReadAloudTranscriptBlock[] = [
+  {
+    id: 'ra-overview',
+    eyebrow: '01 · Overview',
+    heading: 'Spatial Floor Coordination',
+    text: 'StallSync replaces scattered spreadsheets with one shared floor canvas. Organizers inspect vendor power needs, aisle clearance of 2.5m, and load-in windows in a single unified view.',
+  },
+  {
+    id: 'ra-challenge',
+    eyebrow: '02 · The Challenge',
+    heading: 'Eliminating Mid-Setup Drift',
+    text: 'Static floor PDFs went stale whenever last-minute booth swaps occurred on event morning. Coordinators needed instant visibility into every lock, hold, and electrical drop without extra status calls.',
+  },
+  {
+    id: 'ra-approach',
+    eyebrow: '03 · Design Approach',
+    heading: 'Calm Hierarchy During Audio Playback',
+    text: 'Anchored booth geometry stays fixed across desktop planning and mobile check-in. Readers who enable audio narration can skim ahead freely or click any sentence to jump straight to that moment.',
+  },
+];
+
+const READ_ALOUD_SPECIMEN_SEGMENTS: NarrationSegment[] =
+  READ_ALOUD_SPECIMEN_BLOCKS.map((block) => ({
+    id: block.id,
+    num: block.eyebrow?.split('·')[0]?.trim() ?? '01',
+    title: block.heading ?? 'Section',
+    text: block.text,
+  }));
+
+function ReadAloudTranscriptSpecimen() {
+  const [variant, setVariant] = useState<ReadAloudHighlightVariant>('v1');
+  const [previewState, setPreviewState] = useState<'preview' | 'idle'>('preview');
+  const [previewRatio, setPreviewRatio] = useState(0.26);
+  const [autoScroll, setAutoScroll] = useState(true);
+  const [snapshot, setSnapshot] = useState<AudioPlayerProgressSnapshot | null>(null);
+  const [seekRequest, setSeekRequest] = useState<AudioPlayerSeekRequest | null>(null);
+
+  const timeline = useMemo(
+    () => buildNarrationTimeline(READ_ALOUD_SPECIMEN_SEGMENTS),
+    [],
+  );
+
+  const activeVariantMeta = useMemo(
+    () =>
+      READ_ALOUD_HIGHLIGHT_VARIANTS.find((v) => v.id === variant) ??
+      READ_ALOUD_HIGHLIGHT_VARIANTS[0],
+    [variant],
+  );
+
+  const isLivePlaying = Boolean(snapshot?.isPlaying);
+  const effectiveListening = isLivePlaying || previewState === 'preview';
+  const effectiveRatio = isLivePlaying
+    ? (snapshot?.progressRatio ?? 0)
+    : previewRatio;
+
+  const handleSentenceSeek = (ratio: number) => {
+    playTick();
+    setPreviewState('preview');
+    setPreviewRatio(ratio);
+    setSeekRequest({
+      timeSec: ratio * timeline.totalDurationSec,
+      autoPlay: true,
+      nonce: Date.now(),
+    });
+  };
+
+  return (
+    <div className="space-y-4">
+      <ControlBar>
+        <MiniChoiceGroup
+          ariaLabel="Read-aloud highlight variation"
+          value={variant}
+          onChange={setVariant}
+          options={READ_ALOUD_HIGHLIGHT_VARIANTS.map((item) => ({
+            id: item.id,
+            label: item.label,
+          }))}
+        />
+
+        <MiniChoiceGroup
+          ariaLabel="Transcript highlight state"
+          value={isLivePlaying ? 'preview' : previewState}
+          onChange={(next) => {
+            setPreviewState(next);
+          }}
+          options={[
+            { id: 'preview', label: 'Listening Preview' },
+            { id: 'idle', label: 'Static Reading' },
+          ]}
+        />
+
+        <button
+          type="button"
+          aria-pressed={autoScroll}
+          onClick={() => {
+            playTick();
+            setAutoScroll((prev) => !prev);
+          }}
+          className="apple-link rounded-[8px] border border-[var(--apple-separator)] bg-[var(--apple-surface-elevated)] px-2.5 py-1 text-[12px] font-medium text-[var(--apple-label-primary)]"
+        >
+          Follow Active Line: {autoScroll ? 'On' : 'Off'}
+        </button>
+      </ControlBar>
+
+      <div className="rounded-[22px] border border-[var(--apple-separator)] bg-[var(--apple-surface-elevated)] p-5 shadow-[var(--shadow-apple-subtle)] sm:p-7">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--apple-separator-subtle)] pb-3.5">
+          <div>
+            <p className="text-[13px] font-semibold tracking-[-0.012em] text-[var(--apple-label-primary)]">
+              {activeVariantMeta.shortTitle}
+            </p>
+            <p className="mt-0.5 text-[12px] text-[var(--apple-label-secondary)]">
+              {activeVariantMeta.description}
+            </p>
+          </div>
+          <span className="shrink-0 rounded-full bg-[var(--apple-bg-secondary)] px-2.5 py-1 font-mono text-[11px] font-medium tabular-nums text-[var(--apple-label-secondary)]">
+            {isLivePlaying
+              ? `Live Audio · ${Math.round(effectiveRatio * 100)}%`
+              : previewState === 'preview'
+                ? `Silent Preview · ${Math.round(effectiveRatio * 100)}%`
+                : 'Resting Prose'}
+          </span>
+        </div>
+
+        <ReadAloudTranscript
+          variant={variant}
+          isListening={effectiveListening}
+          progressRatio={effectiveRatio}
+          blocks={READ_ALOUD_SPECIMEN_BLOCKS}
+          onSeekProgress={handleSentenceSeek}
+          autoScroll={autoScroll}
+        />
+
+        <div className="mt-6 border-t border-[var(--apple-separator-subtle)] pt-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <label
+              htmlFor="ra-specimen-scrub"
+              className="text-[11.5px] font-medium text-[var(--apple-label-secondary)]"
+            >
+              Scrub silent preview position (or press Play below for live voice sync)
+            </label>
+            <input
+              id="ra-specimen-scrub"
+              type="range"
+              min={0}
+              max={100}
+              value={Math.round(effectiveRatio * 100)}
+              onChange={(e) => {
+                const ratio = Number(e.target.value) / 100;
+                setPreviewState('preview');
+                setPreviewRatio(ratio);
+                if (isLivePlaying) {
+                  setSeekRequest({
+                    timeSec: ratio * timeline.totalDurationSec,
+                    autoPlay: false,
+                    nonce: Date.now(),
+                  });
+                }
+              }}
+              aria-label="Preview transcript progress position"
+              className="h-1.5 w-44 cursor-pointer accent-[var(--apple-blue)]"
+            />
+          </div>
+
+          <AudioPlayer
+            variant="contextual-floating"
+            contextualDisplayMode="inline"
+            title="StallSync Transcript Demo"
+            segments={READ_ALOUD_SPECIMEN_SEGMENTS}
+            onProgressChange={setSnapshot}
+            seekRequest={seekRequest}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ==========================================================================
    H1. Section Headers & Hairline Dividers
    ========================================================================== */
 function SectionHeadersSpecimen() {
@@ -1898,6 +2090,12 @@ export function renderSecondarySpecimen({
       return <ReadingDepthSpecimen />;
     case 'cursor-follower':
       return <CursorFollowerSpecimen />;
+    case 'read-aloud-transcript':
+      return <ReadAloudTranscriptSpecimen />;
+    case 'top-mesh-gradient':
+      return <TopMeshGradientSpecimen />;
+    case 'architectural-page-transition':
+      return <ArchitecturalTransitionSpecimen />;
     case 'section-headers-dividers':
       return <SectionHeadersSpecimen />;
     case 'structured-tables-lists':

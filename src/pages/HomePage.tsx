@@ -1,14 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { motion } from 'motion/react';
 import { PROJECTS } from '../data/projects';
 import { SITE_CONFIG } from '../data/site';
 import { FeaturedWorkRail } from '../components/FeaturedWorkRail';
 import { StickyTestimonialsWall } from '../components/StickyTestimonialsWall';
 import { AboutJournalBook } from '../components/AboutJournalBook';
-import { ChevronRight, Copy } from 'lucide-react';
-import { AnimatedCheckIcon } from '../components/icons/AnimatedLucide';
-import { playSuccessChime } from '../utils/soundEngine';
-import { showToast } from '../utils/toast';
+import { CopyEmailButton } from '../components/CopyEmailButton';
+import { TechTextHeading } from '../components/TechTextHeading';
+import { ChevronRight } from 'lucide-react';
 import { EASE_APPLE, VIEWPORT_REVEAL } from '../utils/motion';
 
 interface HomePageProps {
@@ -23,8 +22,6 @@ const FEATURED_PROJECT_SLUGS = [
 ] as const;
 
 export function HomePage({ onNavigate }: HomePageProps) {
-  const [copiedEmail, setCopiedEmail] = useState(false);
-
   const featuredProjects = useMemo(() => {
     const bySlug = new Map(PROJECTS.map((project) => [project.slug, project]));
     return FEATURED_PROJECT_SLUGS.map((slug) => bySlug.get(slug)).filter(
@@ -32,31 +29,15 @@ export function HomePage({ onNavigate }: HomePageProps) {
     );
   }, []);
 
-  const handleCopyEmail = async () => {
-    try {
-      await navigator.clipboard.writeText(SITE_CONFIG.email);
-      playSuccessChime();
-      setCopiedEmail(true);
-      showToast({ message: `Copied ${SITE_CONFIG.email}`, tone: 'success' });
-      window.setTimeout(() => setCopiedEmail(false), 2200);
-    } catch {
-      setCopiedEmail(false);
-    }
-  };
-
   return (
     <div className="bg-[var(--apple-bg)]">
       {/* Hero Section — Compact Left-Aligned Designer Intro */}
       <section className="relative bg-[var(--apple-bg)]">
-        <div className="mx-auto max-w-[1160px] px-5 pb-10 pt-12 text-left sm:px-8 sm:pb-12 sm:pt-16">
-        <motion.h1
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.36, ease: EASE_APPLE }}
+        <div className="mx-auto max-w-[1160px] px-5 pb-6 pt-8 text-left sm:px-8 sm:pb-8 sm:pt-10">
+        <TechTextHeading
+          text={SITE_CONFIG.hero.headline}
           className="type-display max-w-[26ch] text-balance"
-        >
-          {SITE_CONFIG.hero.headline}
-        </motion.h1>
+        />
 
         <motion.p
           initial={{ opacity: 0, y: 8 }}
@@ -177,54 +158,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                   Start a project inquiry
                 </a>
 
-                <button
-                  type="button"
-                  onClick={handleCopyEmail}
-                  aria-live="polite"
-                  data-copied={copiedEmail ? 'true' : 'false'}
-                  className={`copy-email-btn relative inline-grid min-h-[44px] shrink-0 cursor-pointer place-items-center overflow-hidden whitespace-nowrap rounded-full border px-4 text-[14px] font-medium tracking-[-0.012em] transition-[background-color,border-color,color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] sm:px-5 sm:text-[15px] ${
-                    copiedEmail
-                      ? 'border-[var(--apple-success)]/35 bg-[var(--apple-success)]/[0.1] text-[var(--apple-success)]'
-                      : 'border-transparent bg-[var(--apple-control-tonal)] text-[var(--apple-label-primary)] hover:bg-[var(--apple-control-tonal-hover)]'
-                  }`}
-                >
-                  {/* Idle state — holds stable intrinsic button width */}
-                  <span
-                    aria-hidden={copiedEmail}
-                    className={`col-start-1 row-start-1 inline-flex items-center gap-2 transition-[opacity,transform,filter] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${
-                      copiedEmail
-                        ? '-translate-y-1.5 opacity-0 blur-[2px]'
-                        : 'translate-y-0 opacity-100 blur-0'
-                    }`}
-                  >
-                    <Copy
-                      size={14.5}
-                      strokeWidth={1.75}
-                      className="text-[var(--apple-label-secondary)]"
-                      aria-hidden="true"
-                    />
-                    <span>{SITE_CONFIG.email}</span>
-                  </span>
-
-                  {/* Confirmed state — morphs smoothly into place with zero width jump */}
-                  <span
-                    aria-hidden={!copiedEmail}
-                    className={`col-start-1 row-start-1 inline-flex items-center gap-2 transition-[opacity,transform,filter] duration-220 ease-[cubic-bezier(0.23,1,0.32,1)] ${
-                      copiedEmail
-                        ? 'translate-y-0 opacity-100 blur-0'
-                        : 'translate-y-1.5 opacity-0 blur-[2px]'
-                    }`}
-                  >
-                    <span className="inline-flex h-[18px] w-[18px] items-center justify-center rounded-full bg-[var(--apple-success)]/15 text-[var(--apple-success)]">
-                      <AnimatedCheckIcon
-                        size={12}
-                        strokeWidth={2.4}
-                        animate={copiedEmail}
-                      />
-                    </span>
-                    <span>Copied to clipboard</span>
-                  </span>
-                </button>
+                <CopyEmailButton />
               </div>
 
               <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 text-[14px] font-medium text-[var(--apple-label-secondary)] lg:justify-end">

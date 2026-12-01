@@ -1,7 +1,14 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion } from 'motion/react';
-import { EASE_APPLE } from '../utils/motion';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { EASE_APPLE, EASE_EXIT } from '../utils/motion';
 import { playTick } from '../utils/soundEngine';
 import { ChevronLeft, ChevronRight, Layers, X, ZoomIn, ZoomOut } from 'lucide-react';
 
@@ -27,6 +34,54 @@ interface LightboxProps {
 
 const ZOOM_STEPS = [1, 1.85] as const;
 
+const SLIDE_VARIANTS = {
+  enter: ({
+    dir,
+    reduced,
+  }: {
+    dir: number;
+    reduced: boolean;
+  }) =>
+    reduced
+      ? { opacity: 0 }
+      : {
+          x: `${dir * 10}%`,
+          opacity: 0,
+          scale: 0.985,
+        },
+  center: ({ reduced }: { dir: number; reduced: boolean }) => ({
+    x: '0%',
+    opacity: 1,
+    scale: 1,
+    transition: reduced
+      ? { duration: 0.14 }
+      : {
+          x: { duration: 0.38, ease: EASE_APPLE },
+          opacity: { duration: 0.28, ease: EASE_APPLE },
+          scale: { duration: 0.38, ease: EASE_APPLE },
+        },
+  }),
+  exit: ({
+    dir,
+    reduced,
+  }: {
+    dir: number;
+    reduced: boolean;
+  }) =>
+    reduced
+      ? { opacity: 0, transition: { duration: 0.12 } }
+      : {
+          x: `${dir * -10}%`,
+          opacity: 0,
+          scale: 0.985,
+          transition: {
+            x: { duration: 0.32, ease: EASE_APPLE },
+            opacity: { duration: 0.22, ease: EASE_EXIT },
+            scale: { duration: 0.32, ease: EASE_APPLE },
+          },
+        },
+};
+
 /**
  * Minimal, Apple-grade full-viewport media viewer for case study images,
  * interactive prototypes, and architecture plates.
@@ -34,7 +89,7 @@ const ZOOM_STEPS = [1, 1.85] as const;
  * Keyboard navigation:
  * - ArrowLeft / ArrowRight: step across all case study media
  * - Home / End: jump to first / last item
- * - 1–9: jump directly to item by index
+ * - 1-9: jump directly to item by index
  * - + / - / 0 / z: zoom controls on image plates
  * - Esc: dismiss & restore trigger focus
  * - Tab / Shift+Tab: contained focus trap
@@ -45,17 +100,55 @@ export function Lightbox({
   onClose,
   onSelectIndex,
 }: LightboxProps) {
+  const reduced = Boolean(useReducedMotion());
   const isOpen = activeIndex !== null && images[activeIndex] !== undefined;
   const [zoomIndex, setZoomIndex] = useState(0);
+  const [slideDirection, setSlideDirection] = useState<1 | -1>(1);
 
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const touchStartXRef = useRef<number | null>(null);
+  const prevIndexRef = useRef<number | null>(null);
+  const pendingDirectionRef = useRef<1 | -1 | null>(null);
 
   const activeItem = activeIndex !== null ? images[activeIndex] : null;
   const isNodeSlide = activeItem?.kind === 'node' && typeof activeItem.render === 'function';
   const zoomLevel = isNodeSlide ? 1 : ZOOM_STEPS[zoomIndex];
+
+  // Track direction synchronously before slide paint when navigating via keyboard, filmstrip, or buttons
+  useLayoutEffect(() => {
+    if (!isOpen || activeIndex === null) {
+      prevIndexRef.current = null;
+      pendingDirectionRef.current = null;
+      return;
+    }
+    const prev = prevIndexRef.current;
+    if (prev !== null && prev !== activeIndex) {
+      if (pendingDirectionRef.current !== null) {
+        setSlideDirection(pendingDirectionRef.current);
+      } else {
+        setSlideDirection(activeIndex > prev ? 1 : -1);
+      }
+    }
+    pendingDirectionRef.current = null;
+    prevIndexRef.current = activeIndex;
+  }, [activeIndex, isOpen]);
+
+  // Preload adjacent image slides so Next/Prev never flashes or reflows
+  useEffect(() => {
+    if (!isOpen || activeIndex === null || images.length <= 1) return;
+    const neighbors = [
+      images[(activeIndex + 1) % images.length],
+      images[(activeIndex - 1 + images.length) % images.length],
+    ];
+    for (const item of neighbors) {
+      if (item && item.kind !== 'node' && item.src) {
+        const img = new Image();
+        img.src = item.src;
+      }
+    }
+  }, [activeIndex, images, isOpen]);
 
   // Reset zoom whenever media item changes or viewer closes
   useEffect(() => {
@@ -123,17 +216,25 @@ export function Lightbox({
     });
   }, [isNodeSlide]);
 
+  const selectWithDirection = useCallback(
+    (nextIndex: number, direction: 1 | -1) => {
+      pendingDirectionRef.current = direction;
+      setSlideDirection(direction);
+      playTick();
+      onSelectIndex(nextIndex);
+    },
+    [onSelectIndex],
+  );
+
   const goNext = useCallback(() => {
     if (activeIndex === null || images.length <= 1) return;
-    playTick();
-    onSelectIndex((activeIndex + 1) % images.length);
-  }, [activeIndex, images.length, onSelectIndex]);
+    selectWithDirection((activeIndex + 1) % images.length, 1);
+  }, [activeIndex, images.length, selectWithDirection]);
 
   const goPrev = useCallback(() => {
     if (activeIndex === null || images.length <= 1) return;
-    playTick();
-    onSelectIndex((activeIndex - 1 + images.length) % images.length);
-  }, [activeIndex, images.length, onSelectIndex]);
+    selectWithDirection((activeIndex - 1 + images.length) % images.length, -1);
+  }, [activeIndex, images.length, selectWithDirection]);
 
   // Full keyboard navigation + Tab focus trap
   useEffect(() => {
@@ -168,8 +269,7 @@ export function Lightbox({
 
       if (event.key === 'Home' && images.length > 1 && activeIndex !== 0) {
         event.preventDefault();
-        playTick();
-        onSelectIndex(0);
+        selectWithDirection(0, -1);
         return;
       }
 
@@ -179,12 +279,11 @@ export function Lightbox({
         activeIndex !== images.length - 1
       ) {
         event.preventDefault();
-        playTick();
-        onSelectIndex(images.length - 1);
+        selectWithDirection(images.length - 1, 1);
         return;
       }
 
-      // Direct numeric jump (1–9) across media plates
+      // Direct numeric jump (1-9) across media plates
       if (
         !event.metaKey &&
         !event.ctrlKey &&
@@ -195,8 +294,7 @@ export function Lightbox({
         const idx = Number(event.key) - 1;
         if (idx < images.length && idx !== activeIndex) {
           event.preventDefault();
-          playTick();
-          onSelectIndex(idx);
+          selectWithDirection(idx, idx > activeIndex ? 1 : -1);
           return;
         }
       }
@@ -251,7 +349,7 @@ export function Lightbox({
     images.length,
     isNodeSlide,
     onClose,
-    onSelectIndex,
+    selectWithDirection,
     goNext,
     goPrev,
     handleZoomIn,
@@ -287,6 +385,7 @@ export function Lightbox({
   const formattedIndex =
     activeIndex !== null ? String(activeIndex + 1).padStart(2, '0') : '01';
   const formattedTotal = String(images.length).padStart(2, '0');
+  const slideCustom = { dir: slideDirection, reduced };
 
   return createPortal(
     <AnimatePresence>
@@ -298,9 +397,18 @@ export function Lightbox({
           aria-label={activeItem.label ? `${activeItem.label}, Media viewer` : 'Media viewer'}
           data-modal-open="true"
           initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.2, ease: EASE_APPLE }}
+          animate={{
+            opacity: 1,
+            transition: reduced
+              ? { duration: 0.14 }
+              : { duration: 0.34, ease: EASE_APPLE },
+          }}
+          exit={{
+            opacity: 0,
+            transition: reduced
+              ? { duration: 0.12 }
+              : { duration: 0.24, ease: EASE_EXIT },
+          }}
           onClick={onClose}
           className="fixed inset-0 z-[90] flex flex-col justify-between bg-[#09090B]/92 backdrop-blur-2xl print:hidden"
         >
@@ -309,8 +417,22 @@ export function Lightbox({
             {`Item ${activeIndex + 1} of ${images.length}: ${activeItem.label ?? activeItem.alt}`}
           </div>
 
-          {/* Minimal Floating Top Bar — no bordered box, pure translucent glass chrome */}
-          <div
+          {/* Minimal Floating Top Bar */}
+          <motion.div
+            initial={reduced ? false : { opacity: 0, y: -6 }}
+            animate={{
+              opacity: 1,
+              y: 0,
+              transition: reduced
+                ? { duration: 0.14 }
+                : { duration: 0.34, ease: EASE_APPLE },
+            }}
+            exit={{
+              opacity: 0,
+              transition: reduced
+                ? { duration: 0.12 }
+                : { duration: 0.18, ease: EASE_EXIT },
+            }}
             onClick={(e) => e.stopPropagation()}
             className="relative z-20 flex items-center justify-between px-4 py-4 sm:px-7 sm:py-5"
           >
@@ -334,7 +456,7 @@ export function Lightbox({
               )}
             </div>
 
-            {/* Compact frosted dark-glass pill matching Open-Book controls */}
+            {/* Compact frosted dark-glass pill */}
             <div className="inline-flex items-center gap-1 rounded-full border border-white/[0.12] bg-white/[0.07] p-1 backdrop-blur-xl">
               {!isNodeSlide && (
                 <>
@@ -368,13 +490,32 @@ export function Lightbox({
                 <X size={16} strokeWidth={1.85} aria-hidden="true" />
               </button>
             </div>
-          </div>
+          </motion.div>
 
-          {/* Center Media Stage */}
-          <div
+          {/* Center Media Stage — gentle eased scale/opacity on open/close + bounded directional slide */}
+          <motion.div
+            initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.95, y: 10 }}
+            animate={{
+              opacity: 1,
+              scale: 1,
+              y: 0,
+              transition: reduced
+                ? { duration: 0.14 }
+                : { duration: 0.38, ease: EASE_APPLE },
+            }}
+            exit={
+              reduced
+                ? { opacity: 0, transition: { duration: 0.12 } }
+                : {
+                    opacity: 0,
+                    scale: 0.96,
+                    y: 6,
+                    transition: { duration: 0.24, ease: EASE_EXIT },
+                  }
+            }
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
-            className="relative flex min-h-0 flex-1 items-center justify-center px-4 sm:px-16"
+            className="relative flex min-h-0 flex-1 items-center justify-center"
           >
             {/* Floating Edge Navigation Chevrons */}
             {images.length > 1 && (
@@ -406,63 +547,89 @@ export function Lightbox({
               </>
             )}
 
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={`${activeIndex}-${activeItem.src}-${activeItem.label ?? ''}`}
-                initial={{ opacity: 0, scale: 0.985 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.99 }}
-                transition={{ duration: 0.16, ease: EASE_APPLE }}
-                onClick={(e) => e.stopPropagation()}
-                className={
-                  isNodeSlide
-                    ? 'max-h-[76vh] w-full max-w-[1020px] overflow-y-auto rounded-[24px] bg-[var(--apple-bg)] p-4 text-[var(--apple-label-primary)] ring-1 ring-white/[0.12] sm:p-6'
-                    : zoomLevel > 1
-                      ? 'flex max-h-[78vh] max-w-[90vw] items-start justify-start overflow-auto rounded-[16px]'
-                      : 'flex max-h-[78vh] max-w-[88vw] items-center justify-center'
-                }
+            {/* Fixed-bounds relative stage prevents vertical/horizontal layout jitter during popLayout slides */}
+            <div className="relative h-full w-full overflow-hidden">
+              <AnimatePresence
+                mode="popLayout"
+                initial={false}
+                custom={slideCustom}
               >
-                {isNodeSlide && activeItem.render ? (
-                  <div className="[&>*:first-child]:mt-0">{activeItem.render()}</div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={handleToggleZoom}
-                    aria-label={
-                      zoomLevel > 1
-                        ? 'Reset image zoom to 100%'
-                        : 'Zoom in on image'
+                <motion.div
+                  key={`${activeIndex}-${activeItem.src}-${activeItem.label ?? ''}`}
+                  custom={slideCustom}
+                  variants={SLIDE_VARIANTS}
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
+                  className="pointer-events-none absolute inset-0 flex items-center justify-center px-4 sm:px-16"
+                >
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    className={
+                      isNodeSlide
+                        ? 'pointer-events-auto max-h-[76vh] w-full max-w-[1020px] overflow-y-auto rounded-[24px] bg-[var(--apple-bg)] p-4 text-[var(--apple-label-primary)] ring-1 ring-white/[0.12] sm:p-6'
+                        : zoomLevel > 1
+                          ? 'pointer-events-auto flex max-h-[78vh] max-w-[90vw] items-start justify-start overflow-auto rounded-[16px]'
+                          : 'pointer-events-auto flex max-h-[78vh] max-w-[88vw] items-center justify-center'
                     }
-                    className={`block overflow-hidden rounded-[14px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${
-                      zoomLevel > 1 ? 'cursor-zoom-out' : 'cursor-zoom-in'
-                    }`}
                   >
-                    <img
-                      src={activeItem.src}
-                      alt={activeItem.alt}
-                      referrerPolicy="no-referrer"
-                      style={
-                        zoomLevel > 1
-                          ? {
-                              width: `${Math.round(zoomLevel * 100)}%`,
-                              maxWidth: 'none',
-                            }
-                          : undefined
-                      }
-                      className={`block rounded-[14px] object-contain ${
-                        zoomLevel === 1
-                          ? 'max-h-[76vh] w-auto max-w-[86vw]'
-                          : 'h-auto'
-                      }`}
-                    />
-                  </button>
-                )}
-              </motion.div>
-            </AnimatePresence>
-          </div>
+                    {isNodeSlide && activeItem.render ? (
+                      <div className="[&>*:first-child]:mt-0">{activeItem.render()}</div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleToggleZoom}
+                        aria-label={
+                          zoomLevel > 1
+                            ? 'Reset image zoom to 100%'
+                            : 'Zoom in on image'
+                        }
+                        className={`block overflow-hidden rounded-[14px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${
+                          zoomLevel > 1 ? 'cursor-zoom-out' : 'cursor-zoom-in'
+                        }`}
+                      >
+                        <img
+                          src={activeItem.src}
+                          alt={activeItem.alt}
+                          referrerPolicy="no-referrer"
+                          style={
+                            zoomLevel > 1
+                              ? {
+                                  width: `${Math.round(zoomLevel * 100)}%`,
+                                  maxWidth: 'none',
+                                }
+                              : undefined
+                          }
+                          className={`block rounded-[14px] object-contain ${
+                            zoomLevel === 1
+                              ? 'max-h-[76vh] w-auto max-w-[86vw]'
+                              : 'h-auto'
+                          }`}
+                        />
+                      </button>
+                    )}
+                  </div>
+                </motion.div>
+              </AnimatePresence>
+            </div>
+          </motion.div>
 
           {/* Minimal Floating Bottom Caption + Compact Filmstrip + Keyboard Hint */}
-          <div
+          <motion.div
+            initial={reduced ? false : { opacity: 0, y: 8 }}
+            animate={{
+              opacity: 1,
+              y: 0,
+              transition: reduced
+                ? { duration: 0.14 }
+                : { duration: 0.34, ease: EASE_APPLE },
+            }}
+            exit={{
+              opacity: 0,
+              transition: reduced
+                ? { duration: 0.12 }
+                : { duration: 0.18, ease: EASE_EXIT },
+            }}
             onClick={(e) => e.stopPropagation()}
             className="relative z-20 flex flex-col items-center gap-3 px-5 pb-5 pt-3 sm:px-8 sm:pb-6"
           >
@@ -489,9 +656,8 @@ export function Lightbox({
                       aria-selected={selected}
                       aria-label={`View ${item.label ?? item.alt} (${idx + 1} of ${images.length})`}
                       onClick={() => {
-                        if (!selected) {
-                          playTick();
-                          onSelectIndex(idx);
+                        if (!selected && activeIndex !== null) {
+                          selectWithDirection(idx, idx > activeIndex ? 1 : -1);
                         }
                       }}
                       className={`relative shrink-0 overflow-hidden transition-[opacity,transform,border-color,background-color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 active:scale-[0.96] ${
@@ -534,7 +700,7 @@ export function Lightbox({
                   : '← → Browse media · + / − Zoom · Esc Close'
                 : '+ / − Zoom · Esc Close'}
             </p>
-          </div>
+          </motion.div>
         </motion.div>
       )}
     </AnimatePresence>,

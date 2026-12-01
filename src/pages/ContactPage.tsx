@@ -8,6 +8,7 @@ import {
   type ContactFormValues,
 } from '../utils/portfolio';
 import { LocalTimeClock } from '../components/LocalTimeClock';
+import { TechTextHeading } from '../components/TechTextHeading';
 import { EASE_APPLE } from '../utils/motion';
 import { prefersReducedMotion } from '../utils/scroll';
 import { playSuccessChime, playTap, playTick } from '../utils/soundEngine';
@@ -117,9 +118,10 @@ export function ContactPage() {
           <p className="type-eyebrow text-[var(--apple-link)]">
             Contact
           </p>
-          <h1 className="type-title-1 measure-title mt-3">
-            Let’s talk about what you are building.
-          </h1>
+          <TechTextHeading
+            text="Let’s talk about what you are building."
+            className="type-title-1 measure-title mt-3"
+          />
           <p className="type-lead measure-lead mt-5">
             Share a few lines about the product, timeline, or question on your mind. {SITE_CONFIG.responseTime}
           </p>

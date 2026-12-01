@@ -8,6 +8,7 @@ import {
 } from '../data/site';
 import { LocalTimeClock } from '../components/LocalTimeClock';
 import { AboutJournalBook } from '../components/AboutJournalBook';
+import { TechTextHeading } from '../components/TechTextHeading';
 import { ArrowLeft, ArrowRight, Printer } from 'lucide-react';
 import { EASE_APPLE } from '../utils/motion';
 import { playTick } from '../utils/soundEngine';
@@ -84,9 +85,11 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
 
         <div className="mt-4 grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12 print:block">
           <div className="lg:col-span-7">
-            <h1 className="type-title-1 measure-title [text-wrap:balance]">
-              {ABOUT_CONTENT.headline}
-            </h1>
+            <TechTextHeading
+              text={ABOUT_CONTENT.headline}
+              showLabels={false}
+              className="type-title-1 measure-title [text-wrap:balance]"
+            />
 
             <p className="type-lead measure-lead mt-4">
               {ABOUT_CONTENT.lead}

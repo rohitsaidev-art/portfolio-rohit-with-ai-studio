@@ -4,6 +4,7 @@ import { JOURNAL_NOTES, type JournalArticle } from '../data/notes';
 import { AudioPlayer } from '../components/AudioPlayer';
 import { MiniAudioEqualizer } from '../components/AudioWaveform';
 import { ReaderComfortPopover } from '../components/ReaderComfortPopover';
+import { TechTextHeading } from '../components/TechTextHeading';
 import { ArrowUpRight, ChevronLeft } from 'lucide-react';
 import { getNoteMetrics, getRelatedNotes } from '../utils/portfolio';
 import type { NarrationSegment } from '../utils/readAloud';
@@ -109,9 +110,11 @@ export function NoteDetailPage({ article, onNavigate }: NoteDetailPageProps) {
             <span className="tabular-nums">{metrics.readMinutes} min read</span>
           </div>
 
-          <h1 className="type-display measure-title mt-3 [text-wrap:balance]">
-            {article.title}
-          </h1>
+          <TechTextHeading
+            key={article.slug}
+            text={article.title}
+            className="type-display measure-title mt-3 [text-wrap:balance]"
+          />
 
           <p className="type-lead measure-lead mt-5 [text-wrap:balance]">
             {article.subtitle}

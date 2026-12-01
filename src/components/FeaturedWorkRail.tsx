@@ -113,10 +113,9 @@ const HOME_CARD_LAYOUT: CardTextureLayout = 'editorial-split';
 
 /**
  * Homepage Featured Work showcase.
- * Uses the promoted Bottom-Anchored card layout (heading, byline, category chips,
- * and testimonial all anchored cleanly to the bottom edge) with:
- * - Left: Apple-grade circular transport controls (Previous, Next, Play/Pause)
- * - Right: Subtle, label-free switcher to compare Showcase Effects (v2 vs. v1).
+ * Uses the top-anchored Editorial Split card layout (heading and byline at top-left,
+ * category chips bottom-left, frosted testimonial bottom-right) so project names
+ * remain visible in the initial viewport fold alongside hero imagery.
  */
 export function FeaturedWorkRail({
   projects,
@@ -172,6 +171,13 @@ export function FeaturedWorkRail({
           layout: HOME_CARD_LAYOUT,
         });
         V2_TEXTURE_CACHE[key] = v2Url;
+        if (!cancelled) {
+          setV2TextureMap((prev) =>
+            prev[project.slug] === v2Url
+              ? prev
+              : { ...prev, [project.slug]: v2Url },
+          );
+        }
         return [project.slug, v2Url] as const;
       }),
     ).then((entries) => {
@@ -348,6 +354,7 @@ export function FeaturedWorkRail({
                   project={project}
                   onNavigate={onNavigate}
                   variant="standard"
+                  layoutVersion="v2"
                   index={index}
                 />
               </div>

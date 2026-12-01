@@ -1,18 +1,19 @@
 import { useState } from 'react';
 import { SITE_CONFIG } from '../data/site';
-import { playSuccessChime, playTick } from '../utils/soundEngine';
+import { playTick } from '../utils/soundEngine';
 import { showToast } from '../utils/toast';
 import { useResolvedTheme } from '../utils/useAppearance';
 import { useSoundEnabled } from '../utils/useSoundEnabled';
 import { Copier } from '../copier/Copier';
 import { AppleTooltip } from './AppleTooltip';
+import { CopyEmailButton } from './CopyEmailButton';
 import { GlobalPreferencesPopover } from './GlobalPreferencesPopover';
-import { Info } from 'lucide-react';
-import { AnimatedCheckIcon, AnimatedCopyIcon } from './icons/AnimatedLucide';
+import { FileText, Info } from 'lucide-react';
 
 interface FooterProps {
   onNavigate: (path: string) => void;
   onOpenColophon: () => void;
+  onOpenResume: () => void;
 }
 
 function SocialPlatformIcon({ label }: { label: string }) {
@@ -92,23 +93,10 @@ function SocialPlatformIcon({ label }: { label: string }) {
   );
 }
 
-export function Footer({ onNavigate, onOpenColophon }: FooterProps) {
-  const [copied, setCopied] = useState(false);
-  const [copyHovered, setCopyHovered] = useState(false);
+export function Footer({ onNavigate, onOpenColophon, onOpenResume }: FooterProps) {
+  const [, setCopied] = useState(false);
   const resolvedTheme = useResolvedTheme();
   const soundEnabled = useSoundEnabled();
-
-  const handleCopyEmail = async () => {
-    try {
-      await navigator.clipboard.writeText(SITE_CONFIG.email);
-      playSuccessChime();
-      setCopied(true);
-      showToast({ message: `Copied ${SITE_CONFIG.email}`, tone: 'success' });
-      window.setTimeout(() => setCopied(false), 2200);
-    } catch {
-      setCopied(false);
-    }
-  };
 
   const handleCopierCopied = (copiedValue: string) => {
     setCopied(true);
@@ -207,51 +195,23 @@ export function Footer({ onNavigate, onOpenColophon }: FooterProps) {
                   Connect
                 </p>
                 <div className="mt-3 flex flex-wrap items-center gap-2.5">
-                  <a
-                    href={`mailto:${SITE_CONFIG.email}`}
-                    className="apple-link type-footnote text-[var(--apple-link)] hover:underline"
-                  >
-                    {SITE_CONFIG.email}
-                  </a>
+                  <CopyEmailButton />
                   <button
                     type="button"
-                    onClick={handleCopyEmail}
-                    onMouseEnter={() => {
-                      if (
-                        typeof window === 'undefined' ||
-                        window.matchMedia('(hover: hover) and (pointer: fine)').matches
-                      ) {
-                        setCopyHovered(true);
-                      }
+                    onClick={() => {
+                      playTick();
+                      onOpenResume();
                     }}
-                    onMouseLeave={() => setCopyHovered(false)}
-                    aria-label="Copy email address"
-                    className="apple-surface-subtle type-caption inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 py-1 font-medium text-[var(--apple-label-primary)] transition-[background-color,border-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-[var(--apple-separator-strong)] hover:bg-[var(--apple-control-hover)] active:scale-[0.97] sm:min-h-[32px] sm:px-3"
+                    aria-label="Open Resume"
+                    className="apple-btn-tonal shrink-0 whitespace-nowrap !px-4 !text-[14px] sm:!text-[15px]"
                   >
-                    {copied ? (
-                      <>
-                        <AnimatedCheckIcon
-                          size={13.5}
-                          strokeWidth={2}
-                          className="text-[var(--apple-blue)]"
-                        />
-                        <span>Copied</span>
-                      </>
-                    ) : (
-                      <>
-                        <AnimatedCopyIcon
-                          size={13.5}
-                          strokeWidth={1.85}
-                          active={copyHovered}
-                          className={`transition-colors duration-150 ${
-                            copyHovered
-                              ? 'text-[var(--apple-label-primary)]'
-                              : 'text-[var(--apple-label-secondary)]'
-                          }`}
-                        />
-                        <span>Copy</span>
-                      </>
-                    )}
+                    <FileText
+                      size={14.5}
+                      strokeWidth={1.75}
+                      className="text-[var(--apple-label-secondary)]"
+                      aria-hidden="true"
+                    />
+                    <span>Resume</span>
                   </button>
                 </div>
                 <ul

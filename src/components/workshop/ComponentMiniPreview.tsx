@@ -352,6 +352,40 @@ function renderTileSpecimen(
         </div>
       );
 
+    case 'architectural-page-transition':
+      return (
+        <div className="relative flex h-[104px] w-full max-w-[244px] items-center justify-center overflow-hidden rounded-[14px] border border-white/10 bg-[#121417] shadow-sm">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(closest-side at 50% 50%, rgba(116, 142, 170, 0.2) 0%, rgba(84, 106, 130, 0.06) 52%, rgba(18, 20, 23, 0) 100%)',
+            }}
+          />
+          <svg
+            viewBox="0 0 240 104"
+            fill="none"
+            className="absolute inset-0 h-full w-full"
+          >
+            <line x1="24" y1="42" x2="216" y2="42" stroke="rgba(148,166,186,0.34)" strokeWidth="0.75" />
+            <line x1="24" y1="62" x2="216" y2="62" stroke="rgba(148,166,186,0.34)" strokeWidth="0.75" />
+            <line x1="82" y1="14" x2="82" y2="90" stroke="rgba(148,166,186,0.32)" strokeWidth="0.75" />
+            <line x1="158" y1="14" x2="158" y2="90" stroke="rgba(148,166,186,0.32)" strokeWidth="0.75" />
+            <line x1="120" y1="8" x2="120" y2="96" stroke="rgba(116,132,150,0.22)" strokeWidth="0.6" />
+            <circle cx="120" cy="52" r="32" stroke="rgba(136,158,182,0.34)" strokeWidth="0.75" />
+            <circle cx="120" cy="52" r="19" stroke="rgba(104,120,138,0.24)" strokeWidth="0.6" />
+            <path d="M 82 28 A 24 24 0 0 0 82 76" stroke="rgba(136,158,182,0.34)" strokeWidth="0.7" />
+            <path d="M 158 76 A 24 24 0 0 0 158 28" stroke="rgba(136,158,182,0.34)" strokeWidth="0.7" />
+            <line x1="78" y1="42" x2="88" y2="42" stroke="rgba(168,184,202,0.5)" strokeWidth="1" />
+            <line x1="152" y1="62" x2="162" y2="62" stroke="rgba(168,184,202,0.5)" strokeWidth="1" />
+          </svg>
+          <span className="relative z-10 font-display text-[15px] font-semibold tracking-[-0.028em] text-[#e7edf3]/90">
+            Rohit Sai
+          </span>
+        </div>
+      );
+
     /* ── C. Cards & Content ──────────────────────────────── */
     case 'project-card':
       return (
@@ -1049,6 +1083,48 @@ function renderTileSpecimen(
           >
             View Details
           </span>
+        </div>
+      );
+
+    case 'read-aloud-transcript':
+      return (
+        <div className="w-full max-w-[242px] rounded-[14px] border border-[var(--apple-separator)] bg-[var(--apple-surface-elevated)] p-3 text-left shadow-2xs">
+          <div className="space-y-1.5 border-l-2 border-[var(--apple-blue)] pl-2.5 text-[11px] leading-[1.45]">
+            <p className="text-[var(--apple-label-tertiary)] opacity-75">
+              Static spreadsheets broke whenever stalls moved.
+            </p>
+            <p className="rounded-[4px] bg-[var(--apple-bg-secondary)] px-1.5 py-0.5 font-medium text-[var(--apple-label-primary)]">
+              One shared canvas locks live booth geometry.
+            </p>
+            <p className="text-[var(--apple-label-tertiary)] opacity-75">
+              Click any sentence to seek audio instantly.
+            </p>
+          </div>
+        </div>
+      );
+
+    case 'top-mesh-gradient':
+      return (
+        <div className="relative flex h-[98px] w-full max-w-[244px] flex-col justify-between overflow-hidden rounded-[14px] border border-[var(--apple-separator)] bg-white p-3 text-left shadow-2xs">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[62px]"
+            style={{
+              backgroundImage:
+                'radial-gradient(closest-side at 14% 8%, rgba(76,172,255,0.42), rgba(76,172,255,0)), radial-gradient(closest-side at 44% 0%, rgba(124,244,198,0.38), rgba(124,244,198,0)), radial-gradient(closest-side at 68% 4%, rgba(255,236,110,0.44), rgba(255,236,110,0)), radial-gradient(closest-side at 88% 12%, rgba(255,118,178,0.38), rgba(255,118,178,0))',
+              maskImage: 'linear-gradient(to bottom, black 0%, rgba(0,0,0,0.35) 65%, transparent 100%)',
+              WebkitMaskImage:
+                'linear-gradient(to bottom, black 0%, rgba(0,0,0,0.35) 65%, transparent 100%)',
+            }}
+          />
+          <div className="relative z-10 flex items-center justify-between text-[9.5px] font-medium text-[#54504a]">
+            <span className="font-semibold text-[#181715]">Rohit Sai</span>
+            <span>Work · About</span>
+          </div>
+          <div className="relative z-10 space-y-1">
+            <div className="h-2 w-28 rounded-full bg-[#181715]/75" />
+            <div className="h-1.5 w-36 rounded-full bg-[#67625b]/35" />
+          </div>
         </div>
       );
 

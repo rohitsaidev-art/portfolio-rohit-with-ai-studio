@@ -509,10 +509,7 @@ export function HomeLiquidLensDeck({
         className="relative w-full cursor-grab select-none overflow-hidden bg-[var(--apple-bg)] outline-none active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--apple-focus-ring)]"
       >
         {/* Live Interactive DOM Deck Layer (Center remains 100% clear & clickable) */}
-        <div
-          className="relative h-full w-full transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
-          style={{ opacity: texturesReady ? 1 : 0 }}
-        >
+        <div className="relative h-full w-full">
           {ringSlots.map(({ slotId, project }, idx) => {
             const src = styledTextureMap[project.slug];
             return (
@@ -527,7 +524,7 @@ export function HomeLiquidLensDeck({
                   height: metrics.cardH,
                   borderRadius: HOME_LIQUID_LENS_DECK.cardRadius,
                 }}
-                className="group absolute top-1/2 left-1/2 overflow-hidden bg-[#141416]"
+                className="group absolute top-1/2 left-1/2 overflow-hidden bg-[var(--apple-bg-secondary)]"
               >
                 {src ? (
                   <img
@@ -535,7 +532,7 @@ export function HomeLiquidLensDeck({
                     alt={project.coverAlt}
                     draggable={false}
                     referrerPolicy="no-referrer"
-                    className="pointer-events-none h-full w-full object-cover transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] group-active:scale-[0.99]"
+                    className="pointer-events-none h-full w-full object-cover opacity-100 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-active:scale-[0.99]"
                   />
                 ) : null}
                 <a
