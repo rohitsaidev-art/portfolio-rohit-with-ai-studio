@@ -1,15 +1,16 @@
-const LIKES_STORAGE_KEY = 'rohit_portfolio_likes_v1';
+const LIKES_STORAGE_KEY = 'rohit_portfolio_likes_counts_v1';
 
 export interface LikeEntry {
   count: number;
   liked: boolean;
 }
 
-type LikesMap = Record<string, LikeEntry>;
+type CountsMap = Record<string, number>;
 type LikesListener = () => void;
 
 const listeners = new Set<LikesListener>();
-let memoryCache: LikesMap | null = null;
+const likedThisPageLoad = new Set<string>();
+let countsCache: CountsMap | null = null;
 
 function hashId(id: string): number {
   let hash = 2166136261;
@@ -35,32 +36,32 @@ function getSeedCount(id: string): number {
   return 5 + (hash % 18); // 5–22 for case study media
 }
 
-function readLikesMap(): LikesMap {
-  if (memoryCache) return memoryCache;
+function readCountsMap(): CountsMap {
+  if (countsCache) return countsCache;
   if (typeof window === 'undefined') {
-    memoryCache = {};
-    return memoryCache;
+    countsCache = {};
+    return countsCache;
   }
   try {
     const raw = window.localStorage.getItem(LIKES_STORAGE_KEY);
     if (!raw) {
-      memoryCache = {};
-      return memoryCache;
+      countsCache = {};
+      return countsCache;
     }
     const parsed = JSON.parse(raw) as unknown;
     if (parsed && typeof parsed === 'object') {
-      memoryCache = parsed as LikesMap;
-      return memoryCache;
+      countsCache = parsed as CountsMap;
+      return countsCache;
     }
   } catch {
     // Ignore malformed storage and fall back to fresh map
   }
-  memoryCache = {};
-  return memoryCache;
+  countsCache = {};
+  return countsCache;
 }
 
-function writeLikesMap(next: LikesMap): void {
-  memoryCache = next;
+function writeCountsMap(next: CountsMap): void {
+  countsCache = next;
   if (typeof window !== 'undefined') {
     try {
       window.localStorage.setItem(LIKES_STORAGE_KEY, JSON.stringify(next));
@@ -74,35 +75,34 @@ function writeLikesMap(next: LikesMap): void {
 }
 
 export function getLikeEntry(id: string): LikeEntry {
-  const map = readLikesMap();
-  const existing = map[id];
-  if (existing && typeof existing.count === 'number') {
-    return existing;
-  }
+  const map = readCountsMap();
+  const storedCount = map[id];
   return {
-    count: getSeedCount(id),
-    liked: false,
+    count: typeof storedCount === 'number' ? storedCount : getSeedCount(id),
+    liked: likedThisPageLoad.has(id),
   };
 }
 
 /**
- * One-way like increment: once liked, subsequent clicks are no-ops.
+ * One-way like increment per page load: once clicked, cannot unlike during
+ * the current view, while refreshing resets the click lock and keeps the count.
  */
 export function incrementLike(id: string): LikeEntry {
   const current = getLikeEntry(id);
   if (current.liked) {
     return current;
   }
-  const updated: LikeEntry = {
-    count: current.count + 1,
+  likedThisPageLoad.add(id);
+  const nextCount = current.count + 1;
+  const nextMap: CountsMap = {
+    ...readCountsMap(),
+    [id]: nextCount,
+  };
+  writeCountsMap(nextMap);
+  return {
+    count: nextCount,
     liked: true,
   };
-  const nextMap: LikesMap = {
-    ...readLikesMap(),
-    [id]: updated,
-  };
-  writeLikesMap(nextMap);
-  return updated;
 }
 
 export function subscribeLikes(listener: LikesListener): () => void {
