@@ -39,6 +39,19 @@ import {
   getComponentCountsByCategory,
 } from './componentLibraryCatalog';
 import {
+  ARCHITECTURAL_ARCS,
+  ARCHITECTURAL_DATUM_LINES,
+  ARCHITECTURAL_NODES,
+  ARCHITECTURAL_SWAP_AT_MS,
+  ARCHITECTURAL_TOTAL_DURATION_MS,
+  ARCHITECTURAL_TRANSITION_PHASES,
+  computeArchitecturalOverlayOpacity,
+  computeArchitecturalWordmarkOpacity,
+  computeStrokeScrubOffset,
+  getArchitecturalPhaseAtElapsed,
+  scaleTransitionMs,
+} from './architecturalTransition';
+import {
   ICON_DESIGN_SPECS,
   ICON_SIZE_SCALE,
   INTERACTION_PATTERNS_CATALOG,
@@ -111,14 +124,23 @@ import {
   prepareTextForSpeech,
   rankSpeechVoices,
   resolvePositionAtTime,
+  resolveRatioForSentence,
+  resolveSentenceAtRatio,
   skipAudioTime,
   splitIntoSpeechChunks,
+  splitTextIntoSentences,
 } from './readAloud';
 import {
   computeScrollTargetTop,
   resolveActiveSectionId,
   resolveScrollBehavior,
 } from './scroll';
+import {
+  DEFAULT_TOP_MESH_CONFIG,
+  TOP_MESH_PRESETS,
+  hexToRgba,
+  normalizeTopMeshConfig,
+} from './topMeshConfig';
 import {
   isSoundEnabled,
   resetSoundStateForTest,
@@ -1588,8 +1610,8 @@ test('Cycle 2 Stage 3: Component Library catalog covers all 8 categories, comple
   const experimentalItems = COMPONENT_LIBRARY_ITEMS.filter(
     (item) => item.status === 'experimental',
   );
-  assert.equal(COMPONENT_LIBRARY_ITEMS.length, 49);
-  assert.equal(productionItems.length, 48);
+  assert.equal(COMPONENT_LIBRARY_ITEMS.length, 52);
+  assert.equal(productionItems.length, 51);
   assert.equal(experimentalItems.length, 1);
   assert.equal(EXCLUDED_COMPONENTS.length, 5);
 
@@ -1657,6 +1679,28 @@ test('Cycle 2 Stage 3: Component Library catalog covers all 8 categories, comple
     query: 'IPodPlayer',
   });
   assert.ok(ipodMatches.some((item) => item.id === 'ipod-player'));
+
+  const readAloudMatches = filterComponentLibraryItems(COMPONENT_LIBRARY_ITEMS, {
+    query: 'ReadAloudTranscript',
+  });
+  assert.ok(readAloudMatches.some((item) => item.id === 'read-aloud-transcript'));
+
+  const topMeshMatches = filterComponentLibraryItems(COMPONENT_LIBRARY_ITEMS, {
+    query: 'TopMeshGradient',
+  });
+  assert.ok(topMeshMatches.some((item) => item.id === 'top-mesh-gradient'));
+
+  const archTransitionMatches = filterComponentLibraryItems(
+    COMPONENT_LIBRARY_ITEMS,
+    {
+      query: 'ArchitecturalPageTransition',
+    },
+  );
+  assert.ok(
+    archTransitionMatches.some(
+      (item) => item.id === 'architectural-page-transition',
+    ),
+  );
 
   const navOnly = filterComponentLibraryItems(COMPONENT_LIBRARY_ITEMS, {
     categoryId: 'navigation',
@@ -2014,6 +2058,108 @@ test('Chapter Scrubber TOC: resolveActiveSectionId tracks downward, upward, tall
     'reflections',
   );
 });
+
+test('ReadAloud sentence & word timing helpers handle decimals, abbreviations, and two-way seek ratios', () => {
+  const sample =
+    'Dr. Patel measured a 2.5m aisle clearance (e.g. for wheelchair load-in) in v1.2! Did the team approve it? Yes, they shipped it immediately.';
+  const sentences = splitTextIntoSentences(sample);
+
+  assert.equal(sentences.length, 3);
+  assert.ok(sentences[0].text.includes('2.5m') && sentences[0].text.includes('v1.2!'));
+  assert.equal(sentences[1].text, 'Did the team approve it?');
+  assert.equal(sentences[2].text, 'Yes, they shipped it immediately.');
+  assert.equal(sentences[0].startRatio, 0);
+  assert.equal(sentences[sentences.length - 1].endRatio, 1);
+
+  const midSecondRatio =
+    (sentences[1].startRatio + sentences[1].endRatio) / 2;
+  const resolvedMid = resolveSentenceAtRatio(sentences, midSecondRatio);
+  assert.ok(resolvedMid);
+  assert.equal(resolvedMid.sentenceIndex, 1);
+  assert.ok(resolvedMid.sentenceProgress > 0.3 && resolvedMid.sentenceProgress < 0.7);
+  assert.ok(resolvedMid.wordIndex >= 1 && resolvedMid.wordIndex < sentences[1].words.length);
+
+  const seekTarget = resolveRatioForSentence(sentences, 2);
+  assert.equal(seekTarget, sentences[2].startRatio);
+  const resolvedSeek = resolveSentenceAtRatio(sentences, seekTarget);
+  assert.ok(resolvedSeek);
+  assert.equal(resolvedSeek.sentenceIndex, 2);
+  assert.equal(resolvedSeek.wordIndex, 0);
+
+  const clampedEnd = resolveSentenceAtRatio(sentences, 1.4);
+  assert.ok(clampedEnd);
+  assert.equal(clampedEnd.sentenceIndex, 2);
+});
+
+test('TopMeshGradient presets and normalizeTopMeshConfig clamp values and sanitize hex colors safely', () => {
+  assert.ok(TOP_MESH_PRESETS.length >= 5);
+  assert.equal(DEFAULT_TOP_MESH_CONFIG.colors.length, 4);
+
+  const normalized = normalizeTopMeshConfig({
+    presetId: 'custom',
+    colors: ['#abc', 'not-a-color', '#123456', '#FfEeDd'],
+    intensity: 2.5,
+    chroma: 2.0,
+    heightPx: 40,
+    spread: 3.1,
+    fadePoint: 0.1,
+    speed: -1,
+  });
+
+  assert.deepEqual(normalized.colors, [
+    '#AABBCC',
+    DEFAULT_TOP_MESH_CONFIG.colors[1],
+    '#123456',
+    '#FFEEDD',
+  ]);
+  assert.equal(normalized.intensity, 0.55);
+  assert.equal(normalized.chroma, 1.4);
+  assert.equal(normalized.heightPx, 180);
+  assert.equal(normalized.spread, 1.45);
+  assert.equal(normalized.fadePoint, 0.4);
+  assert.equal(normalized.speed, 0);
+
+  assert.equal(hexToRgba('#4CACFF', 0.25, 1), 'rgba(76, 172, 255, 0.250)');
+});
+
+test('ArchitecturalPageTransition 8-step timeline, staggered stroke specs, and scrub ramps behave deterministically', () => {
+  assert.equal(ARCHITECTURAL_TRANSITION_PHASES.length, 8);
+  assert.ok(ARCHITECTURAL_DATUM_LINES.length >= 12);
+  assert.ok(ARCHITECTURAL_ARCS.length >= 8);
+  assert.ok(ARCHITECTURAL_NODES.length >= 4);
+
+  // Swap happens only after charcoal veil covers the screen (~280ms)
+  assert.ok(ARCHITECTURAL_SWAP_AT_MS >= 280);
+  assert.ok(ARCHITECTURAL_SWAP_AT_MS < ARCHITECTURAL_TOTAL_DURATION_MS);
+
+  // Speed scaling preserves calm 0.5x slow inspection
+  assert.equal(scaleTransitionMs(1000, 1), 1000);
+  assert.equal(scaleTransitionMs(1000, 0.5), 2000);
+
+  // Phase progression
+  assert.equal(getArchitecturalPhaseAtElapsed(40).step, 1);
+  assert.equal(getArchitecturalPhaseAtElapsed(360).step, 4);
+  assert.equal(getArchitecturalPhaseAtElapsed(1300).step, 7);
+  assert.equal(getArchitecturalPhaseAtElapsed(1650).step, 8);
+
+  // Veil fades 0 -> 1 -> hold -> 0
+  assert.equal(computeArchitecturalOverlayOpacity(0), 0);
+  assert.equal(computeArchitecturalOverlayOpacity(500), 1);
+  assert.equal(computeArchitecturalOverlayOpacity(ARCHITECTURAL_TOTAL_DURATION_MS), 0);
+
+  // Wordmark reveals faintly in step 3, strengthens in step 6
+  assert.equal(computeArchitecturalWordmarkOpacity(100), 0);
+  assert.equal(computeArchitecturalWordmarkOpacity(580), 0.16);
+  assert.ok(computeArchitecturalWordmarkOpacity(1220) >= 0.95);
+
+  // Stroke dashoffset sweeps from 102 down to 0
+  assert.equal(computeStrokeScrubOffset(200, 320, 440), 102);
+  const midStroke = computeStrokeScrubOffset(540, 320, 440);
+  assert.ok(midStroke > 0 && midStroke < 102);
+  assert.equal(computeStrokeScrubOffset(900, 320, 440), 0);
+});
+
+
 
 
 

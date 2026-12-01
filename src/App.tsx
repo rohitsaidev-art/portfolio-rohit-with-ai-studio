@@ -26,6 +26,7 @@ import { ToastViewport } from './components/ToastViewport';
 import { CaseStudyTransitionOverlay } from './components/CaseStudyTransitionOverlay';
 import { CommandPalette } from './components/CommandPalette';
 import { ColophonDrawer } from './components/ColophonDrawer';
+import { ResumeModal } from './components/ResumeModal';
 import { HomePage } from './pages/HomePage';
 import {
   clearCaseStudyTransition,
@@ -250,6 +251,7 @@ export default function App() {
   );
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [colophonOpen, setColophonOpen] = useState(false);
+  const [resumeOpen, setResumeOpen] = useState(false);
   const [routeAnnouncement, setRouteAnnouncement] = useState('');
   const [hasCardTransition, setHasCardTransition] = useState<boolean>(() =>
     Boolean(getActiveCaseStudyTransition()),
@@ -365,12 +367,20 @@ export default function App() {
 
   const openCommandPalette = useCallback(() => {
     setColophonOpen(false);
+    setResumeOpen(false);
     setCommandPaletteOpen(true);
   }, []);
 
   const openColophon = useCallback(() => {
     setCommandPaletteOpen(false);
+    setResumeOpen(false);
     setColophonOpen(true);
+  }, []);
+
+  const openResume = useCallback(() => {
+    setCommandPaletteOpen(false);
+    setColophonOpen(false);
+    setResumeOpen(true);
   }, []);
 
   const handleApplyTocVariant = useCallback((next: TocVariant) => {
@@ -717,9 +727,16 @@ export default function App() {
           onClose={() => setColophonOpen(false)}
         />
 
+        <ResumeModal
+          open={resumeOpen}
+          onClose={() => setResumeOpen(false)}
+          onNavigate={navigate}
+        />
+
         <Footer
           onNavigate={navigate}
           onOpenColophon={openColophon}
+          onOpenResume={openResume}
         />
       </div>
     </MotionConfig>

@@ -65,6 +65,24 @@ export const AUDIO_PLAYER_VARIANTS: readonly {
   },
 ];
 
+export interface AudioPlayerProgressSnapshot {
+  currentTimeSec: number;
+  totalDurationSec: number;
+  progressRatio: number;
+  isPlaying: boolean;
+  isSpeakingChunk: boolean;
+  activeSegmentId: string | null;
+  activeSegmentIndex: number;
+  segmentProgress: number;
+  rate: number;
+}
+
+export interface AudioPlayerSeekRequest {
+  timeSec: number;
+  autoPlay?: boolean;
+  nonce: number;
+}
+
 export interface AudioPlayerProps {
   title: string;
   segments: NarrationSegment[];
@@ -81,6 +99,8 @@ export interface AudioPlayerProps {
   onActiveSectionChange?: (sectionId: string | null) => void;
   onJumpToSection?: (sectionId: string) => void;
   onPlaybackChange?: (playing: boolean) => void;
+  onProgressChange?: (snapshot: AudioPlayerProgressSnapshot) => void;
+  seekRequest?: AudioPlayerSeekRequest | null;
   compactFloatingOffsetClass?: string;
   idleLabel?: string;
   /** @deprecated Helper caption removed for cleaner visual hierarchy */
@@ -205,6 +225,8 @@ export function AudioPlayer({
   onActiveSectionChange,
   onJumpToSection,
   onPlaybackChange,
+  onProgressChange,
+  seekRequest,
   compactFloatingOffsetClass,
   idleLabel = 'Listen to case study',
   helperText: _helperText,
@@ -249,6 +271,7 @@ export function AudioPlayer({
   const tuningContainerRef = useRef<HTMLDivElement | null>(null);
   const currentTimeRef = useRef(0);
   const lastScrubSegmentIdRef = useRef<string | null>(null);
+  const lastSeekNonceRef = useRef<number | null>(null);
   const speechSessionRef = useRef(0);
   const speechTimerRef = useRef<number | null>(null);
   // Strong ref prevents Chromium/WebKit from garbage-collecting active utterances mid-sentence
@@ -680,6 +703,30 @@ export function AudioPlayer({
     onPlaybackChange?.(isPlaying);
   }, [isPlaying, onPlaybackChange]);
 
+  // Emit continuous progress snapshots for synchronized prose highlighting
+  useEffect(() => {
+    onProgressChange?.({
+      currentTimeSec: displayedTime,
+      totalDurationSec: timeline.totalDurationSec,
+      progressRatio,
+      isPlaying,
+      isSpeakingChunk,
+      activeSegmentId: activePosition?.segment.id ?? null,
+      activeSegmentIndex: activePosition?.segmentIndex ?? 0,
+      segmentProgress: activePosition?.segmentProgress ?? 0,
+      rate,
+    });
+  }, [
+    onProgressChange,
+    displayedTime,
+    timeline.totalDurationSec,
+    progressRatio,
+    isPlaying,
+    isSpeakingChunk,
+    activePosition,
+    rate,
+  ]);
+
   // Cancel audio on unmount
   useEffect(() => {
     return () => {
@@ -740,7 +787,7 @@ export function AudioPlayer({
   useEffect(() => {
     if (!isPlaying || isDragging) return;
 
-    const tickMs = 200;
+    const tickMs = 150;
     const intervalId = window.setInterval(() => {
       if (speechDrivenRef.current) {
         const ceiling = chunkCeilingSecRef.current;
@@ -889,6 +936,63 @@ export function AudioPlayer({
       onActiveSectionChange,
     ],
   );
+
+  // Support external synchronized transcript click-to-seek requests
+  useEffect(() => {
+    if (!seekRequest) return;
+    if (lastSeekNonceRef.current === seekRequest.nonce) return;
+    lastSeekNonceRef.current = seekRequest.nonce;
+
+    const clamped = clampAudioTime(
+      seekRequest.timeSec,
+      timeline.totalDurationSec,
+    );
+    currentTimeRef.current = clamped;
+    setCurrentTime(clamped);
+    setHasInteracted(true);
+    setFloatingDismissed(false);
+    setShowFloatingDock(true);
+
+    const pos = resolvePositionAtTime(timeline, clamped);
+    if (pos) {
+      onActiveSectionChange?.(pos.segment.id);
+    }
+
+    if (seekRequest.autoPlay && !isPlaying) {
+      setIsPlaying(true);
+      playStartChime();
+      speakFromTime(
+        clamped,
+        rate,
+        narrationMuted,
+        narrationVolume,
+        narrationPitch,
+        selectedVoiceUri,
+        90,
+      );
+    } else if (isPlaying) {
+      speakFromTime(
+        clamped,
+        rate,
+        narrationMuted,
+        narrationVolume,
+        narrationPitch,
+        selectedVoiceUri,
+        50,
+      );
+    }
+  }, [
+    seekRequest,
+    timeline,
+    isPlaying,
+    rate,
+    narrationMuted,
+    narrationVolume,
+    narrationPitch,
+    selectedVoiceUri,
+    speakFromTime,
+    onActiveSectionChange,
+  ]);
 
   const handleSkip = useCallback(
     (deltaSec: number) => {

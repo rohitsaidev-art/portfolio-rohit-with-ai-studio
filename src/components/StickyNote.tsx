@@ -433,6 +433,10 @@ const STICKY_GOOGLE_FONTS_HREF =
 
 export interface StickyNoteProps extends Partial<StickyNoteConfig> {
   config?: Partial<StickyNoteConfig>;
+  /** Optional phrase within text to accent with a translucent highlighter stroke */
+  highlightPhrase?: string;
+  /** Optional custom RGBA highlighter stroke tint */
+  highlightColor?: string;
   /** Optional rich footer rendered inside the paper safe-zone (e.g. avatar + author attribution) */
   footer?: React.ReactNode;
   className?: string;
@@ -442,8 +446,61 @@ export interface StickyNoteProps extends Partial<StickyNoteConfig> {
   onClick?: () => void;
 }
 
+function defaultHighlighterTint(theme: StickyThemeId): string {
+  switch (theme) {
+    case 'yellow':
+      return 'rgba(255, 168, 208, 0.36)';
+    case 'pink':
+      return 'rgba(255, 224, 92, 0.46)';
+    case 'blue':
+      return 'rgba(255, 228, 108, 0.44)';
+    case 'green':
+      return 'rgba(255, 226, 94, 0.46)';
+    default:
+      return 'rgba(255, 220, 96, 0.40)';
+  }
+}
+
+function renderStickyQuoteText(
+  text: string,
+  highlightPhrase: string | undefined,
+  theme: StickyThemeId,
+  highlightColor?: string,
+): React.ReactNode {
+  if (!highlightPhrase) return text;
+  const idx = text.toLowerCase().indexOf(highlightPhrase.toLowerCase());
+  if (idx === -1) return text;
+
+  const before = text.slice(0, idx);
+  const match = text.slice(idx, idx + highlightPhrase.length);
+  const after = text.slice(idx + highlightPhrase.length);
+  const tint = highlightColor ?? defaultHighlighterTint(theme);
+
+  return (
+    <>
+      {before}
+      <mark
+        style={{
+          background: `linear-gradient(104deg, transparent 0%, ${tint} 4%, ${tint} 95%, transparent 100%)`,
+          color: 'inherit',
+          padding: '0.02em 0.16em',
+          margin: '0 -0.06em',
+          borderRadius: '0.24em 0.16em 0.22em 0.14em',
+          boxDecorationBreak: 'clone',
+          WebkitBoxDecorationBreak: 'clone',
+        }}
+      >
+        {match}
+      </mark>
+      {after}
+    </>
+  );
+}
+
 export function StickyNote({
   config: partialConfig,
+  highlightPhrase,
+  highlightColor,
   footer,
   className,
   style,
@@ -745,7 +802,7 @@ export function StickyNote({
         position: 'relative',
         overflow: 'visible',
         perspective: 900,
-        cursor: clickHandler ? 'pointer' : 'default',
+        cursor: style?.cursor ?? (clickHandler ? 'pointer' : 'default'),
         userSelect: 'none',
         ...style,
       }}
@@ -910,11 +967,20 @@ export function StickyNote({
             display: 'flex',
             flexDirection: 'column',
             justifyContent: footer ? 'space-between' : cfg.verticalAlign,
-            gap: footer ? '12px' : undefined,
+            gap: footer ? '10px' : undefined,
           }}
         >
           <div
             style={{
+              flex: footer ? 1 : undefined,
+              minHeight: 0,
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: footer
+                ? cfg.verticalAlign === 'flex-end'
+                  ? 'flex-start'
+                  : cfg.verticalAlign
+                : undefined,
               whiteSpace: 'pre-wrap',
               wordBreak: 'break-word',
               fontFamily: fontStackForSticky(cfg.fontPreset),
@@ -924,7 +990,14 @@ export function StickyNote({
               letterSpacing: `${cfg.letterSpacing}em`,
             }}
           >
-            {cfg.text}
+            <div style={{ width: '100%' }}>
+              {renderStickyQuoteText(
+                cfg.text,
+                highlightPhrase,
+                cfg.theme,
+                highlightColor,
+              )}
+            </div>
           </div>
 
           {footer && (

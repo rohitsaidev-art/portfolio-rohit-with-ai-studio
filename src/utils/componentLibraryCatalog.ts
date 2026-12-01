@@ -982,6 +982,96 @@ export const COMPONENT_LIBRARY_ITEMS: readonly ComponentLibraryItem[] = [
       },
     ],
   },
+  {
+    id: 'architectural-page-transition',
+    categoryId: 'navigation',
+    name: 'Architectural Page Transition',
+    shortTitle: 'Architectural Transition',
+    status: 'production',
+    purpose:
+      'Eight-step geometric route transition that dims the outgoing view to matte near-black charcoal, illuminates a subtle centered blue-grey glow, constructs fine technical SVG datum axes and compass arcs around the existing Rohit Sai wordmark, and dissolves cleanly into the destination page.',
+    anatomy: [
+      'Full-stage near-black charcoal veil (#121417) with soft perimeter vignette',
+      'Subtle centered blue-grey radial illumination beneath the wordmark',
+      'Existing portfolio wordmark (SITE_CONFIG.name in SF Pro Display Semibold, tracking -0.028em) centered inside cap-height and baseline datum bounds',
+      'SVG drafting overlay (640x320 proportional coordinate frame) with horizontal/vertical axis hairlines, concentric compass arcs, diagonal alignment vectors, sketch calibration ticks, and intersection nodes',
+    ],
+    variants: [
+      {
+        name: 'Full-Viewport Portal (mode="portal")',
+        usage: 'Mounts cleanly via createPortal into document.body and triggers onSwapRoute while the charcoal veil covers the outgoing page.',
+      },
+      {
+        name: 'Contained Stage & Scrubber (mode="contained")',
+        usage: 'Embeds inside an interactive preview stage with 1x/0.5x playback speed and timeline scrubbing across all 8 steps.',
+      },
+    ],
+    interactionStates: [
+      {
+        state: 'Default',
+        trigger: 'Route change initiation',
+        treatment: 'Steps 1 to 3 fade to charcoal (#121417), bring up the blue-grey center glow, and faintly reveal the wordmark at 0.16 opacity.',
+      },
+      {
+        state: 'Loading',
+        trigger: 'Active route swap and drafting construction (320ms to 1480ms)',
+        treatment: 'Non-uniform staggered SVG stroke-dashoffset drawing builds datum axes, concentric circles, flanking arcs, and sketch strokes while the wordmark swells to 0.96 opacity and holds briefly.',
+      },
+      {
+        state: 'Success',
+        trigger: 'Destination reveal (1480ms to 1820ms)',
+        treatment: 'Charcoal veil and construction geometry dissolve smoothly into the freshly mounted destination route and fire onComplete.',
+      },
+      {
+        state: 'Disabled',
+        trigger: 'prefers-reduced-motion: reduce',
+        treatment: 'Collapses staggered stroke drawing and delays into a calm 480ms crossfade holding the completed static blueprint and crisp wordmark.',
+      },
+    ],
+    behavior:
+      'Invokes onSwapRoute around 290ms once the charcoal veil fully obscures the outgoing page so route updates never flash. Pending timers and phase callbacks clean up deterministically on unmount or rapid re-trigger.',
+    animation:
+      'Pure CSS keyframes and SVG pathLength stroke-dashoffset animations with organic non-uniform stagger timings, cubic-bezier(0.32, 0.72, 0, 1) deceleration, zero bouncing, zero particles, and zero runtime blur filters.',
+    responsiveBehavior:
+      'A proportional 2:1 container-queried stage (.arch-stage-frame) keeps the Rohit Sai wordmark locked inside the cap-height (y=141) and baseline (y=179) vector hairlines from 375px mobile through 1440px desktop viewports.',
+    accessibility: [
+      'Marked aria-hidden="true" so assistive tech relies on the App route announcer rather than decorative transition vectors.',
+      'Honors prefers-reduced-motion: reduce by removing stroke-dashoffset sweep motion and collapsing duration to 480ms.',
+      'Interrupt-safe timeout management guarantees overlays never trap navigation or block pointer recovery.',
+    ],
+    tokensUsed: [
+      '--font-sf-display',
+      '--apple-bg',
+      '--apple-separator',
+      '--apple-blue',
+      '--apple-label-primary',
+      '--apple-label-secondary',
+      '--shadow-apple-card',
+    ],
+    implementation: {
+      sourcePath: 'src/components/ArchitecturalPageTransition.tsx',
+      exportName: 'ArchitecturalPageTransition',
+      cssClasses: [
+        '.arch-transition-veil',
+        '.arch-transition-glow',
+        '.arch-transition-wordmark',
+        '.arch-transition-stroke',
+        '.arch-stage-frame',
+      ],
+      snippet: `<ArchitecturalPageTransition active={transitioning} runKey={navKey} onSwapRoute={commitRoute} onComplete={finishTransition} />`,
+    },
+    usageGuidance: [
+      'Keep stroke weights hairline-thin (0.6px to 1.05px with vectorEffect="non-scaling-stroke") and restrict tones to muted blue-grey and graphite.',
+      'Use 0.5x Inspect speed or the 8-step scrubber inside Studio to review staggered curve arrivals before wiring to additional route transitions.',
+    ],
+    doDonts: [
+      {
+        doText: 'Keep the existing Rohit Sai wordmark typography intact and let staggered hairlines frame it calmly.',
+        dontText: 'Add spinning loaders, glowing neon particles, bouncy spring overshoots, or an invented replacement logo mark.',
+      },
+    ],
+    supportsViewportPreview: true,
+  },
 
   /* ========================================================================
      C. CARDS & CONTENT
@@ -3085,9 +3175,181 @@ export const COMPONENT_LIBRARY_ITEMS: readonly ComponentLibraryItem[] = [
     doDonts: [
       {
         doText: 'Keep cursor coordinates in mutable refs updated via requestAnimationFrame to avoid 60fps React re-renders.',
-        dontText: 'Add rotational tilt or under-damped spring overshoot to cursor labels—keep motion level and critically damped.',
+        dontText: 'Add rotational tilt or under-damped spring overshoot to cursor labels: keep motion level and critically damped.',
       },
     ],
+  },
+  {
+    id: 'read-aloud-transcript',
+    categoryId: 'media-interactive',
+    name: 'Read-Aloud Transcript Sync',
+    shortTitle: 'Read-Aloud Sync',
+    status: 'production',
+    purpose:
+      'Synchronized case study prose highlighter connecting AudioPlayer playback timestamps to individual sentences and words across three selectable visual treatments without layout reflow.',
+    anatomy: [
+      'Sectioned ReadAloudTranscript wrapper holding .read-aloud-block paragraphs with quiet left hairline indicator',
+      'Inline sentence spans (.read-aloud-sentence) segmented safely around abbreviations and decimals',
+      'Zero-reflow backdrop highlight using box-decoration-break: clone and horizontal box-shadow bleed',
+      'Optional per-word spans (.read-aloud-word) inside the active sentence for v3 kinetic word sweep',
+    ],
+    variants: [
+      {
+        name: 'v1 · Editorial Gray Focus',
+        usage: 'Recommended calm default: active sentence sits at full primary ink on a soft neutral wash while spoken and upcoming sentences recede into muted gray.',
+      },
+      {
+        name: 'v2 · Archival Paper Yellow',
+        usage: 'Sheer translucent amber-yellow ink wash across wrapped lines of the active sentence, maintaining crisp legibility across surrounding prose.',
+      },
+      {
+        name: 'v3 · Sentence Frame & Word Sweep',
+        usage: 'Pairs sentence-level context framing with progressive per-word color and soft tint progression inside the active sentence.',
+      },
+    ],
+    interactionStates: [
+      {
+        state: 'Default',
+        trigger: 'Listen mode inactive (isListening=false)',
+        treatment: 'Pure crisp editorial prose in --apple-label-primary with zero highlight wash or dimmed ink.',
+      },
+      {
+        state: 'Selected',
+        trigger: 'Active narrated sentence',
+        treatment: 'Highlighted according to active variation (v1 neutral gray focus, v2 paper yellow ink, or v3 sentence frame + progressive word sweep).',
+      },
+      {
+        state: 'Hover',
+        trigger: 'Fine pointer hover on any sentence',
+        treatment: 'Subtle tonal line wash indicating click-to-seek affordance without moving adjacent words.',
+      },
+      {
+        state: 'Focus-visible',
+        trigger: 'Keyboard Tab across sentences',
+        treatment: '2px --apple-blue outline with Enter/Space activation to jump playback directly to that sentence.',
+      },
+    ],
+    behavior:
+      'Receives live progress snapshots from AudioPlayer and maps timeline progress to proportional sentence and word spans. Clicking or activating any sentence emits its exact normalized seek ratio for instant two-way audio scrubbing, while manual scroll pauses auto-follow for 4 seconds.',
+    animation:
+      '220ms cubic-bezier(0.23, 1, 0.32, 1) transitions on color, background-color, box-shadow, and opacity only (zero width, padding, or font-weight changes so wrapped prose never reflows). Honors prefers-reduced-motion: reduce immediately.',
+    responsiveBehavior:
+      'Flows natively inline inside .measure-prose containers from 375px mobile through desktop editorial columns; box-decoration-break: clone ensures multi-line sentences wrap cleanly across any line length.',
+    accessibility: [
+      'Interactive sentences expose role="button", tabIndex={0}, descriptive aria-label, Enter/Space activation, and aria-current="location" on the active line.',
+      'Keeps screen-reader live regions quiet (aria-live="off") so spoken narration is never interrupted by redundant DOM announcements.',
+    ],
+    tokensUsed: [
+      '--apple-label-primary',
+      '--apple-label-secondary',
+      '--apple-label-tertiary',
+      '--apple-bg-secondary',
+      '--apple-blue',
+      '--apple-link',
+      '--apple-focus-ring',
+      '--font-sf-text',
+    ],
+    implementation: {
+      sourcePath: 'src/components/ReadAloudTranscript.tsx',
+      exportName: 'ReadAloudTranscript / ReadAloudHighlightVariant',
+      cssClasses: [
+        '.read-aloud-transcript',
+        '.read-aloud-v1',
+        '.read-aloud-v2',
+        '.read-aloud-v3',
+        '.read-aloud-sentence',
+        '.read-aloud-word',
+      ],
+      snippet: `<ReadAloudTranscript\n  variant="v1"\n  isListening={isPlaying}\n  progressRatio={progressRatio}\n  blocks={sections}\n  onSeekProgress={(ratio) => seekToRatio(ratio)}\n/>`,
+    },
+    usageGuidance: [
+      'Compare v1 (Editorial Gray Focus), v2 (Archival Paper Yellow), and v3 (Sentence + Word Sweep) inside the specimen playground with live AudioPlayer playback before choosing one system-wide style.',
+      'Prefer sentence-level framing over pure single-word flashing so long case studies stay calm, readable, and resilient across browser Web Speech engines.',
+    ],
+    doDonts: [
+      {
+        doText: 'Keep font weight, font size, and padding identical between resting and active sentences to avoid distracting text reflow.',
+        dontText: 'Flash bright opaque yellow boxes or shift line widths word-by-word while reading long editorial case studies.',
+      },
+    ],
+    supportsViewportPreview: true,
+  },
+  {
+    id: 'top-mesh-gradient',
+    categoryId: 'media-interactive',
+    name: 'Top-Edge Animated Mesh Gradient',
+    shortTitle: 'Top Mesh Gradient',
+    status: 'production',
+    purpose:
+      'Luminous, GPU-composited chromatic prism wash anchored strictly to the top edge of light editorial pages, matching the portfolio optical dispersion palette without muddying white surfaces.',
+    anatomy: [
+      'Absolute top-anchored container (.top-mesh-gradient) with pointer-events: none and clean vertical fade mask-image',
+      'Four cleanly spaced elliptical radial lobes (.top-mesh-lobe) sequenced along the spectral gamut perimeter',
+      'Hue-pure 5-stop Gaussian falloff fading to matching zero-alpha RGB so transitions never turn gray or muddy on white',
+      'Zero gray overlay noise or linear averaging backdrops so white gallery paper stays completely bright',
+    ],
+    variants: [
+      {
+        name: 'Chromatic Prism (Default)',
+        usage: 'Spectral sky cyan, aqua mint, prism gold, and optical rose ordered cleanly for luminous white surfaces.',
+      },
+      {
+        name: 'Chromatic Lens & Sunlit Halo',
+        usage: 'Aligned directly with haloTransition.ts dispersion hues (violet, cyan, aqua, gold) in held-back low opacity.',
+      },
+      {
+        name: 'Leica Glass & Peach Prism',
+        usage: 'Cool optical glass dispersion or warm rose-apricot-sky horizon washes with copyable JSON config.',
+      },
+    ],
+    interactionStates: [
+      {
+        state: 'Default',
+        trigger: 'Ambient page load',
+        treatment: 'Drifts gently across 26s to 35s asynchronous alternating cycles confined behind the top navigation and hero.',
+      },
+      {
+        state: 'Disabled',
+        trigger: 'Pause toggle, speed = 0, or prefers-reduced-motion: reduce',
+        treatment: 'Freezes transform drift cleanly in place while retaining the crisp static top chromatic prism.',
+      },
+    ],
+    behavior:
+      'Accepts a compact TopMeshGradientConfig object (4 hex colors, intensity, chroma purity, band height, spread, fadePoint, and speed). In the Studio specimen, every change updates the live white-surface hero preview and JSON output immediately for one-click copying.',
+    animation:
+      'Pure CSS compositor keyframes (.top-mesh-drift-a through d) mutating only transform on pre-softened radial gradients with zero live blur filter repaints and automatic animation: none under prefers-reduced-motion: reduce.',
+    responsiveBehavior:
+      'Percentage-based horizontal lobe widths scale proportionally from 375px mobile headers to 1440px desktop viewports without horizontal overflow or extra GPU surfaces.',
+    accessibility: [
+      'Purely decorative layer marked aria-hidden="true" with pointer-events: none so top links and controls stay fully clickable.',
+      'Honors prefers-reduced-motion: reduce and keeps held-back intensity calibrated so heading ink contrast remains well above WCAG AA.',
+    ],
+    tokensUsed: [
+      '--apple-bg',
+      '--apple-bg-secondary',
+      '--apple-surface-elevated',
+      '--apple-separator',
+      '--apple-label-primary',
+      '--apple-label-secondary',
+      '--apple-blue',
+    ],
+    implementation: {
+      sourcePath: 'src/components/TopMeshGradient.tsx',
+      exportName: 'TopMeshGradient / TOP_MESH_PRESETS / normalizeTopMeshConfig',
+      cssClasses: ['.top-mesh-gradient', '.top-mesh-lobe'],
+      snippet: `<TopMeshGradient config={selectedMeshConfig} />`,
+    },
+    usageGuidance: [
+      'Sequence adjacent stops around the color-wheel perimeter (cyan to mint to gold to rose) rather than opposite complements to keep white surfaces radiant and mud-free.',
+      'Adjust intensity for overall subtlety (18% to 28%) alongside chroma purity (105% to 125%) so colors feel bright yet held back.',
+    ],
+    doDonts: [
+      {
+        doText: 'Fade each radial gradient to its own RGB color at alpha 0 and omit darkening gray noise or backdrop bars on white.',
+        dontText: 'Stack desaturated earth midtones across a full-width linear veil or cover the full viewport height.',
+      },
+    ],
+    supportsViewportPreview: true,
   },
 
   /* ========================================================================

@@ -748,3 +748,224 @@ export function formatAudioTime(seconds: number): string {
   const secs = safe % 60;
   return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
+
+export interface TimedWord {
+  text: string;
+  wordIndex: number;
+  startRatio: number;
+  endRatio: number;
+}
+
+export interface TimedSentence {
+  index: number;
+  text: string;
+  startRatio: number;
+  endRatio: number;
+  words: TimedWord[];
+}
+
+export interface ResolvedSentenceState {
+  sentenceIndex: number;
+  sentence: TimedSentence;
+  sentenceProgress: number;
+  wordIndex: number;
+}
+
+const SENTENCE_ABBREVIATION_PATTERN =
+  /(?:\b(?:e\.g|i\.e|vs|etc|dr|mr|mrs|ms|prof|sr|jr|inc|ltd|st|fig|no|vol|approx|est|dept|jan|feb|mar|apr|aug|sept|sep|oct|nov|dec|u\.s|u\.k|a\.m|p\.m)|v\d+)$/i;
+
+function computeWordWeights(sentenceText: string): TimedWord[] {
+  const rawTokens = sentenceText.trim().split(/\s+/).filter(Boolean);
+  if (rawTokens.length === 0) return [];
+
+  const weights = rawTokens.map((tok) => {
+    const cleanLen = tok.replace(/[^\w]/g, '').length;
+    const pauseBonus = /[,;:]$/.test(tok) ? 2.5 : /[.!?]["”’)\]]*$/.test(tok) ? 3 : 0;
+    return Math.max(2, cleanLen + pauseBonus);
+  });
+
+  const totalWeight = Math.max(
+    1,
+    weights.reduce((sum, w) => sum + w, 0),
+  );
+
+  let consumed = 0;
+  return rawTokens.map((text, wordIndex) => {
+    const startRatio = consumed / totalWeight;
+    consumed += weights[wordIndex];
+    const endRatio =
+      wordIndex === rawTokens.length - 1 ? 1 : consumed / totalWeight;
+    return {
+      text,
+      wordIndex,
+      startRatio,
+      endRatio,
+    };
+  });
+}
+
+/**
+ * Splits editorial prose into clean sentences while protecting common abbreviations
+ * (e.g., i.e., vs., Dr.) and numeric decimals (2.5, v1.2). Assigns proportional
+ * [startRatio, endRatio] windows across the paragraph plus per-word sub-ratios.
+ */
+export function splitTextIntoSentences(rawText: string): TimedSentence[] {
+  const normalized = rawText.replace(/\s+/g, ' ').trim();
+  if (!normalized) return [];
+
+  const rawSentences: string[] = [];
+  let startIdx = 0;
+
+  for (let i = 0; i < normalized.length; i += 1) {
+    const ch = normalized[i];
+    if (ch !== '.' && ch !== '!' && ch !== '?') continue;
+
+    // Protect decimal numbers (e.g. 2.5, 99.4%, v1.2)
+    if (ch === '.') {
+      const prevChar = i > 0 ? normalized[i - 1] : '';
+      const nextChar = i + 1 < normalized.length ? normalized[i + 1] : '';
+      if (/\d/.test(prevChar) && /\d/.test(nextChar)) {
+        continue;
+      }
+
+      // Collapse ellipsis or multi-period initials (e.g., "..." or "e.g.")
+      if (nextChar === '.' || prevChar === '.') {
+        continue;
+      }
+
+      const candidateBeforeDot = normalized.slice(startIdx, i);
+      if (SENTENCE_ABBREVIATION_PATTERN.test(candidateBeforeDot)) {
+        continue;
+      }
+      // Single capital initial (e.g., "J. R. Smith")
+      if (/(?:^|[\s(])[A-Z]$/.test(candidateBeforeDot) && nextChar === ' ') {
+        const followingWord = normalized.slice(i + 2, i + 12);
+        if (/^[A-Z][a-z]/.test(followingWord)) {
+          continue;
+        }
+      }
+    }
+
+    // Consume trailing closing quotes or brackets directly attached to terminal punctuation
+    let endCursor = i + 1;
+    while (
+      endCursor < normalized.length &&
+      /["”’'\)\]]/.test(normalized[endCursor])
+    ) {
+      endCursor += 1;
+    }
+
+    const nextAfterClosers = normalized[endCursor];
+    const atEnd = endCursor >= normalized.length;
+    const followedByBreak = nextAfterClosers === ' ';
+
+    if (atEnd || followedByBreak) {
+      const slice = normalized.slice(startIdx, endCursor).trim();
+      if (slice) {
+        rawSentences.push(slice);
+      }
+      startIdx = endCursor;
+      while (startIdx < normalized.length && normalized[startIdx] === ' ') {
+        startIdx += 1;
+      }
+      i = Math.max(i, startIdx - 1);
+    }
+  }
+
+  const tail = normalized.slice(startIdx).trim();
+  if (tail) {
+    rawSentences.push(tail);
+  }
+
+  if (rawSentences.length === 0) {
+    rawSentences.push(normalized);
+  }
+
+  const sentenceWeights = rawSentences.map((s) => Math.max(12, s.length));
+  const totalSentenceWeight = Math.max(
+    1,
+    sentenceWeights.reduce((sum, w) => sum + w, 0),
+  );
+
+  let consumed = 0;
+  return rawSentences.map((text, index) => {
+    const startRatio = consumed / totalSentenceWeight;
+    consumed += sentenceWeights[index];
+    const endRatio =
+      index === rawSentences.length - 1 ? 1 : consumed / totalSentenceWeight;
+
+    return {
+      index,
+      text,
+      startRatio,
+      endRatio,
+      words: computeWordWeights(text),
+    };
+  });
+}
+
+/**
+ * Resolves the active sentence index, intra-sentence progress [0, 1], and active word index
+ * for any normalized timeline ratio in [0, 1].
+ */
+export function resolveSentenceAtRatio(
+  sentences: readonly TimedSentence[],
+  rawRatio: number,
+): ResolvedSentenceState | null {
+  if (sentences.length === 0) return null;
+
+  const clamped = Number.isFinite(rawRatio)
+    ? Math.min(1, Math.max(0, rawRatio))
+    : 0;
+
+  let sentenceIndex = sentences.findIndex(
+    (s) => clamped >= s.startRatio && clamped < s.endRatio,
+  );
+  if (sentenceIndex === -1) {
+    sentenceIndex =
+      clamped >= 1 ? sentences.length - 1 : 0;
+  }
+
+  const sentence = sentences[sentenceIndex];
+  const span = Math.max(0.0001, sentence.endRatio - sentence.startRatio);
+  const sentenceProgress = Math.min(
+    1,
+    Math.max(0, (clamped - sentence.startRatio) / span),
+  );
+
+  let wordIndex = 0;
+  if (sentence.words.length > 0) {
+    const foundWord = sentence.words.findIndex(
+      (w) => sentenceProgress >= w.startRatio && sentenceProgress < w.endRatio,
+    );
+    wordIndex =
+      foundWord !== -1
+        ? foundWord
+        : sentenceProgress >= 1
+          ? sentence.words.length - 1
+          : 0;
+  }
+
+  return {
+    sentenceIndex,
+    sentence,
+    sentenceProgress,
+    wordIndex,
+  };
+}
+
+/**
+ * Returns the exact start seek ratio [0, 1] for a sentence index so users can click
+ * any sentence in Read-Aloud mode to jump playback directly to that line.
+ */
+export function resolveRatioForSentence(
+  sentences: readonly TimedSentence[],
+  sentenceIndex: number,
+): number {
+  if (sentences.length === 0) return 0;
+  const safeIndex = Math.min(
+    sentences.length - 1,
+    Math.max(0, Math.floor(sentenceIndex)),
+  );
+  return sentences[safeIndex].startRatio;
+}

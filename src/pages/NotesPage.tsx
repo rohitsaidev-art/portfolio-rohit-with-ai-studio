@@ -5,6 +5,7 @@ import { getNoteMetrics } from '../utils/portfolio';
 import { playTap } from '../utils/soundEngine';
 import { PlayExperimentsGallery } from '../components/PlayExperimentsGallery';
 import { CursorFollowScope } from '../components/CursorFollowScope';
+import { TechTextHeading } from '../components/TechTextHeading';
 
 interface NotesPageProps {
   onNavigate: (path: string) => void;
@@ -40,9 +41,10 @@ export function NotesPage({ onNavigate }: NotesPageProps) {
           <p className="type-eyebrow text-[var(--apple-label-secondary)]">
             Play
           </p>
-          <h1 className="type-display measure-title mt-3 [text-wrap:balance]">
-            Playground of experiments and field notes.
-          </h1>
+          <TechTextHeading
+            text="Playground of experiments and field notes."
+            className="type-display measure-title mt-3 [text-wrap:balance]"
+          />
           <p className="type-lead measure-lead mt-5 [text-wrap:balance]">
             Small tactile studies, paper physics, and WebGL craft built between product engagements, alongside short essays on the decisions behind them.
           </p>

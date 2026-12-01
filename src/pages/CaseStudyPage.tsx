@@ -15,6 +15,7 @@ import { ReaderComfortPopover } from '../components/ReaderComfortPopover';
 import { BeforeAfterComparator } from '../components/BeforeAfterComparator';
 import { MobileReadingBar } from '../components/MobileReadingBar';
 import { TableOfContents } from '../components/TableOfContents';
+import { TechTextHeading } from '../components/TechTextHeading';
 import { ZoomIn } from 'lucide-react';
 import {
   getCaseStudyMetrics,
@@ -440,9 +441,12 @@ export function CaseStudyPage({
             ease: EASE_APPLE,
           }}
         >
-          <h1 className="font-display max-w-[16ch] text-[clamp(3.25rem,7.2vw,6.25rem)] font-semibold leading-[0.98] tracking-[-0.04em] text-[var(--apple-label-primary)]">
-            {project.title}
-          </h1>
+          <TechTextHeading
+            key={project.slug}
+            text={project.title}
+            delayMs={arrivedViaMorphRef.current ? 260 : undefined}
+            className="font-display max-w-[16ch] text-[clamp(3.25rem,7.2vw,6.25rem)] font-semibold leading-[0.98] tracking-[-0.04em] text-[var(--apple-label-primary)]"
+          />
 
           <p className="type-lead mt-5 max-w-[58ch]">
             {project.caseStudyByline || project.tagline}
