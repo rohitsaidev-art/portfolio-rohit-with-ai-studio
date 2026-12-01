@@ -432,11 +432,11 @@ export function CaseStudyPage({
       {/* Project Introduction */}
       <header className="mx-auto max-w-[1160px] px-5 pb-12 pt-8 sm:px-8 sm:pb-14 sm:pt-10">
         <motion.div
-          initial={arrivedViaMorphRef.current ? { opacity: 0, y: 16 } : false}
+          initial={arrivedViaMorphRef.current ? { opacity: 0, y: 12 } : false}
           animate={{ opacity: 1, y: 0 }}
           transition={{
-            duration: 0.58,
-            delay: arrivedViaMorphRef.current ? 0.26 : 0,
+            duration: 0.52,
+            delay: arrivedViaMorphRef.current ? 0.14 : 0,
             ease: EASE_APPLE,
           }}
         >

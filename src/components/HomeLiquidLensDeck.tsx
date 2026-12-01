@@ -448,6 +448,7 @@ export function HomeLiquidLensDeck({
           height: bounds.height,
         },
         borderRadius: HOME_LIQUID_LENS_DECK.cardRadius,
+        coverBleedScale: 1.08,
         onNavigateNow: () => {
           onNavigate(`/work/${project.slug}`);
         },

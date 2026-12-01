@@ -272,6 +272,7 @@ export function FeaturedWorkRail({
         return;
       }
 
+      const usingTrimmedTexture = Boolean(v2TextureMap[project.slug]);
       startCaseStudyTransition({
         slug: project.slug,
         imageSrc:
@@ -283,6 +284,7 @@ export function FeaturedWorkRail({
         title: project.title,
         rect,
         borderRadius: HOME_FLEX_CAROUSEL_CONFIG.radius,
+        coverBleedScale: usingTrimmedTexture ? 1.08 : 1,
         onNavigateNow: () => {
           onNavigate(`/work/${project.slug}`);
         },

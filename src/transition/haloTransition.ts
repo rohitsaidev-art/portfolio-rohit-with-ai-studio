@@ -733,13 +733,38 @@ export function runFullPageHaloTransition(
   const anims: Animation[] = [];
   const startedAt = performance.now();
 
+  const findInteractiveAtPoint = (x: number, y: number): HTMLElement | null => {
+    const directHit = document.elementFromPoint(x, y);
+    const matchedDirect = directHit?.closest(INTERACTIVE_SELECTOR) as HTMLElement | null;
+    if (matchedDirect) return matchedDirect;
+
+    // Fallback when Chromium defers hit-test cache invalidation right after skipTransition():
+    // match live interactive elements inside the sticky header by viewport bounds.
+    const navHeader = document.querySelector('header[data-sticky-nav="true"]');
+    if (!navHeader) return null;
+    const candidates = navHeader.querySelectorAll<HTMLElement>(INTERACTIVE_SELECTOR);
+    for (const candidate of candidates) {
+      const rect = candidate.getBoundingClientRect();
+      if (
+        rect.width > 0 &&
+        rect.height > 0 &&
+        x >= rect.left &&
+        x <= rect.right &&
+        y >= rect.top &&
+        y <= rect.bottom
+      ) {
+        return candidate;
+      }
+    }
+    return null;
+  };
+
   const handleInterruptPointerDown = (event: PointerEvent) => {
     if (stopped) return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     // Interrupt immediately so Tap #1 never drops, even mid-sweep.
     cancelActiveHaloTransition();
-    const realHit = document.elementFromPoint(event.clientX, event.clientY);
-    const interactive = realHit?.closest(INTERACTIVE_SELECTOR) as HTMLElement | null;
+    const interactive = findInteractiveAtPoint(event.clientX, event.clientY);
     if (interactive) {
       armInterruptedClickRecovery(interactive, event.clientX, event.clientY);
     }
@@ -749,7 +774,7 @@ export function runFullPageHaloTransition(
     if (stopped) return;
     if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
     // Ignore tiny post-click micro-jitter immediately after starting the transition.
-    if (performance.now() - startedAt < 45) return;
+    if (performance.now() - startedAt < 24) return;
     const navHeader = document.querySelector('header[data-sticky-nav="true"]');
     if (!navHeader) return;
     const navRect = navHeader.getBoundingClientRect();
@@ -761,14 +786,12 @@ export function runFullPageHaloTransition(
     if (!insideNav) return;
 
     const movedDist = Math.hypot(event.clientX - ox, event.clientY - oy);
-    if (movedDist < 16) return;
+    if (movedDist < 8) return;
 
     // User intentionally glided across the navbar toward another link/control:
-    // release the View Transition immediately so native hover pills & clicks work live.
+    // release the View Transition immediately so native hover pills, cursor & clicks work live.
     cancelActiveHaloTransition();
-    const hoveredInteractive = document
-      .elementFromPoint(event.clientX, event.clientY)
-      ?.closest('a, button') as HTMLElement | null;
+    const hoveredInteractive = findInteractiveAtPoint(event.clientX, event.clientY);
     if (hoveredInteractive && navHeader.contains(hoveredInteractive)) {
       hoveredInteractive.dispatchEvent(
         new PointerEvent('pointerover', {

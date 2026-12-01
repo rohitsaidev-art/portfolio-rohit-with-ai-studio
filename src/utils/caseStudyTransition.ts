@@ -12,6 +12,8 @@ export interface CaseStudyTransitionRequest {
   title: string;
   rect: FlexCarouselFocusRect;
   borderRadius: number;
+  /** Baked texture parallax bleed scale (1.08 for trimmed v2 deck cards, 1.0 for untrimmed) */
+  coverBleedScale?: number;
   phase: CaseStudyTransitionPhase;
   onNavigateNow: () => void;
 }
