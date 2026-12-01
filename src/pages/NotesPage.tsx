@@ -4,6 +4,7 @@ import { JOURNAL_NOTES } from '../data/notes';
 import { getNoteMetrics } from '../utils/portfolio';
 import { playTap } from '../utils/soundEngine';
 import { PlayExperimentsGallery } from '../components/PlayExperimentsGallery';
+import { CommunityFlowerGarden } from '../components/garden/CommunityFlowerGarden';
 import { CursorFollowScope } from '../components/CursorFollowScope';
 
 interface NotesPageProps {
@@ -124,6 +125,9 @@ export function NotesPage({ onNavigate }: NotesPageProps) {
           </CursorFollowScope>
         </div>
       </section>
+
+      {/* Community Flower Garden — Under Design Journal */}
+      <CommunityFlowerGarden />
     </div>
   );
 }

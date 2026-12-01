@@ -97,6 +97,9 @@ const caseStudyRoute = createPreloadableLazy(() =>
 const notesRoute = createPreloadableLazy(() =>
   import('./pages/NotesPage').then((m) => ({ default: m.NotesPage })),
 );
+const gardenV2Route = createPreloadableLazy(() =>
+  import('./pages/GardenV2Page').then((m) => ({ default: m.GardenV2Page })),
+);
 const noteDetailRoute = createPreloadableLazy(() =>
   import('./pages/NoteDetailPage').then((m) => ({ default: m.NoteDetailPage })),
 );
@@ -120,6 +123,7 @@ const flexCarouselLabRoute = createPreloadableLazy(() =>
 const WorkPage = workRoute.Component;
 const CaseStudyPage = caseStudyRoute.Component;
 const NotesPage = notesRoute.Component;
+const GardenV2Page = gardenV2Route.Component;
 const NoteDetailPage = noteDetailRoute.Component;
 const AboutPage = aboutRoute.Component;
 const ContactPage = contactRoute.Component;
@@ -134,6 +138,8 @@ function preloadRouteChunk(match: RouteMatch): Promise<void> {
       return caseStudyRoute.preload();
     case 'notes':
       return notesRoute.preload();
+    case 'garden-v2':
+      return gardenV2Route.preload();
     case 'note-detail':
       return noteDetailRoute.preload();
     case 'about':
@@ -157,6 +163,8 @@ function isRouteChunkLoaded(match: RouteMatch): boolean {
       return caseStudyRoute.isLoaded();
     case 'notes':
       return notesRoute.isLoaded();
+    case 'garden-v2':
+      return gardenV2Route.isLoaded();
     case 'note-detail':
       return noteDetailRoute.isLoaded();
     case 'about':
@@ -669,6 +677,8 @@ export default function App() {
                   <ContactPage />
                 ) : route.page === 'notes' ? (
                   <NotesPage onNavigate={navigate} />
+                ) : route.page === 'garden-v2' ? (
+                  <GardenV2Page />
                 ) : route.page === 'note-detail' && activeNote ? (
                   <NoteDetailPage article={activeNote} onNavigate={navigate} />
                 ) : route.page === 'note-detail' ? (

@@ -18,6 +18,7 @@ import { GlobalPreferencesPopover } from '../GlobalPreferencesPopover';
 import { ProjectCard } from '../ProjectCard';
 import { ProjectCreditsSection } from '../ProjectCreditsSection';
 import { LikeCounterIterationsSpecimen } from './LikeCounterIterationsSpecimen';
+import { GardenV1Specimen, GardenV2Specimen } from './GardenSpecimens';
 import { ReaderComfortPopover } from '../ReaderComfortPopover';
 import { RelatedProjectsSection } from '../RelatedProjectsSection';
 import {
@@ -2327,6 +2328,10 @@ export function renderPrimarySpecimen({
       return <ContactFormFlowSpecimen />;
     case 'engagement-selector-group':
       return <EngagementSelectorSpecimen />;
+    case 'community-garden-v1':
+      return <GardenV1Specimen onPreviewNavigate={onPreviewNavigate} />;
+    case 'community-garden-v2':
+      return <GardenV2Specimen onPreviewNavigate={onPreviewNavigate} />;
     default:
       return null;
   }

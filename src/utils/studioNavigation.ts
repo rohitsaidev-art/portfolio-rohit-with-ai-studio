@@ -311,7 +311,8 @@ export const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
   {
     label: 'Play',
     path: '/play',
-    match: (r) => r.page === 'notes' || r.page === 'note-detail',
+    match: (r) =>
+      r.page === 'notes' || r.page === 'note-detail' || r.page === 'garden-v2',
   },
   {
     label: 'Contact',

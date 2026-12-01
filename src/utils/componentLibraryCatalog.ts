@@ -656,7 +656,8 @@ export const COMPONENT_LIBRARY_ITEMS: readonly ComponentLibraryItem[] = [
       snippet: `<LikeButton id="case-study:stallsync" variant="inline" />`,
     },
     usageGuidance: [
-      'Compare all 5 iterations in the Playground and pick one to standardize across CaseStudyPage and PlayExperimentsGallery.',
+      'Use for hover-only frosted image counters and end-of-case-study appreciation controls with one-way session lock.',
+      'Suppresses CursorFollowScope via data-cursor-target="false" so follow-along pills never overlap the counter.',
     ],
     doDonts: [
       {
@@ -3138,6 +3139,106 @@ export const COMPONENT_LIBRARY_ITEMS: readonly ComponentLibraryItem[] = [
       {
         doText: 'Keep cursor coordinates in mutable refs updated via requestAnimationFrame to avoid 60fps React re-renders.',
         dontText: 'Add rotational tilt or under-damped spring overshoot to cursor labels—keep motion level and critically damped.',
+      },
+    ],
+  },
+  {
+    id: 'community-garden-v1',
+    categoryId: 'media-interactive',
+    name: 'Community Flower Garden (V1)',
+    shortTitle: 'Flower Garden V1',
+    status: 'production',
+    purpose:
+      'Contained botanical patch under /play Design Journal where visitors craft custom SVG blooms via Quick Plant or Customise modal and leave a signed note.',
+    anatomy: [
+      'Contained rounded-[32px] card header with Sprout eyebrow, flower count pill, and sage CTA',
+      'Focused FlowerCreationModal with Quick plant, Customise, and collapsed Advanced options',
+      'Layered meadow GardenCanvas with recent-blooms strip and click/hover note popovers',
+    ],
+    variants: [
+      { name: 'Quick Plant', usage: 'Under-30s path with 5 templates, 5 presets, and name/note.' },
+      { name: 'Customise', usage: 'Full SVG controls for petals, shape, gradients, stem, leaves, and advanced options.' },
+    ],
+    interactionStates: [
+      { state: 'Default', trigger: 'Garden idle view', treatment: 'Calm grounded SVG blooms with zero continuous sway' },
+      { state: 'Hover', trigger: 'Pointer over bloom', treatment: 'Subtle 1.05 scale lift and floating note popover' },
+      { state: 'Success', trigger: 'Plant flower submitted', treatment: 'Modal fades, stem -> leaves -> petals -> centre grow in sequence' },
+    ],
+    behavior:
+      'Persists visitor blooms locally in localStorage with overlap-aware slot allocation that preserves existing flower positions.',
+    animation:
+      'Choreographed 4-stage EASE_APPLE sequence (modal fade, stem pathLength, leaf unfold, radial petal open) with zero bouncy springs.',
+    responsiveBehavior:
+      'Desktop centered 700px modal; mobile near-full-screen sheet with comfortable touch targets and zero horizontal overflow.',
+    accessibility: [
+      'Modal locks background scroll, closes on Escape, and announces planted confirmation via aria-live="polite".',
+      'Collapses choreographed growth to an instant fade under prefers-reduced-motion.',
+    ],
+    tokensUsed: ['--apple-bg', '--apple-surface-elevated', '--apple-separator-subtle'],
+    implementation: {
+      sourcePath: 'src/components/garden/CommunityFlowerGarden.tsx',
+      exportName: 'CommunityFlowerGarden',
+      cssClasses: ['.rounded-[32px]', '.rounded-[26px]'],
+      snippet: `<CommunityFlowerGarden />`,
+    },
+    usageGuidance: [
+      'Use Variation 01 when the garden sits as a self-contained section inside an existing editorial page like /play.',
+      'Pair with flowerGardenStore.ts for local prototyping before wiring Supabase persistence.',
+    ],
+    doDonts: [
+      {
+        doText: 'Keep all flower geometry in pure SVG so petals, stems, and gradients update live.',
+        dontText: 'Add continuous idle sway or spring bounce to resting blooms.',
+      },
+    ],
+  },
+  {
+    id: 'community-garden-v2',
+    categoryId: 'media-interactive',
+    name: 'Community Flower Garden (V2)',
+    shortTitle: 'Flower Garden V2',
+    status: 'production',
+    purpose:
+      'Open-page, borderless editorial Community Flower Garden at /play/garden-v2 using the portfolio design system and full-bleed meadow composition.',
+    anatomy: [
+      'Open editorial header on --apple-bg with flower count, hairline divider, and .apple-btn-primary CTA',
+      'Focused FlowerModalV2 with inline Solid/Gradient colour row and live grounded preview',
+      'Full-bleed layered meadow horizon at the bottom of the viewport with floating note popover',
+    ],
+    variants: [
+      { name: 'Quick Plant', usage: 'Fast 5-template and 5-preset flow inside the focused modal.' },
+      { name: 'Customise', usage: 'Full SVG parameter builder with collapsed Advanced options.' },
+    ],
+    interactionStates: [
+      { state: 'Default', trigger: 'Page load', treatment: '11 seeded blooms spread across full-bleed meadow' },
+      { state: 'Hover', trigger: 'Pointer over bloom', treatment: 'Subtle 1.06 lift and floating creator popover' },
+      { state: 'Success', trigger: 'Plant flower submitted', treatment: 'Modal fades, stem -> leaves -> petals -> centre grow smoothly' },
+    ],
+    behavior:
+      'Independent gardenV2Store.ts state preserves existing bloom positions and allocates new blooms in the widest horizontal gap.',
+    animation:
+      'Consistent EASE_APPLE ([0.22, 1, 0.36, 1]) 4-stage storyboard growth with zero springs or continuous idle animation.',
+    responsiveBehavior:
+      'Full-bleed desktop meadow with centered 680px modal; near-full-screen mobile modal with zero horizontal overflow.',
+    accessibility: [
+      'Uses .apple-btn-primary for AA contrast across all themes, Escape dismissal, and aria-live status updates.',
+      'Respects prefers-reduced-motion across modal and SVG growth.',
+    ],
+    tokensUsed: ['--apple-bg', '--editorial-btn-bg', '--editorial-btn-fg'],
+    implementation: {
+      sourcePath: 'src/pages/GardenV2Page.tsx',
+      exportName: 'GardenV2Page',
+      cssClasses: ['.apple-btn-primary', '.type-display'],
+      snippet: `<GardenV2Page />`,
+    },
+    usageGuidance: [
+      'Use Variation 02 when the garden is presented as its own dedicated full-page experience at /play/garden-v2.',
+      'Compare side-by-side against Variation 01 (/play) inside the Component Library before choosing a final direction.',
+    ],
+    doDonts: [
+      {
+        doText: 'Reuse .apple-btn-primary and portfolio theme tokens so Light and Dark modes stay native.',
+        dontText: 'Wrap the Variation 02 landing view in an extra outer card container.',
       },
     ],
   },

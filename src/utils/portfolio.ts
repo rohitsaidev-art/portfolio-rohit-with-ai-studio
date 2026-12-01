@@ -19,6 +19,7 @@ export type RouteMatch =
   | { page: 'contact' }
   | { page: 'case-study'; slug: string }
   | { page: 'notes' }
+  | { page: 'garden-v2' }
   | { page: 'note-detail'; slug: string }
   | { page: 'design-system'; section: DesignWorkshopSection }
   | { page: 'flex-carousel' };
@@ -197,6 +198,10 @@ export function parseRoute(pathname: string): RouteMatch {
 
   if (normalized === '/notes' || normalized === '/play') {
     return { page: 'notes' };
+  }
+
+  if (normalized === '/play/garden-v2') {
+    return { page: 'garden-v2' };
   }
 
   const noteMatch = normalized.match(/^\/notes\/([a-z0-9-]+)$/i);

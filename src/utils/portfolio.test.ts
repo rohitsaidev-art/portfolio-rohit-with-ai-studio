@@ -1588,8 +1588,8 @@ test('Cycle 2 Stage 3: Component Library catalog covers all 8 categories, comple
   const experimentalItems = COMPONENT_LIBRARY_ITEMS.filter(
     (item) => item.status === 'experimental',
   );
-  assert.equal(COMPONENT_LIBRARY_ITEMS.length, 49);
-  assert.equal(productionItems.length, 48);
+  assert.equal(COMPONENT_LIBRARY_ITEMS.length, 52);
+  assert.equal(productionItems.length, 51);
   assert.equal(experimentalItems.length, 1);
   assert.equal(EXCLUDED_COMPONENTS.length, 5);
 

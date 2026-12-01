@@ -1138,6 +1138,22 @@ function renderTileSpecimen(
         </div>
       );
 
+    case 'community-garden-v1':
+    case 'community-garden-v2':
+      return (
+        <div className="flex items-end justify-center gap-3">
+          <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#F27E85]/20 text-[#C95E66]">
+            <Sparkles size={14} strokeWidth={1.75} aria-hidden="true" />
+          </span>
+          <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#BC96E6]/25 text-[#8762B8]">
+            <Sparkles size={16} strokeWidth={1.75} aria-hidden="true" />
+          </span>
+          <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#97B8F0]/25 text-[#5078BA]">
+            <Sparkles size={13} strokeWidth={1.75} aria-hidden="true" />
+          </span>
+        </div>
+      );
+
     default:
       return (
         <div className="flex items-center gap-2 text-[12px] text-[var(--apple-label-secondary)]">

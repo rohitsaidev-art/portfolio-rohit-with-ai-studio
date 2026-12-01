@@ -140,6 +140,22 @@ export function resolveRouteSeo(options: {
     };
   }
 
+  // 4b. Community Garden Variation 02 Prototype
+  if (route.page === 'garden-v2') {
+    const path = '/play/garden-v2';
+    return {
+      title: `Community Garden V2 | Play | ${SITE_CONFIG.name}`,
+      description:
+        'Editorial, minimalist Community Flower Garden exploration (Design Direction 02).',
+      canonicalPath: path,
+      canonicalUrl: buildAbsoluteUrl(origin, path),
+      robots: 'noindex, follow',
+      ogType: 'website',
+      ogImage: buildAbsoluteUrl(origin, DEFAULT_OG_IMAGE_PATH),
+      jsonLd: null,
+    };
+  }
+
   // 4. Notes Index — noindex while all essays are unpublished working drafts
   if (route.page === 'notes') {
     const hasPublishedNotes = notes.some((item) => item.status === 'published');
