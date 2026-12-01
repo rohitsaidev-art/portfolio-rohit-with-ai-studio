@@ -46,6 +46,26 @@ const animations = {
       },
     },
   } satisfies Record<string, Variants>,
+  editorial: {
+    group: {
+      initial: {
+        scale: 1,
+      },
+      animate: {
+        scale: 1,
+      },
+    },
+    path: {
+      initial: {
+        fill: 'currentColor',
+        fillOpacity: 0,
+      },
+      animate: {
+        fillOpacity: 0.72,
+        transition: { duration: 0.42, ease: [0.22, 1, 0.36, 1] },
+      },
+    },
+  } satisfies Record<string, Variants>,
 } as const;
 
 function IconComponent({ size, ...props }: HeartProps) {

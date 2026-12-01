@@ -21,6 +21,7 @@ import { showToast } from '../utils/toast';
 import { useResolvedTheme } from '../utils/useAppearance';
 import { useSoundEnabled } from '../utils/useSoundEnabled';
 import { CursorFollowScope } from './CursorFollowScope';
+import { LikeButton } from './LikeButton';
 
 type PlayExperimentId =
   | 'folded-letter'
@@ -385,6 +386,17 @@ function ExperimentBox({
           )}
         </AnimatePresence>
       </div>
+
+      {/* Hover-revealed bottom-right Variant B frosted like counter */}
+      {isRevealed && (
+        <div className="absolute bottom-5 right-5 z-20 sm:bottom-6 sm:right-6">
+          <LikeButton
+            id={`play:${item.id}`}
+            variant="overlay"
+            ariaLabel={`Like ${item.title} interaction`}
+          />
+        </div>
+      )}
     </div>
   );
 }

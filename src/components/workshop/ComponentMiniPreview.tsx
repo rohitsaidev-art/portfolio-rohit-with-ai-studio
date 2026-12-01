@@ -13,6 +13,7 @@ import {
   ChevronDown,
   ChevronRight,
   Copy,
+  Heart,
   Info,
   List,
   Maximize2,
@@ -196,6 +197,20 @@ function renderTileSpecimen(
             <span>0px</span>
             <span>28px</span>
           </div>
+        </div>
+      );
+
+    case 'like-counter':
+      return (
+        <div className="flex items-center gap-2.5">
+          <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--apple-separator-subtle)] bg-[var(--apple-bg-secondary)]/70 px-3 text-[12px] font-medium tabular-nums text-[var(--apple-label-tertiary)]">
+            <Heart size={13} strokeWidth={1.75} aria-hidden="true" />
+            <span>24</span>
+          </span>
+          <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--apple-separator)] bg-[var(--apple-bg-secondary)] px-3 text-[12px] font-medium tabular-nums text-[var(--apple-label-secondary)]">
+            <Heart size={13} strokeWidth={1.75} className="fill-current opacity-70" aria-hidden="true" />
+            <span>25</span>
+          </span>
         </div>
       );
 

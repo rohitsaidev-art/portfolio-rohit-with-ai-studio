@@ -613,6 +613,58 @@ export const COMPONENT_LIBRARY_ITEMS: readonly ComponentLibraryItem[] = [
       },
     ],
   },
+  {
+    id: 'like-counter',
+    categoryId: 'actions-controls',
+    name: 'Like Counter Iterations',
+    shortTitle: 'Like Counter',
+    status: 'production',
+    purpose:
+      'Quiet, one-way appreciation counter for case studies, case study photography, and interactive experiments — comparing 5 muted surface, spacing, and EASE_APPLE glide iterations.',
+    anatomy: [
+      'Library Heart icon (strokeWidth=1.75) with calm editorial fillOpacity transition',
+      'Stacked inline-grid tabular-nums counter with vertical EASE_APPLE glide',
+      'Subtle pill border and muted gray/slate surface',
+    ],
+    variants: [
+      { name: 'Iteration 01 — Quiet Monochrome Pill', usage: 'Balanced gray surface for end-of-case-study rows.' },
+      { name: 'Iteration 02 — Hairline Ghost', usage: 'Transparent fill with whisper-thin border next to footnotes.' },
+      { name: 'Iteration 03 — Muted Warm Slate', usage: 'Subtle stone-tinted surface with wider horizontal breathing room.' },
+      { name: 'Iteration 04 — Split Hairline Counter', usage: '1px vertical divider separating glyph and count.' },
+      { name: 'Iteration 05 — Frosted Overlay Plate', usage: 'Smoked translucent glass pill for image bottom-right corners.' },
+    ],
+    interactionStates: [
+      { state: 'Default', trigger: 'Initial render', treatment: 'Muted tertiary ink and subtle border' },
+      { state: 'Hover', trigger: 'Fine pointer hover', treatment: 'Gentle step up to secondary ink and firmer border' },
+      { state: 'Selected', trigger: 'Single click (locked)', treatment: 'Heart fills softly (0.72 opacity), count glides up, cursor becomes default' },
+    ],
+    behavior:
+      'One-way appreciation lock: clicking once increments the count and locks the control so visitors cannot unlike.',
+    animation:
+      '460–520ms cubic-bezier(0.22,1,0.36,1) (EASE_APPLE) vertical number glide with zero bouncy springs.',
+    responsiveBehavior:
+      'Compact pill geometry maintains 32–36px touch height and tabular alignment across all viewports.',
+    accessibility: [
+      'Uses aria-pressed to reflect locked state and descriptive aria-label with current like count.',
+      'Collapses vertical translation to instant opacity under prefers-reduced-motion.',
+    ],
+    tokensUsed: ['--apple-bg-secondary', '--apple-separator-subtle', '--apple-label-tertiary', '--ease-editorial-out'],
+    implementation: {
+      sourcePath: 'src/components/LikeButton.tsx',
+      exportName: 'LikeButton',
+      cssClasses: ['tabular-nums', 'rounded-full'],
+      snippet: `<LikeButton id="case-study:stallsync" variant="inline" />`,
+    },
+    usageGuidance: [
+      'Compare all 5 iterations in the Playground and pick one to standardize across CaseStudyPage and PlayExperimentsGallery.',
+    ],
+    doDonts: [
+      {
+        doText: 'Use muted monochrome or slate tones with EASE_APPLE deceleration.',
+        dontText: 'Use bright saturated red fills or bouncy spring scales that clash with the editorial tone.',
+      },
+    ],
+  },
 
   /* ========================================================================
      B. NAVIGATION

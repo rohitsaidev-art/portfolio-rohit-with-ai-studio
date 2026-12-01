@@ -17,6 +17,7 @@ import { CommandPalette } from '../CommandPalette';
 import { GlobalPreferencesPopover } from '../GlobalPreferencesPopover';
 import { ProjectCard } from '../ProjectCard';
 import { ProjectCreditsSection } from '../ProjectCreditsSection';
+import { LikeCounterIterationsSpecimen } from './LikeCounterIterationsSpecimen';
 import { ReaderComfortPopover } from '../ReaderComfortPopover';
 import { RelatedProjectsSection } from '../RelatedProjectsSection';
 import {
@@ -2287,6 +2288,8 @@ export function renderPrimarySpecimen({
       return <RangeSliderSpecimen />;
     case 'checkbox-radio-experimental':
       return <ExperimentalCheckboxRadioSpecimen />;
+    case 'like-counter':
+      return <LikeCounterIterationsSpecimen />;
     case 'desktop-mobile-navbar':
       return <NavbarSpecimen viewportMode={viewportMode} />;
     case 'breadcrumbs':

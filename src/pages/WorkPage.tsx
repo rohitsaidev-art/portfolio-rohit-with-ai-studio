@@ -533,7 +533,7 @@ export function WorkPage({ onNavigate }: WorkPageProps) {
                         <ProjectCard
                           project={project}
                           onNavigate={onNavigate}
-                          layoutVersion={index % 2 === 0 ? 'v1' : 'v2'}
+                          layoutVersion="v2"
                           index={index}
                           mediaClassName="aspect-[4/5.05]"
                           cardClassName="rounded-[24px]"

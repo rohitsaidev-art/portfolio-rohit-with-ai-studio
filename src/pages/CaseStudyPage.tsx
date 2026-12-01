@@ -10,6 +10,7 @@ import { MiniAudioEqualizer } from '../components/AudioWaveform';
 import { ProjectCreditsSection } from '../components/ProjectCreditsSection';
 import { RelatedProjectsSection } from '../components/RelatedProjectsSection';
 import { CaseStudyShareBar } from '../components/CaseStudyShareBar';
+import { LikeButton } from '../components/LikeButton';
 import { TestimonialsSection } from '../components/TestimonialsSection';
 import { ReaderComfortPopover } from '../components/ReaderComfortPopover';
 import { BeforeAfterComparator } from '../components/BeforeAfterComparator';
@@ -494,40 +495,50 @@ export function CaseStudyPage({
 
         {/* Elevated Cover Visual directly under Title, Byline & Key Metadata */}
         <figure className="mt-10">
-          <button
-            type="button"
-            data-case-study-hero-frame={project.slug}
-            onClick={() => {
-              playTap();
-              setLightboxIndex(0);
-            }}
-            aria-label={`Inspect ${project.title} cover image and case study media`}
-            style={{ opacity: heroMorphFlying ? 0 : 1 }}
-            className="cursor-magnifier group relative block w-full overflow-hidden rounded-[20px] bg-[var(--apple-bg-secondary)] text-left ring-1 ring-inset ring-black/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--apple-bg)] dark:ring-white/[0.07]"
-          >
-            <div className="aspect-[16/9] w-full overflow-hidden sm:aspect-[21/10]">
-              <img
-                src={project.coverImage}
-                alt={project.coverAlt}
-                width={coverDims.width}
-                height={coverDims.height}
-                decoding="sync"
-                fetchPriority="high"
-                referrerPolicy="no-referrer"
-                className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.018]"
-              />
-            </div>
-            <span
-              aria-hidden="true"
-              className={`pointer-events-none absolute bottom-4 right-4 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.16] bg-black/45 text-white/90 backdrop-blur-md transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-active:scale-95 print:hidden ${
-                heroMorphFlying
-                  ? 'opacity-0'
-                  : 'opacity-75 sm:translate-y-1 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-visible:translate-y-0 sm:group-focus-visible:opacity-100'
-              }`}
+          <div className="group relative">
+            <button
+              type="button"
+              data-case-study-hero-frame={project.slug}
+              onClick={() => {
+                playTap();
+                setLightboxIndex(0);
+              }}
+              aria-label={`Inspect ${project.title} cover image and case study media`}
+              style={{ opacity: heroMorphFlying ? 0 : 1 }}
+              className="cursor-magnifier group relative block w-full overflow-hidden rounded-[20px] bg-[var(--apple-bg-secondary)] text-left ring-1 ring-inset ring-black/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--apple-bg)] dark:ring-white/[0.07]"
             >
-              <ZoomIn size={14.5} strokeWidth={1.75} />
-            </span>
-          </button>
+              <div className="aspect-[16/9] w-full overflow-hidden sm:aspect-[21/10]">
+                <img
+                  src={project.coverImage}
+                  alt={project.coverAlt}
+                  width={coverDims.width}
+                  height={coverDims.height}
+                  decoding="sync"
+                  fetchPriority="high"
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.018]"
+                />
+              </div>
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute right-4 top-4 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.16] bg-black/45 text-white/90 backdrop-blur-md transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-active:scale-95 print:hidden ${
+                  heroMorphFlying
+                    ? 'opacity-0'
+                    : 'opacity-75 sm:-translate-y-1 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-visible:translate-y-0 sm:group-focus-visible:opacity-100'
+                }`}
+              >
+                <ZoomIn size={14.5} strokeWidth={1.75} />
+              </span>
+            </button>
+            {!heroMorphFlying && (
+              <LikeButton
+                id={`media:${project.slug}:hero`}
+                variant="overlay"
+                ariaLabel={`Like ${project.title} cover image`}
+                className="absolute bottom-3.5 right-3.5 z-10 print:hidden"
+              />
+            )}
+          </div>
           <figcaption
             className={`mt-2.5 truncate text-[12px] font-normal leading-[1.35] tracking-[-0.005em] text-[var(--apple-label-tertiary)] opacity-75 transition-opacity duration-300 ${
               heroMorphFlying ? 'opacity-0' : 'opacity-75'
@@ -1155,40 +1166,48 @@ export function CaseStudyPage({
                       const lbIdx = getLightboxIndexForSrc(item.src);
                       return (
                         <figure key={item.id}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              playTap();
-                              setLightboxIndex(lbIdx);
-                            }}
-                            aria-label={`Inspect ${item.alt} full screen`}
-                            className="cursor-magnifier group relative block w-full overflow-hidden rounded-[20px] bg-[var(--apple-bg-secondary)] text-left ring-1 ring-inset ring-black/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--apple-bg)] dark:ring-white/[0.07]"
-                          >
-                            <div
-                              className={
-                                item.aspect === '16:9'
-                                  ? 'aspect-[16/9] w-full overflow-hidden'
-                                  : 'aspect-[4/3] w-full overflow-hidden'
-                              }
+                          <div className="group relative">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                playTap();
+                                setLightboxIndex(lbIdx);
+                              }}
+                              aria-label={`Inspect ${item.alt} full screen`}
+                              className="cursor-magnifier group relative block w-full overflow-hidden rounded-[20px] bg-[var(--apple-bg-secondary)] text-left ring-1 ring-inset ring-black/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--apple-bg)] dark:ring-white/[0.07]"
                             >
-                              <img
-                                src={item.src}
-                                alt={item.alt}
-                                width={coverDims.width}
-                                height={coverDims.height}
-                                loading="lazy"
-                                decoding="async"
-                                referrerPolicy="no-referrer"
-                                className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.018]"
-                              />
-                            </div>
-                            <span
-                              aria-hidden="true"
-                              className="pointer-events-none absolute bottom-3.5 right-3.5 inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.16] bg-black/45 text-white/90 opacity-75 backdrop-blur-md transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-active:scale-95 sm:translate-y-1 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-visible:translate-y-0 sm:group-focus-visible:opacity-100 print:hidden"
-                            >
-                              <ZoomIn size={13.5} strokeWidth={1.75} />
-                            </span>
-                          </button>
+                              <div
+                                className={
+                                  item.aspect === '16:9'
+                                    ? 'aspect-[16/9] w-full overflow-hidden'
+                                    : 'aspect-[4/3] w-full overflow-hidden'
+                                }
+                              >
+                                <img
+                                  src={item.src}
+                                  alt={item.alt}
+                                  width={coverDims.width}
+                                  height={coverDims.height}
+                                  loading="lazy"
+                                  decoding="async"
+                                  referrerPolicy="no-referrer"
+                                  className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.018]"
+                                />
+                              </div>
+                              <span
+                                aria-hidden="true"
+                                className="pointer-events-none absolute right-3.5 top-3.5 inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.16] bg-black/45 text-white/90 opacity-75 backdrop-blur-md transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-active:scale-95 sm:-translate-y-1 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-visible:translate-y-0 sm:group-focus-visible:opacity-100 print:hidden"
+                              >
+                                <ZoomIn size={13.5} strokeWidth={1.75} />
+                              </span>
+                            </button>
+                            <LikeButton
+                              id={`media:${project.slug}:gallery:${item.id}`}
+                              variant="overlay"
+                              ariaLabel={`Like ${item.alt}`}
+                              className="absolute bottom-3.5 right-3.5 z-10 print:hidden"
+                            />
+                          </div>
                           <figcaption className="mt-2.5 truncate text-[12px] font-normal leading-[1.35] tracking-[-0.005em] text-[var(--apple-label-tertiary)] opacity-75">
                             {item.caption}
                           </figcaption>
@@ -1304,6 +1323,18 @@ export function CaseStudyPage({
                   </motion.section>
                 )}
 
+                {/* Subtle, standalone end-of-reading like counter (separate from share strip) */}
+                <div className="mt-12 -mb-6 flex items-center justify-between gap-4 print:hidden">
+                  <p className="type-footnote font-normal text-[var(--apple-label-tertiary)]">
+                    Enjoyed reading this case study?
+                  </p>
+                  <LikeButton
+                    id={`case-study:${project.slug}`}
+                    variant="inline"
+                    ariaLabel={`Like ${project.title} case study`}
+                  />
+                </div>
+
                 {/* Quiet end-of-reading social sharing strip */}
                 <CaseStudyShareBar project={project} />
               </>
@@ -1371,34 +1402,42 @@ export function CaseStudyPage({
                   const lbIdx = getLightboxIndexForSrc(plate.src);
                   return (
                     <figure key={plate.id} className="w-full">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          playTap();
-                          setLightboxIndex(lbIdx);
-                        }}
-                        aria-label={`Inspect ${plate.alt} full screen`}
-                        className="cursor-magnifier group relative block w-full overflow-hidden rounded-[18px] bg-[var(--apple-bg-secondary)] text-left ring-1 ring-inset ring-black/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--apple-bg)] sm:rounded-[22px] dark:ring-white/[0.07]"
-                      >
-                        <div className="aspect-[16/9] max-h-[82vh] w-full overflow-hidden">
-                          <img
-                            src={plate.src}
-                            alt={plate.alt}
-                            width={1376}
-                            height={768}
-                            loading="lazy"
-                            decoding="async"
-                            referrerPolicy="no-referrer"
-                            className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.012]"
-                          />
-                        </div>
-                        <span
-                          aria-hidden="true"
-                          className="pointer-events-none absolute bottom-4 right-4 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.16] bg-black/45 text-white/90 opacity-75 backdrop-blur-md transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-active:scale-95 sm:translate-y-1 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-visible:translate-y-0 sm:group-focus-visible:opacity-100 print:hidden"
+                      <div className="group relative">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playTap();
+                            setLightboxIndex(lbIdx);
+                          }}
+                          aria-label={`Inspect ${plate.alt} full screen`}
+                          className="cursor-magnifier group relative block w-full overflow-hidden rounded-[18px] bg-[var(--apple-bg-secondary)] text-left ring-1 ring-inset ring-black/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--apple-bg)] sm:rounded-[22px] dark:ring-white/[0.07]"
                         >
-                          <ZoomIn size={14} strokeWidth={1.75} />
-                        </span>
-                      </button>
+                          <div className="aspect-[16/9] max-h-[82vh] w-full overflow-hidden">
+                            <img
+                              src={plate.src}
+                              alt={plate.alt}
+                              width={1376}
+                              height={768}
+                              loading="lazy"
+                              decoding="async"
+                              referrerPolicy="no-referrer"
+                              className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.012]"
+                            />
+                          </div>
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute right-4 top-4 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.16] bg-black/45 text-white/90 opacity-75 backdrop-blur-md transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-active:scale-95 sm:-translate-y-1 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-visible:translate-y-0 sm:group-focus-visible:opacity-100 print:hidden"
+                          >
+                            <ZoomIn size={14} strokeWidth={1.75} />
+                          </span>
+                        </button>
+                        <LikeButton
+                          id={`media:${project.slug}:plate:${plate.id}`}
+                          variant="overlay"
+                          ariaLabel={`Like ${plate.alt}`}
+                          className="absolute bottom-3.5 right-3.5 z-10 print:hidden"
+                        />
+                      </div>
                       <figcaption className="mt-2.5 truncate px-2 text-[12px] font-normal leading-[1.35] tracking-[-0.005em] text-[var(--apple-label-tertiary)] opacity-75 sm:px-3">
                         {plate.caption}
                       </figcaption>
@@ -1446,36 +1485,46 @@ export function CaseStudyPage({
                             : 'aspect-[16/10] sm:col-span-2 lg:col-span-6 lg:row-span-1 lg:aspect-auto lg:h-full';
 
                     return (
-                      <button
-                        key={tile.id}
-                        type="button"
-                        onClick={() => {
-                          playTap();
-                          setLightboxIndex(lbIdx);
-                        }}
-                        aria-label={`Inspect ${tile.alt} full screen`}
-                        className={`cursor-magnifier group relative block w-full overflow-hidden rounded-[18px] bg-[var(--apple-bg-secondary)] text-left ring-1 ring-inset ring-black/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--apple-bg)] sm:rounded-[22px] dark:ring-white/[0.06] ${spanClass}`}
-                      >
-                        <img
-                          src={tile.src}
-                          alt={tile.alt}
-                          loading="lazy"
-                          decoding="async"
-                          referrerPolicy="no-referrer"
-                          className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.022]"
-                        />
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-gradient-to-t from-black/70 via-black/25 to-transparent px-4 pb-3.5 pt-10 opacity-0 transition-opacity duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:opacity-100 group-focus-visible:opacity-100"
+                      <div key={tile.id} className={`group relative ${spanClass}`}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playTap();
+                            setLightboxIndex(lbIdx);
+                          }}
+                          aria-label={`Inspect ${tile.alt} full screen`}
+                          className="cursor-magnifier group relative block h-full w-full overflow-hidden rounded-[18px] bg-[var(--apple-bg-secondary)] text-left ring-1 ring-inset ring-black/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--apple-bg)] sm:rounded-[22px] dark:ring-white/[0.06]"
                         >
-                          <span className="truncate text-[12px] font-medium leading-[1.35] tracking-[-0.008em] text-white/90">
-                            {tile.caption}
-                          </span>
-                          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/20 bg-black/45 text-white backdrop-blur-sm">
+                          <img
+                            src={tile.src}
+                            alt={tile.alt}
+                            loading="lazy"
+                            decoding="async"
+                            referrerPolicy="no-referrer"
+                            className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.022]"
+                          />
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute right-3.5 top-3.5 inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-black/45 text-white opacity-0 backdrop-blur-sm transition-opacity duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:opacity-100 group-focus-visible:opacity-100 print:hidden"
+                          >
                             <ZoomIn size={12.5} strokeWidth={1.85} />
                           </span>
-                        </div>
-                      </button>
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-gradient-to-t from-black/70 via-black/25 to-transparent px-4 pb-3.5 pr-20 pt-10 opacity-0 transition-opacity duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:opacity-100 group-focus-visible:opacity-100"
+                          >
+                            <span className="truncate text-[12px] font-medium leading-[1.35] tracking-[-0.008em] text-white/90">
+                              {tile.caption}
+                            </span>
+                          </div>
+                        </button>
+                        <LikeButton
+                          id={`media:${project.slug}:bento:${tile.id}`}
+                          variant="overlay"
+                          ariaLabel={`Like ${tile.alt}`}
+                          className="absolute bottom-3.5 right-3.5 z-10 print:hidden"
+                        />
+                      </div>
                     );
                   })}
                 </div>
@@ -1595,6 +1644,17 @@ export function CaseStudyPage({
                     </div>
                   </motion.section>
                 )}
+
+                <div className="mt-12 -mb-6 flex items-center justify-between gap-4 print:hidden">
+                  <p className="type-footnote font-normal text-[var(--apple-label-tertiary)]">
+                    Enjoyed reading this case study?
+                  </p>
+                  <LikeButton
+                    id={`case-study:${project.slug}`}
+                    variant="inline"
+                    ariaLabel={`Like ${project.title} case study`}
+                  />
+                </div>
 
                 <CaseStudyShareBar project={project} />
               </div>
