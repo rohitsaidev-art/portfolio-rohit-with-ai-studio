@@ -309,10 +309,12 @@ export function CursorFollowScope({
         event.target instanceof Element
           ? event.target.closest('[data-cursor-target]')
           : null;
+      const isExplicitlyDisabled =
+        rawTarget?.getAttribute('data-cursor-target') === 'false';
       const targetEl =
         rawTarget &&
         scopeEl.contains(rawTarget) &&
-        rawTarget.getAttribute('data-cursor-target') !== 'false'
+        !isExplicitlyDisabled
           ? rawTarget
           : null;
 
@@ -329,6 +331,11 @@ export function CursorFollowScope({
           showPill();
         }
         startLoop();
+      } else if (isExplicitlyDisabled) {
+        clearGapTimer();
+        if (isVisibleRef.current) {
+          hidePill();
+        }
       } else if (isVisibleRef.current) {
         startLoop();
         if (gapTimerRef.current === null) {

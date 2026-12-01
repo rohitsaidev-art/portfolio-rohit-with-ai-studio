@@ -109,7 +109,7 @@ function hasAllCached(
   );
 }
 
-const HOME_CARD_LAYOUT: CardTextureLayout = 'bottom-anchor';
+const HOME_CARD_LAYOUT: CardTextureLayout = 'editorial-split';
 
 /**
  * Homepage Featured Work showcase.
@@ -463,97 +463,6 @@ export function FeaturedWorkRail({
               <Pause size={14} strokeWidth={1.9} aria-hidden="true" />
             )}
           </button>
-        </div>
-
-        {/* Quiet right-aligned Showcase Effect Switcher (v2 Liquid Lens vs v1 FlexCarousel) */}
-        <div className="flex items-center gap-2">
-          <div
-            role="radiogroup"
-            aria-label="Showcase effect variant"
-            className="inline-flex items-center gap-0.5 rounded-full border border-[var(--apple-separator-subtle)] bg-[var(--apple-bg-secondary)]/75 p-[2.5px] opacity-50 transition-opacity duration-200 hover:opacity-100 focus-within:opacity-100"
-          >
-            <button
-              type="button"
-              role="radio"
-              aria-checked={variant === 'v2'}
-              aria-label="Liquid Lens showcase (v2)"
-              title="Liquid Lens (v2)"
-              onClick={() => handleVariantChange('v2')}
-              className={`flex h-[20px] w-[25px] cursor-pointer items-center justify-center rounded-full transition-[background-color,color,transform] duration-150 active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] ${
-                variant === 'v2'
-                  ? 'bg-[var(--apple-surface-elevated)] text-[var(--apple-label-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.08)]'
-                  : 'text-[var(--apple-label-tertiary)] hover:text-[var(--apple-label-secondary)]'
-              }`}
-            >
-              <svg
-                width="12"
-                height="9"
-                viewBox="0 0 12 9"
-                fill="none"
-                aria-hidden="true"
-              >
-                <line
-                  x1="1.25"
-                  y1="1.5"
-                  x2="1.25"
-                  y2="7.5"
-                  stroke="currentColor"
-                  strokeWidth="1.2"
-                  strokeLinecap="round"
-                  opacity="0.55"
-                />
-                <rect
-                  x="3.4"
-                  y="1.6"
-                  width="5.2"
-                  height="5.8"
-                  rx="1.2"
-                  stroke="currentColor"
-                  strokeWidth="1.2"
-                />
-                <line
-                  x1="10.75"
-                  y1="1.5"
-                  x2="10.75"
-                  y2="7.5"
-                  stroke="currentColor"
-                  strokeWidth="1.2"
-                  strokeLinecap="round"
-                  opacity="0.55"
-                />
-              </svg>
-            </button>
-
-            <button
-              type="button"
-              role="radio"
-              aria-checked={variant === 'v1'}
-              aria-label="Flex Carousel showcase (v1)"
-              title="Flex Carousel (v1)"
-              onClick={() => handleVariantChange('v1')}
-              className={`flex h-[20px] w-[25px] cursor-pointer items-center justify-center rounded-full transition-[background-color,color,transform] duration-150 active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] ${
-                variant === 'v1'
-                  ? 'bg-[var(--apple-surface-elevated)] text-[var(--apple-label-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.08)]'
-                  : 'text-[var(--apple-label-tertiary)] hover:text-[var(--apple-label-secondary)]'
-              }`}
-            >
-              <svg
-                width="12"
-                height="9"
-                viewBox="0 0 12 9"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path
-                  d="M1.25 6.8C1.25 4.2 3.1 2.2 6 2.2C8.9 2.2 10.75 4.2 10.75 6.8"
-                  stroke="currentColor"
-                  strokeWidth="1.2"
-                  strokeLinecap="round"
-                />
-                <circle cx="6" cy="5.8" r="1.15" fill="currentColor" opacity="0.7" />
-              </svg>
-            </button>
-          </div>
         </div>
       </div>
     </section>

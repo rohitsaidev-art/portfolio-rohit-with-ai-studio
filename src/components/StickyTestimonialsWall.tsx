@@ -36,14 +36,14 @@ function NoteAuthorFooter({ note }: { note: StickyWallTestimonial }) {
       />
       <div className="min-w-0 leading-tight">
         <p
-          className="truncate text-[12.5px] font-semibold tracking-[-0.012em]"
+          className="truncate text-[14px] font-semibold tracking-[-0.012em]"
           style={{ color: palette.suggestedText }}
         >
           {note.authorName}
         </p>
         <p
-          className="mt-0.5 truncate text-[11px] font-medium tracking-[-0.006em]"
-          style={{ color: palette.suggestedText, opacity: 0.72 }}
+          className="mt-0.5 truncate text-[12.5px] font-medium tracking-[-0.006em]"
+          style={{ color: palette.suggestedText, opacity: 0.86 }}
         >
           {note.designation}
         </p>

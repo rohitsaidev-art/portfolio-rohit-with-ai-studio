@@ -420,6 +420,13 @@ function wrapTrackedTextLines(
   return lines;
 }
 
+function normalizeChipLabel(item: string): string {
+  const upper = item.trim().toUpperCase();
+  if (upper === 'WEBSITE' || upper === 'WEB DESIGN') return 'WEB';
+  if (upper === 'BRANDING' || upper === 'BRAND IDENTITY') return 'BRAND';
+  return upper;
+}
+
 function resolveCardChipLabels(project: CaseStudyProject, isWidescreen: boolean): string[] {
   const categories = project.cardCategories ?? [];
   const industry = project.cardIndustry ?? project.industry;
@@ -429,7 +436,7 @@ function resolveCardChipLabels(project: CaseStudyProject, isWidescreen: boolean)
       : [project.tags[0], industry].filter(Boolean);
   const deduped: string[] = [];
   for (const item of raw) {
-    const upper = item.trim().toUpperCase();
+    const upper = normalizeChipLabel(item);
     if (upper && !deduped.includes(upper)) {
       deduped.push(upper);
     }
@@ -602,12 +609,12 @@ export async function renderCaseStudyCardTexture(
   // Shared white-outlined uppercase category + industry chip helper (matches reference proportions & crisp stroke)
   const drawCategoryChips = (yTop: number, maxW: number) => {
     const chipLabels = resolveCardChipLabels(project, isWidescreen);
-    const chipFontSize = isWidescreen ? 20 : 18;
+    const chipFontSize = isWidescreen ? 22 : 20;
     const chipTracking = isWidescreen ? 1.85 : 1.5;
     ctx.font = `500 ${chipFontSize}px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif`;
-    const chipHeight = isWidescreen ? 50 : 42;
-    const chipPadX = isWidescreen ? 26 : 18;
-    const chipGap = isWidescreen ? 13 : 10;
+    const chipHeight = isWidescreen ? 54 : 46;
+    const chipPadX = isWidescreen ? 28 : 20;
+    const chipGap = isWidescreen ? 14 : 11;
     let chipX = safeX;
     const maxRight = safeX + maxW;
 
@@ -939,14 +946,14 @@ export async function renderCaseStudyCardTexture(
     ctx.shadowOffsetY = 1;
     ctx.textBaseline = 'alphabetic';
     ctx.font =
-      '500 23px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif';
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
-    ctx.fillText(testimonial.authorName, metaTextX, avatarCy - 5);
+      '500 26px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+    ctx.fillText(testimonial.authorName, metaTextX, avatarCy - 6);
 
     ctx.font =
-      '400 20px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif';
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-    ctx.fillText(testimonial.designation, metaTextX, avatarCy + 22);
+      '400 23px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.86)';
+    ctx.fillText(testimonial.designation, metaTextX, avatarCy + 24);
     ctx.restore();
   }
 

@@ -103,7 +103,7 @@ function getResponsiveStageMetrics(viewportWidth: number): {
 export function HomeLiquidLensDeck({
   projects,
   styledTextureMap,
-  cardLayout = 'bottom-anchor',
+  cardLayout = 'editorial-split',
   texturesReady = true,
   paused = false,
   controlsRef,

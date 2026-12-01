@@ -29,6 +29,14 @@ const IMAGE_DIMENSIONS: Record<string, { width: number; height: number }> = {
   'kanso-roastery': { width: 1376, height: 768 },
 };
 
+function normalizeCardLabel(label: string): string {
+  const trimmed = label.trim();
+  const lower = trimmed.toLowerCase();
+  if (lower === 'website' || lower === 'web design') return 'Web';
+  if (lower === 'branding' || lower === 'brand identity') return 'Brand';
+  return trimmed;
+}
+
 function resolveCardChips(project: CaseStudyProject, maxCount: number): string[] {
   const categories = project.cardCategories ?? [];
   const industry = project.cardIndustry ?? project.industry;
@@ -38,7 +46,7 @@ function resolveCardChips(project: CaseStudyProject, maxCount: number): string[]
       : [project.tags[0], industry].filter(Boolean);
   const deduped: string[] = [];
   for (const item of raw) {
-    const clean = item.trim();
+    const clean = normalizeCardLabel(item);
     if (clean && !deduped.some((existing) => existing.toLowerCase() === clean.toLowerCase())) {
       deduped.push(clean);
     }
@@ -193,8 +201,8 @@ export function ProjectCard({
           key={label}
           className={`inline-flex items-center whitespace-nowrap rounded-full border border-white/46 bg-transparent font-medium uppercase tracking-[0.075em] text-white/92 ${
             small
-              ? 'px-3 py-[6px] text-[10.5px] leading-none'
-              : 'px-3.5 py-[7px] text-[11px] leading-none'
+              ? 'px-3.5 py-[7px] text-[11.5px] leading-none'
+              : 'px-4 py-[8px] text-[12px] leading-none'
           }`}
         >
           {label}
