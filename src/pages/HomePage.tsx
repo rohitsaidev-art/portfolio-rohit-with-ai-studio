@@ -5,7 +5,7 @@ import { SITE_CONFIG } from '../data/site';
 import { FeaturedWorkRail } from '../components/FeaturedWorkRail';
 import { StickyTestimonialsWall } from '../components/StickyTestimonialsWall';
 import { AboutJournalBook } from '../components/AboutJournalBook';
-import { TechTextHeading } from '../components/TechTextHeading';
+import { WarpTextHeading } from '../components/WarpText';
 import { ChevronRight } from 'lucide-react';
 import { EASE_APPLE, VIEWPORT_REVEAL } from '../utils/motion';
 
@@ -33,7 +33,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
       {/* Hero Section — Compact Left-Aligned Designer Intro */}
       <section className="relative bg-[var(--apple-bg)]">
         <div className="mx-auto max-w-[1160px] px-5 pb-6 pt-8 text-left sm:px-8 sm:pb-8 sm:pt-10">
-        <TechTextHeading
+        <WarpTextHeading
           text={SITE_CONFIG.hero.headline}
           className="type-display max-w-[26ch] text-balance"
         />

@@ -40,15 +40,18 @@ export const DEFAULT_WARP_TEXT_CONFIG: WarpTextConfig = {
   warpStrength: 0.03,
   warpScale: 1.7,
   speed: 0.55,
-  pointerInfluence: 0.34,
-  pointerStrength: 0.28,
-  refraction: 0.016,
+  pointerInfluence: 0.56,
+  pointerStrength: 0.32,
+  refraction: 0.018,
   chromatic: 0.28,
   ripple: true,
   clickRipple: true,
   idleDrift: 0,
   hoverOnly: true,
 };
+
+/** Active site-wide WarpText configuration used by portfolio page <h1> headers */
+export const SITE_WARP_TEXT_CONFIG: WarpTextConfig = DEFAULT_WARP_TEXT_CONFIG;
 
 export const WARP_TEXT_PRESETS: readonly WarpTextPreset[] = [
   {

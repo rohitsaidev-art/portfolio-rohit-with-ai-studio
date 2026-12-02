@@ -13,7 +13,7 @@ import {
 } from '../components/ReadAloudTranscript';
 import { MiniAudioEqualizer } from '../components/AudioWaveform';
 import { ReaderComfortPopover } from '../components/ReaderComfortPopover';
-import { TechTextHeading } from '../components/TechTextHeading';
+import { WarpTextHeading } from '../components/WarpText';
 import { ArrowUpRight, ChevronLeft } from 'lucide-react';
 import { getNoteMetrics, getRelatedNotes } from '../utils/portfolio';
 import {
@@ -158,7 +158,7 @@ export function NoteDetailPage({ article, onNavigate }: NoteDetailPageProps) {
             <span className="tabular-nums">{metrics.readMinutes} min read</span>
           </div>
 
-          <TechTextHeading
+          <WarpTextHeading
             key={article.slug}
             text={article.title}
             className="type-display measure-title mt-3 [text-wrap:balance]"

@@ -24,7 +24,7 @@ import { ReaderComfortPopover } from '../components/ReaderComfortPopover';
 import { BeforeAfterComparator } from '../components/BeforeAfterComparator';
 import { MobileReadingBar } from '../components/MobileReadingBar';
 import { TableOfContents } from '../components/TableOfContents';
-import { TechTextHeading } from '../components/TechTextHeading';
+import { WarpTextHeading } from '../components/WarpText';
 import { ZoomIn } from 'lucide-react';
 import {
   getCaseStudyMetrics,
@@ -506,7 +506,7 @@ export function CaseStudyPage({
             ease: EASE_APPLE,
           }}
         >
-          <TechTextHeading
+          <WarpTextHeading
             key={project.slug}
             text={project.title}
             delayMs={arrivedViaMorphRef.current ? 260 : undefined}
