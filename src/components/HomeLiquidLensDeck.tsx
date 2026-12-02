@@ -174,7 +174,24 @@ export function HomeLiquidLensDeck({
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [isDragSuppressed, setIsDragSuppressed] = useState(false);
+  const [haloActive, setHaloActive] = useState(
+    () =>
+      typeof document !== 'undefined' &&
+      document.documentElement.hasAttribute('data-halo-vt'),
+  );
   const activeIndexRef = useRef(0);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const obs = new MutationObserver(() => {
+      setHaloActive(document.documentElement.hasAttribute('data-halo-vt'));
+    });
+    obs.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-halo-vt'],
+    });
+    return () => obs.disconnect();
+  }, []);
 
   const strideRef = useRef(stride);
   strideRef.current = stride;
@@ -506,12 +523,12 @@ export function HomeLiquidLensDeck({
           overscrollBehaviorX: 'contain',
           touchAction: 'pan-y',
         }}
-        className="relative w-full cursor-grab select-none overflow-hidden bg-[var(--apple-bg)] outline-none active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--apple-focus-ring)]"
+        className="relative w-full cursor-grab select-none overflow-hidden bg-transparent outline-none active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--apple-focus-ring)]"
       >
         {/* Live Interactive DOM Deck Layer (Center remains 100% clear & clickable) */}
         <div className="relative h-full w-full">
           {ringSlots.map(({ slotId, project }, idx) => {
-            const src = styledTextureMap[project.slug];
+            const src = styledTextureMap[project.slug] ?? project.coverImage;
             return (
               <article
                 key={slotId}
@@ -548,7 +565,7 @@ export function HomeLiquidLensDeck({
         </div>
 
         {/* Host-Agnostic WebGL2 Liquid Lens Strips */}
-        {texturesReady && (
+        {texturesReady && !haloActive && (
           <LiquidLens
             cards={lensCards}
             containerRef={stageContainerRef}

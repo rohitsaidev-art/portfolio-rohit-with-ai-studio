@@ -50,6 +50,7 @@ export function SiteBackgroundEffect() {
           grain={0.01}
           variation={1}
           scrambleRadius={0.02}
+          dpr={1.25}
           lightMode={isLight}
         />
       ) : (

@@ -1,15 +1,20 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { PROJECTS } from '../data/projects';
 import { SITE_CONFIG } from '../data/site';
 import { FeaturedWorkRail } from '../components/FeaturedWorkRail';
 import { StickyTestimonialsWall } from '../components/StickyTestimonialsWall';
-import { AboutJournalBook } from '../components/AboutJournalBook';
 import { DesignerPortrait } from '../components/DesignerPortrait';
 import { WarpTextHeading } from '../components/WarpText';
 import { isHaloTransitionActive } from '../transition/haloTransition';
 import { ChevronRight } from 'lucide-react';
 import { EASE_APPLE, VIEWPORT_REVEAL } from '../utils/motion';
+
+const LazyAboutJournalBook = lazy(() =>
+  import('../components/AboutJournalBook').then((m) => ({
+    default: m.AboutJournalBook,
+  })),
+);
 
 interface HomePageProps {
   onNavigate: (path: string) => void;
@@ -26,10 +31,31 @@ export function HomePage({ onNavigate }: HomePageProps) {
   const prefersReducedMotion = useReducedMotion();
   const [enteredViaHalo] = useState(() => isHaloTransitionActive());
   const [heroVideoShape, setHeroVideoShape] = useState<'rect' | 'pill'>('rect');
-  const [heroAppearDone, setHeroAppearDone] = useState(
-    () => Boolean(prefersReducedMotion) || enteredViaHalo,
+  const [heroAppearDone, setHeroAppearDone] = useState(() =>
+    Boolean(prefersReducedMotion),
   );
+  const [bookVisible, setBookVisible] = useState(false);
+  const bookTriggerRef = useRef<HTMLDivElement | null>(null);
   const heroVideoRef = useRef<HTMLVideoElement | null>(null);
+
+  useEffect(() => {
+    const el = bookTriggerRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setBookVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setBookVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '420px 0px' },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const video = heroVideoRef.current;
@@ -58,12 +84,12 @@ export function HomePage({ onNavigate }: HomePageProps) {
               as="span"
               text="Designing thoughtful"
               showLabels={false}
-              duration={enteredViaHalo ? 0.01 : undefined}
+              delayMs={enteredViaHalo ? 220 : 40}
               onAppearComplete={() => setHeroAppearDone(true)}
               className="!font-medium"
             />
             <span
-              className={`relative mx-[0.22em] inline-block h-[0.92em] translate-y-[0.14em] overflow-hidden align-baseline bg-[var(--apple-bg-secondary)] shadow-[0_2px_10px_rgba(0,0,0,0.06)] transition-[opacity,transform,border-radius,width] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+              className={`relative mx-[0.22em] inline-block h-[0.92em] translate-y-[0.14em] overflow-hidden align-baseline bg-[var(--apple-bg-secondary)] shadow-[0_2px_10px_rgba(0,0,0,0.06)] transition-[opacity,transform,border-radius,width] duration-[480ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
                 heroAppearDone
                   ? 'opacity-100 scale-100'
                   : 'opacity-0 scale-[0.94]'
@@ -89,17 +115,20 @@ export function HomePage({ onNavigate }: HomePageProps) {
               as="span"
               text="digital products, end to end."
               showLabels={false}
-              delayMs={enteredViaHalo ? 0 : 180}
-              duration={enteredViaHalo ? 0.01 : undefined}
+              delayMs={enteredViaHalo ? 400 : 200}
               className="!font-medium"
             />
           </h1>
 
           <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
             <motion.p
-              initial={enteredViaHalo ? false : { opacity: 0, y: 8 }}
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.36, delay: 0.04, ease: EASE_APPLE }}
+              transition={{
+                duration: 0.54,
+                delay: prefersReducedMotion ? 0 : enteredViaHalo ? 0.34 : 0.14,
+                ease: EASE_APPLE,
+              }}
               className="type-lead max-w-none"
             >
               {SITE_CONFIG.hero.intro}
@@ -144,13 +173,22 @@ export function HomePage({ onNavigate }: HomePageProps) {
       </section>
 
       {/* Featured Work — Single Horizontally Scrollable 4-Card Row */}
-      <div className="relative z-10">
+      <motion.div
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{
+          duration: 0.62,
+          delay: prefersReducedMotion ? 0 : enteredViaHalo ? 0.28 : 0.1,
+          ease: EASE_APPLE,
+        }}
+        className="relative z-10"
+      >
         <FeaturedWorkRail
           projects={featuredProjects}
           totalCount={PROJECTS.length}
           onNavigate={onNavigate}
         />
-      </div>
+      </motion.div>
 
       {/* About Preview — Clean Primary Editorial Band with 3D Interactive Journal */}
       <section
@@ -208,8 +246,27 @@ export function HomePage({ onNavigate }: HomePageProps) {
             </motion.div>
           </div>
 
-          <div className="flex justify-center pt-4 lg:col-span-5 lg:justify-center lg:pt-0">
-            <AboutJournalBook />
+          <div
+            ref={bookTriggerRef}
+            className="flex justify-center pt-4 lg:col-span-5 lg:justify-center lg:pt-0"
+          >
+            {bookVisible ? (
+              <Suspense
+                fallback={
+                  <div
+                    aria-hidden="true"
+                    className="h-[347px] w-[260px] rounded-[18px] bg-transparent"
+                  />
+                }
+              >
+                <LazyAboutJournalBook />
+              </Suspense>
+            ) : (
+              <div
+                aria-hidden="true"
+                className="h-[347px] w-[260px] rounded-[18px] bg-transparent"
+              />
+            )}
           </div>
         </div>
       </section>

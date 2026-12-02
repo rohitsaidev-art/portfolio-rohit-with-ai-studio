@@ -35,22 +35,22 @@ export interface HaloConfig {
 }
 
 export const DEFAULT_HALO_CONFIG: HaloConfig = {
-  duration: 1750,
-  width: 200,
+  duration: 1550,
+  width: 220,
   flareMode: 'chromatic',
   flareColor: '#f5e35a',
-  tint: 0.22,
+  tint: 0.34,
   bend: {
     on: true,
-    push: 13,
+    push: 11,
     split: 0.24,
-    bevel: 26,
-    edgeLight: 0.35,
-    res: 8,
+    bevel: 24,
+    edgeLight: 0.38,
+    res: 12,
   },
   focus: {
-    in: 1,
-    feather: 140,
+    in: 1.5,
+    feather: 145,
   },
 };
 
@@ -355,7 +355,7 @@ export function createHaloBendController(
   document.documentElement.appendChild(svg);
   const feImage = svg.querySelector('feImage');
 
-  const res = Math.max(10, Math.round(config.bend.res));
+  const res = Math.max(dpr > 1 ? 14 : 10, Math.round(config.bend.res));
   const mapW = Math.ceil(w / res);
   const mapH = Math.ceil(h / res);
   const stride = (3 * mapW + 3) & -4;
@@ -375,6 +375,7 @@ export function createHaloBendController(
   let decoding = false;
   let destroyed = false;
   let clearedToNeutral = false;
+  let lastUpdateMs = 0;
   const ringWidth = Math.max(12, config.width);
   const bandRadius = 3 * ringWidth;
 
@@ -382,6 +383,9 @@ export function createHaloBendController(
     filterCss: `url(#${packId}) url(#${bendId})`,
     update(radiusPx: number, intensity: number) {
       if (destroyed || !feImage || decoding) return;
+      const now = performance.now();
+      if (intensity > 0.015 && now - lastUpdateMs < 28) return;
+      lastUpdateMs = now;
 
       if (intensity <= 0.015) {
         if (!clearedToNeutral) {
@@ -677,30 +681,32 @@ export function runFullPageHaloTransition(
   );
   const maxR = cornerDist + 3 * ringW;
 
-  // The exponential wipe 1 - 2^(-9u) crosses the farthest viewport corner early
-  // (~34% of nominal duration) and then creeps asymptotically off-screen for >1s.
-  // Preserve the exact initial sweep velocity up to visualClearR, then settle
-  // cleanly so Chromium releases DOM hit-testing the moment the wave exits.
+  // Calibrate an unhurried, silky sweep up to visualClearR while releasing
+  // hit-testing cleanly as soon as the wavefront clears the screen.
   const visualClearR = Math.min(
     maxR,
-    cornerDist + Math.max(config.focus.feather + 36, 1.85 * ringW)
+    cornerDist + Math.max(config.focus.feather + 40, 1.85 * ringW)
   );
   const targetFrac = Math.min(0.995, visualClearR / maxR);
   const uClear = Math.min(
     1,
-    Math.max(0.32, -Math.log2(Math.max(0.002, 1 - targetFrac * 0.998046875)) / 9)
+    Math.max(0.45, -Math.log2(Math.max(0.002, 1 - targetFrac * 0.998046875)) / 9)
   );
   const effectiveDur = Math.min(
     config.duration,
-    Math.max(420, Math.min(560, Math.round(config.duration * uClear)))
+    Math.max(760, Math.min(1320, Math.round(config.duration * Math.max(0.62, uClear))))
   );
 
-  // Smooth fade-out envelope during the final 28% so the halo settles with zero pop
+  // Smooth decelerating radial curve so the wavefront takes its time across the hero
+  // before feathering out past the far edges.
+  const smoothSweepRadius = (s: number, endR: number) =>
+    endR * (1 - Math.pow(1 - Math.min(1, Math.max(0, s)), 2.85));
+
+  // Smooth fade-out envelope during the final 30% so the halo settles with zero pop
   const envelopeAt = (s: number): number => {
-    const u = s * uClear;
-    const base = haloIntensityAt(u);
-    if (s <= 0.72) return base;
-    const tail = Math.max(0, 1 - (s - 0.72) / 0.28);
+    const base = Math.min(1, s / 0.08) * (1 - Math.pow(s, 2.1));
+    if (s <= 0.7) return base;
+    const tail = Math.max(0, 1 - (s - 0.7) / 0.3);
     return base * tail * tail;
   };
 
@@ -873,8 +879,8 @@ export function runFullPageHaloTransition(
         return anim;
       };
 
-      const endR = Math.max(1, haloRadiusAt(uClear, maxR));
-      const curveStr = `linear(${Array.from({ length: 49 }, (_, i) => (haloRadiusAt((i / 48) * uClear, maxR) / endR).toFixed(4)).join(',')})`;
+      const endR = Math.max(1, visualClearR);
+      const curveStr = `linear(${Array.from({ length: 49 }, (_, i) => (smoothSweepRadius(i / 48, 1)).toFixed(4)).join(',')})`;
       const maskAnim = addAnim(
         '::view-transition-new(root)',
         [
@@ -904,7 +910,7 @@ export function runFullPageHaloTransition(
       const loop = () => {
         if (stopped) return;
         const s = Math.min(1, Math.max(0, Number(maskAnim.currentTime ?? 0) / effectiveDur));
-        const r = haloRadiusAt(s * uClear, maxR);
+        const r = smoothSweepRadius(s, endR);
         const inten = envelopeAt(s);
         painter.paint(r, inten);
         const bendIntensity = r - 1.6 * ringW > cornerDist ? 0 : inten;

@@ -255,7 +255,7 @@ export function TechTextHeading({
     const hasHaloVT =
       typeof document !== 'undefined' &&
       document.documentElement.hasAttribute('data-halo-vt');
-    const resolvedDelayMs = delayMs ?? (hasHaloVT ? 110 : 40);
+    const resolvedDelayMs = delayMs ?? (hasHaloVT ? 220 : 40);
 
     // Hard safety timeout guarantees headline visibility even in throttled background tabs
     const maxSafetyMs = resolvedDelayMs + (duration ? duration * 1000 : 1650) + 900;

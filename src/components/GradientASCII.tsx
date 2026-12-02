@@ -811,7 +811,14 @@ const GradientASCII = ({
 
     const frame = (now: number) => {
       raf = 0;
-      if (disposed || !visible || document.hidden) return;
+      if (
+        disposed ||
+        !visible ||
+        document.hidden ||
+        document.documentElement.hasAttribute('data-halo-vt')
+      ) {
+        return;
+      }
       if (!ready) {
         if (!gl.isContextLost() && !linked()) {
           raf = requestAnimationFrame(frame);
@@ -844,7 +851,15 @@ const GradientASCII = ({
     };
 
     function wake() {
-      if (!raf && !disposed && visible && !document.hidden) raf = requestAnimationFrame(frame);
+      if (
+        !raf &&
+        !disposed &&
+        visible &&
+        !document.hidden &&
+        !document.documentElement.hasAttribute('data-halo-vt')
+      ) {
+        raf = requestAnimationFrame(frame);
+      }
     }
 
     const locate = (event: PointerEvent) => {
@@ -902,6 +917,16 @@ const GradientASCII = ({
     intersection.observe(container);
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerdown', onPointerDown, { passive: true });
+    const vtObserver = new MutationObserver(() => {
+      if (!document.documentElement.hasAttribute('data-halo-vt')) {
+        last = 0;
+        wake();
+      }
+    });
+    vtObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-halo-vt'],
+    });
     document.addEventListener('visibilitychange', onVisibility);
     resize();
     wakeRef.current = wake;
@@ -913,6 +938,7 @@ const GradientASCII = ({
       wakeRef.current = null;
       resizeObserver.disconnect();
       intersection.disconnect();
+      vtObserver.disconnect();
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('visibilitychange', onVisibility);
