@@ -1,10 +1,11 @@
-import { useMemo } from 'react';
-import { motion } from 'motion/react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import { PROJECTS } from '../data/projects';
 import { SITE_CONFIG } from '../data/site';
 import { FeaturedWorkRail } from '../components/FeaturedWorkRail';
 import { StickyTestimonialsWall } from '../components/StickyTestimonialsWall';
 import { AboutJournalBook } from '../components/AboutJournalBook';
+import { DesignerPortrait } from '../components/DesignerPortrait';
 import { WarpTextHeading } from '../components/WarpText';
 import { ChevronRight } from 'lucide-react';
 import { EASE_APPLE, VIEWPORT_REVEAL } from '../utils/motion';
@@ -21,6 +22,21 @@ const FEATURED_PROJECT_SLUGS = [
 ] as const;
 
 export function HomePage({ onNavigate }: HomePageProps) {
+  const prefersReducedMotion = useReducedMotion();
+  const [heroVideoShape, setHeroVideoShape] = useState<'rect' | 'pill'>('rect');
+  const [heroAppearDone, setHeroAppearDone] = useState(() => Boolean(prefersReducedMotion));
+  const heroVideoRef = useRef<HTMLVideoElement | null>(null);
+
+  useEffect(() => {
+    const video = heroVideoRef.current;
+    if (!video) return;
+    if (prefersReducedMotion) {
+      video.pause();
+    } else {
+      video.play().catch(() => {});
+    }
+  }, [prefersReducedMotion]);
+
   const featuredProjects = useMemo(() => {
     const bySlug = new Map(PROJECTS.map((project) => [project.slug, project]));
     return FEATURED_PROJECT_SLUGS.map((slug) => bySlug.get(slug)).filter(
@@ -33,19 +49,91 @@ export function HomePage({ onNavigate }: HomePageProps) {
       {/* Hero Section — Compact Left-Aligned Designer Intro */}
       <section className="relative bg-[var(--apple-bg)]">
         <div className="mx-auto max-w-[1160px] px-5 pb-6 pt-8 text-left sm:px-8 sm:pb-8 sm:pt-10">
-        <WarpTextHeading
-          text={SITE_CONFIG.hero.headline}
-          className="type-display max-w-[26ch] text-balance"
-        />
+          <h1 className="type-display max-w-[23ch] !font-medium">
+            <WarpTextHeading
+              as="span"
+              text="Designing thoughtful"
+              showLabels={false}
+              onAppearComplete={() => setHeroAppearDone(true)}
+              className="!font-medium"
+            />
+            <span
+              className={`relative mx-[0.22em] inline-block h-[0.92em] translate-y-[0.14em] overflow-hidden align-baseline bg-[var(--apple-bg-secondary)] shadow-[0_2px_10px_rgba(0,0,0,0.06)] transition-[opacity,transform,border-radius,width] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                heroAppearDone
+                  ? 'opacity-100 scale-100'
+                  : 'opacity-0 scale-[0.94]'
+              } ${
+                heroVideoShape === 'pill'
+                  ? 'w-[1.82em] rounded-full'
+                  : 'w-[1.72em] rounded-[0.26em]'
+              }`}
+            >
+              <video
+                ref={heroVideoRef}
+                src="/videos/hero-intro.mp4"
+                autoPlay={!prefersReducedMotion}
+                loop
+                muted
+                playsInline
+                preload="metadata"
+                aria-label="Design studio reel preview"
+                className="h-full w-full object-cover"
+              />
+            </span>
+            <WarpTextHeading
+              as="span"
+              text="digital products, end to end."
+              showLabels={false}
+              delayMs={180}
+              className="!font-medium"
+            />
+          </h1>
 
-        <motion.p
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.36, delay: 0.04, ease: EASE_APPLE }}
-          className="type-lead mt-4 max-w-none"
-        >
-          {SITE_CONFIG.hero.intro}
-        </motion.p>
+          <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+            <motion.p
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.36, delay: 0.04, ease: EASE_APPLE }}
+              className="type-lead max-w-none"
+            >
+              {SITE_CONFIG.hero.intro}
+            </motion.p>
+
+            {/* Subtle shape preview toggle: Curved Rect vs Pill */}
+            <div
+              role="group"
+              aria-label="Hero video shape preview"
+              className="inline-flex items-center gap-2 text-[11px] tracking-[-0.005em] text-[var(--apple-label-tertiary)] opacity-60 transition-opacity duration-200 hover:opacity-100"
+            >
+              <button
+                type="button"
+                onClick={() => setHeroVideoShape('rect')}
+                aria-pressed={heroVideoShape === 'rect'}
+                className={`cursor-pointer transition-colors duration-150 ${
+                  heroVideoShape === 'rect'
+                    ? 'font-medium text-[var(--apple-label-primary)] underline underline-offset-4'
+                    : 'hover:text-[var(--apple-label-primary)]'
+                }`}
+              >
+                Rect
+              </button>
+              <span aria-hidden="true" className="opacity-40">
+                /
+              </span>
+              <button
+                type="button"
+                onClick={() => setHeroVideoShape('pill')}
+                aria-pressed={heroVideoShape === 'pill'}
+                className={`cursor-pointer transition-colors duration-150 ${
+                  heroVideoShape === 'pill'
+                    ? 'font-medium text-[var(--apple-label-primary)] underline underline-offset-4'
+                    : 'hover:text-[var(--apple-label-primary)]'
+                }`}
+              >
+                Pill
+              </button>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -63,15 +151,20 @@ export function HomePage({ onNavigate }: HomePageProps) {
       >
         <div className="mx-auto grid max-w-[1160px] grid-cols-1 items-center gap-12 px-5 sm:px-8 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-7">
-            <p className="type-eyebrow text-[var(--apple-label-secondary)]">
-              About
-            </p>
-            <h2
-              id="about-preview-heading"
-              className="type-title-2 measure-title mt-2.5"
-            >
-              {SITE_CONFIG.aboutPreview.heading}
-            </h2>
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:gap-6">
+              <DesignerPortrait className="w-[136px] shrink-0 rounded-[14px] sm:w-[152px]" />
+              <div>
+                <p className="type-eyebrow text-[var(--apple-label-secondary)]">
+                  About
+                </p>
+                <h2
+                  id="about-preview-heading"
+                  className="type-title-2 measure-title mt-2"
+                >
+                  {SITE_CONFIG.aboutPreview.heading}
+                </h2>
+              </div>
+            </div>
 
             <motion.div
               initial={{ opacity: 0, y: 14 }}
@@ -107,10 +200,8 @@ export function HomePage({ onNavigate }: HomePageProps) {
             </motion.div>
           </div>
 
-          <div className="flex justify-center pt-4 lg:col-span-5 lg:justify-end lg:pt-0">
-            <AboutJournalBook
-              caption="Field journal · Click to open & flip pages"
-            />
+          <div className="flex justify-center pt-4 lg:col-span-5 lg:justify-center lg:pt-0">
+            <AboutJournalBook />
           </div>
         </div>
       </section>

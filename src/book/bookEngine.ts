@@ -45,6 +45,12 @@ const CREASE = {
   shadeWidth: 0.12,
 };
 
+const OPEN_COVER = {
+  stiffness: 68,
+  delayMs: 85,
+  curlPoint: { x: 0.92, y: -0.22 },
+};
+
 const CLOSE_CASCADE = {
   stiffness: 200,
   staggerMs: 40,
@@ -82,7 +88,7 @@ const REST = {
   hoverRotation: THREE.MathUtils.degToRad(-3),
   rotationSmoothTime: 0.5,
   tilt: 2.8,
-  peekProgress: 0.09,
+  peekProgress: 0.34,
 };
 
 const CACHE = {
@@ -876,6 +882,17 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
     requestTick();
   }
 
+  function openCoverSheet(delayMs: number) {
+    if (sheetCount === 0 || currentSheet > 0) return;
+    const sheet = sheets[0];
+    const atRest = !sheet.flight && (sheet.progress < 1e-4 || sheet.progress > 0.9999);
+    setSheetCurve(sheet, computeCurlTarget(OPEN_COVER.curlPoint), atRest);
+    sheet.direction = 1;
+    currentSheet = 1;
+    launchSheetFlight(0, 1, OPEN_COVER.stiffness, delayMs);
+    updateTextureWindow();
+  }
+
   function defaultFlipPoint(forward: boolean) {
     return { x: forward ? 0.9 : -0.9, y: (Math.random() - 0.5) * 0.7 };
   }
@@ -898,6 +915,7 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
         stageBlend.target = 1;
         closeResolve?.(false);
         closeResolve = null;
+        openCoverSheet(0);
         options.onReopen();
         requestTick();
       }
@@ -1434,7 +1452,7 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
       closeCallbackFired = false;
       stageBlend.target = 1;
       pointer.inside = false;
-      updateTextureWindow();
+      openCoverSheet(OPEN_COVER.delayMs);
       lastFrameMs = 0;
       mountIntoHost(stageHost);
       requestTick();

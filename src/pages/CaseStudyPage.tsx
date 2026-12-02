@@ -1541,19 +1541,7 @@ export function CaseStudyPage({
                     </motion.section>
                   )}
 
-                  {/* Subtle, standalone end-of-reading like counter (separate from share strip) */}
-                  <div className="mt-12 -mb-6 flex items-center justify-between gap-4 print:hidden">
-                    <p className="type-footnote font-normal text-[var(--apple-label-tertiary)]">
-                      Enjoyed reading this case study?
-                    </p>
-                    <LikeButton
-                      id={`case-study:${project.slug}`}
-                      variant="inline"
-                      ariaLabel={`Like ${project.title} case study`}
-                    />
-                  </div>
-
-                  {/* Quiet end-of-reading social sharing strip */}
+                  {/* Unified end-of-reading appreciation & share band */}
                   <CaseStudyShareBar project={project} />
                 </>
               )}
@@ -1888,17 +1876,6 @@ export function CaseStudyPage({
                     </motion.section>
                   </ReadAloudSyncProvider>
                 )}
-
-                <div className="mt-12 -mb-6 flex items-center justify-between gap-4 print:hidden">
-                  <p className="type-footnote font-normal text-[var(--apple-label-tertiary)]">
-                    Enjoyed reading this case study?
-                  </p>
-                  <LikeButton
-                    id={`case-study:${project.slug}`}
-                    variant="inline"
-                    ariaLabel={`Like ${project.title} case study`}
-                  />
-                </div>
 
                 <CaseStudyShareBar project={project} />
               </div>

@@ -5,6 +5,8 @@ import {
   ArrowUpRight as StaticArrowUpRight,
   Check as StaticCheck,
   Copy as StaticCopy,
+  FileText as StaticFileText,
+  MapPin as StaticMapPin,
   Send as StaticSend,
   Settings as StaticSettings,
   Volume2 as StaticVolume2,
@@ -631,6 +633,134 @@ export function AnimatedBrandIdentityIcon({
         <path d="m3.4 3.4 6.75 6.75" />
         {/* Breather circle */}
         <circle cx="11.4" cy="11.4" r="1.8" />
+      </motion.g>
+    </svg>
+  );
+}
+
+/**
+ * Resume / document micro-animation: page lifts subtly and text lines
+ * slide smoothly on hover with pure easing motion.
+ */
+export function AnimatedFileTextIcon({
+  size = 14.5,
+  className = '',
+  animate,
+  active = false,
+  strokeWidth = 1.75,
+}: AnimatedIconProps) {
+  const prefersReducedMotion = useReducedMotion();
+  if (prefersReducedMotion) {
+    return (
+      <StaticFileText
+        size={size}
+        strokeWidth={strokeWidth}
+        className={className}
+        aria-hidden="true"
+      />
+    );
+  }
+
+  const isEngaged = animate ?? active;
+
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`overflow-visible ${className}`}
+      aria-hidden="true"
+    >
+      <motion.g
+        initial={false}
+        animate={{ y: isEngaged ? -1 : 0 }}
+        transition={{ duration: 0.28, ease: EASE_MICRO }}
+      >
+        <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+        <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+        <motion.path
+          d="M10 9H8"
+          initial={false}
+          animate={{ opacity: isEngaged ? 0.65 : 1 }}
+          transition={{ duration: 0.24, ease: EASE_MICRO }}
+        />
+        <motion.path
+          d="M16 13H8"
+          initial={false}
+          animate={{ x: isEngaged ? 0.6 : 0 }}
+          transition={{ duration: 0.28, ease: EASE_MICRO }}
+        />
+        <motion.path
+          d="M16 17H8"
+          initial={false}
+          animate={{ x: isEngaged ? 1 : 0 }}
+          transition={{ duration: 0.32, ease: EASE_MICRO }}
+        />
+      </motion.g>
+    </svg>
+  );
+}
+
+/**
+ * Location pin micro-animation: pin gently lifts and settles with smooth easing
+ * when hovering near the portrait or location tag.
+ */
+export function AnimatedMapPinIcon({
+  size = 13,
+  className = '',
+  animate,
+  active = false,
+  strokeWidth = 1.75,
+}: AnimatedIconProps) {
+  const prefersReducedMotion = useReducedMotion();
+  if (prefersReducedMotion) {
+    return (
+      <StaticMapPin
+        size={size}
+        strokeWidth={strokeWidth}
+        className={className}
+        aria-hidden="true"
+      />
+    );
+  }
+
+  const isEngaged = animate ?? active;
+
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`overflow-visible ${className}`}
+      aria-hidden="true"
+    >
+      <motion.g
+        initial={false}
+        animate={{ y: isEngaged ? -2 : 0 }}
+        transition={{ duration: 0.34, ease: EASE_MICRO }}
+      >
+        <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" />
+        <motion.circle
+          cx="12"
+          cy="10"
+          r="3"
+          initial={false}
+          animate={{ scale: isEngaged ? 1.15 : 1 }}
+          transition={{ duration: 0.34, ease: EASE_MICRO }}
+          style={{ transformOrigin: '12px 10px' }}
+        />
       </motion.g>
     </svg>
   );

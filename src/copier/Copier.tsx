@@ -52,7 +52,8 @@ const COPIER_CSS = `
 .cp-original:focus-visible { outline: 2px solid var(--cp-a); outline-offset: 6px; }
 .cp-original.cp-inside { visibility: hidden; pointer-events: none; }
 
-.cp-machine { position: absolute; left: 0; top: 146px; width: ${COPIER_DESK_W}px; height: 404px; }
+.cp-machine { position: absolute; left: 0; top: 146px; width: ${COPIER_DESK_W}px; height: 404px; transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1); }
+.cp-machine.cp-attract { transform: translateY(-3px) scale(1.012); }
 .cp-tray { position: absolute; left: 38px; right: 38px; top: 226px; height: 168px; z-index: 0; border-radius: 6px 6px 22px 22px;
   background: linear-gradient(180deg, color-mix(in srgb, var(--cp-t) 72%, black) 0%, color-mix(in srgb, var(--cp-t) 92%, black) 30%, var(--cp-t) 100%);
   box-shadow: inset 0 -4px 0 color-mix(in srgb, var(--cp-t) 90%, black), inset 1px 0 0 rgba(255,255,255,0.05), inset -1px 0 0 rgba(255,255,255,0.05), 0 1px 1px var(--cp-s1), 0 8px 12px -4px var(--cp-s2), 0 34px 44px -22px var(--cp-s3); }
@@ -125,23 +126,28 @@ const COPIER_CSS = `
   background: radial-gradient(50% 50% at 50% 50%, color-mix(in srgb, var(--cp-a) 55%, white), color-mix(in srgb, var(--cp-a) 0%, transparent) 100%); filter: blur(0.6px); }
 .cp-scanning.cp-shut .cp-leak { opacity: 1; }
 
-.cp-panel { position: absolute; left: 24px; right: 26px; top: 184px; height: 44px; display: flex; align-items: center; gap: 12px; }
-.cp-lcd { position: relative; width: 168px; height: 38px; border-radius: 9px; background: #0c0c0d; box-shadow: inset 0 1px 1.5px rgba(0,0,0,0.95), 0 1px 0 rgba(255,255,255,0.07), 0 -0.5px 0 rgba(0,0,0,0.4); }
+.cp-panel { position: absolute; left: 24px; right: 26px; top: 184px; height: 44px; display: flex; align-items: center; gap: 10px; }
+.cp-lcd { position: relative; width: 224px; height: 38px; border-radius: 9px; background: #0c0c0d; box-shadow: inset 0 1px 1.5px rgba(0,0,0,0.95), 0 1px 0 rgba(255,255,255,0.07), 0 -0.5px 0 rgba(0,0,0,0.4); }
 .cp-lcd-face { position: absolute; inset: 3px; border-radius: 6px; overflow: hidden; background: radial-gradient(120% 140% at 50% 120%, color-mix(in srgb, var(--cp-a) 9%, #070606) 0%, #0b0807 60%, #070606 100%); box-shadow: inset 0 1px 2px rgba(0,0,0,0.9), inset 0 0 0 0.5px rgba(255,255,255,0.04); }
 .cp-matrix { position: absolute; left: 3px; top: 3px; }
 .cp-glare { position: absolute; inset: 3px; border-radius: 6px; pointer-events: none; background: linear-gradient(172deg, rgba(255,255,255,0.09) 0%, rgba(255,255,255,0.02) 46%, rgba(255,255,255,0) 47%); }
 .cp-spacer { flex: 1; }
-.cp-micro { font: 500 7.5px/1 var(--cp-vf); letter-spacing: 0.18em; color: var(--cp-eng); text-shadow: var(--cp-engs); margin-right: 2px; }
+.cp-micro { font: 600 10.5px/1 var(--cp-vf); letter-spacing: 0.14em; color: var(--cp-start-ink); text-shadow: var(--cp-engs); margin-right: 4px; transition: color 320ms cubic-bezier(0.22, 1, 0.36, 1); }
+.cp-attract .cp-micro { color: var(--cp-a); }
+.cp-attract .cp-lamp { background: color-mix(in srgb, var(--cp-a) 38%, #3b3f41); box-shadow: 0 0 8px 2px color-mix(in srgb, var(--cp-a) 40%, transparent); }
 .cp-well-key { position: relative; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: #0f0f10; box-shadow: inset 0 2px 3px rgba(0,0,0,0.9), 0 1px 0 rgba(255,255,255,0.07); }
-.cp-ring { position: absolute; inset: 1.5px; border-radius: 50%; pointer-events: none; transition: box-shadow 0.4s; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--cp-a) 18%, transparent); }
+.cp-ring { position: absolute; inset: 1.5px; border-radius: 50%; pointer-events: none; transition: box-shadow 360ms cubic-bezier(0.22, 1, 0.36, 1); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--cp-a) 18%, transparent); }
 .cp-ready .cp-ring { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--cp-a) 75%, transparent), 0 0 10px color-mix(in srgb, var(--cp-a) 18%, transparent), inset 0 0 6px color-mix(in srgb, var(--cp-a) 25%, transparent); }
+.cp-attract .cp-ring { animation: cp-attract-glow 1.5s ease-in-out infinite; }
+.cp-attract .cp-start { transform: scale(1.06); box-shadow: inset 0 1px 0.5px rgba(255,240,232,0.58), inset 0 -2.5px 4px rgba(60,15,4,0.35), 0 0 16px 3px color-mix(in srgb, var(--cp-a) 52%, transparent), 0 2px 1px rgba(0,0,0,0.55), 0 4px 7px rgba(0,0,0,0.35); }
 .cp-scanning .cp-ring { animation: cp-breathe 0.9s ease-in-out infinite; }
 .cp-flash .cp-ring { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--cp-a) 80%, white), 0 0 14px color-mix(in srgb, var(--cp-a) 40%, transparent), inset 0 0 8px color-mix(in srgb, var(--cp-a) 45%, transparent); }
 @keyframes cp-breathe { 50% { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--cp-a) 90%, transparent), 0 0 12px color-mix(in srgb, var(--cp-a) 30%, transparent), inset 0 0 7px color-mix(in srgb, var(--cp-a) 35%, transparent); } }
+@keyframes cp-attract-glow { 0%, 100% { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--cp-a) 85%, white), 0 0 10px 2px color-mix(in srgb, var(--cp-a) 36%, transparent), inset 0 0 8px color-mix(in srgb, var(--cp-a) 38%, transparent); } 50% { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--cp-a) 96%, white), 0 0 22px 6px color-mix(in srgb, var(--cp-a) 60%, transparent), inset 0 0 12px color-mix(in srgb, var(--cp-a) 55%, transparent); } }
 .cp-start { all: unset; position: relative; width: 34px; height: 34px; border-radius: 50%; cursor: pointer; -webkit-tap-highlight-color: transparent;
   background: radial-gradient(60% 45% at 40% 18%, rgba(255,235,225,0.42), rgba(255,235,225,0) 70%), radial-gradient(120% 120% at 50% 85%, rgba(0,0,0,0.22), rgba(0,0,0,0) 55%),
     radial-gradient(100% 100% at 50% 40%, color-mix(in srgb, var(--cp-a) 75%, white) 0%, var(--cp-a) 55%, color-mix(in srgb, var(--cp-a) 70%, black) 100%);
-  box-shadow: inset 0 1px 0.5px rgba(255,240,232,0.45), inset 0 -2.5px 4px rgba(60,15,4,0.35), 0 2px 1px rgba(0,0,0,0.55), 0 4px 7px rgba(0,0,0,0.35); transition: transform 0.07s, box-shadow 0.07s; }
+  box-shadow: inset 0 1px 0.5px rgba(255,240,232,0.45), inset 0 -2.5px 4px rgba(60,15,4,0.35), 0 2px 1px rgba(0,0,0,0.55), 0 4px 7px rgba(0,0,0,0.35); transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 320ms cubic-bezier(0.22, 1, 0.36, 1); }
 .cp-start::after { content: ""; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; border-radius: 1.5px; transform: translate(-50%, -50%) rotate(45deg);
   box-shadow: inset 0 0 0 1.3px color-mix(in srgb, var(--cp-a) 40%, black), 0 0.8px 0 rgba(255,225,210,0.35); }
 .cp-start.cp-down, .cp-start:active { transform: translateY(1.5px) scale(0.985); box-shadow: inset 0 1px 0.5px rgba(255,240,232,0.22), inset 0 -2px 3px rgba(0,0,0,0.25), 0 0.5px 0.5px rgba(0,0,0,0.6), 0 1px 2px rgba(0,0,0,0.3); }
@@ -328,6 +334,7 @@ export function Copier({
     '--cp-ps': `0 0.5px 1px ${rgbaStr(shadowRgb, 0.16 * strength)}, 0 2px 5px -1px ${rgbaStr(shadowRgb, 0.12 * strength)}, 0 14px 28px -12px ${rgbaStr(shadowRgb, 0.25 * strength)}`,
     '--cp-ps-lift': `0 2px 4px ${rgbaStr(shadowRgb, 0.1 * strength)}, 0 18px 30px -12px ${rgbaStr(shadowRgb, 0.3 * strength)}, 0 44px 60px -26px ${rgbaStr(shadowRgb, 0.36 * strength)}`,
     '--cp-eng': isLightBody ? 'rgba(0,0,0,0.36)' : 'rgba(255,255,255,0.28)',
+    '--cp-start-ink': isLightBody ? 'rgba(20,18,16,0.78)' : 'rgba(244,242,236,0.86)',
     '--cp-engs': isLightBody ? '0 0.5px 0 rgba(255,255,255,0.7)' : '0 -0.5px 0 rgba(0,0,0,0.6)',
     '--cp-vf': resolvedValueFont.family,
   };

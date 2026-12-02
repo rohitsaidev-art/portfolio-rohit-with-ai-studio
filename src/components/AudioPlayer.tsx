@@ -1383,7 +1383,7 @@ export function AudioPlayer({
               type="button"
               onClick={handleTogglePlay}
               aria-label={isPlaying ? 'Pause read aloud' : 'Play read aloud'}
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--apple-blue-fill)] text-white transition-[background-color,transform] duration-150 hover:bg-[var(--apple-blue-hover)] active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--apple-blue)]"
+              className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--apple-blue-fill)] text-white transition-[background-color,transform] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-[1.04] hover:bg-[#133b8f] active:scale-[0.96] dark:hover:bg-[#3a96ff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--apple-blue)]"
             >
               {isPlaying ? (
                 <Pause
@@ -1767,7 +1767,7 @@ export function AudioPlayer({
               type="button"
               onClick={handleTogglePlay}
               aria-label={isPlaying ? 'Pause read aloud' : 'Play read aloud'}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--apple-blue-fill)] text-white transition-all duration-200 hover:bg-[var(--apple-blue-hover)] active:scale-[0.95]"
+              className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--apple-blue-fill)] text-white transition-[background-color,transform] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-[1.04] hover:bg-[#133b8f] active:scale-[0.96] dark:hover:bg-[#3a96ff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--apple-blue)]"
             >
               {isPlaying ? (
                 <Pause size={17} fill="currentColor" strokeWidth={1.75} aria-hidden="true" />

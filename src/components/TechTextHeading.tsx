@@ -11,6 +11,8 @@ import { prefersReducedMotion } from '../utils/scroll';
 export interface TechTextHeadingProps {
   /** Headline copy rendered inside the semantic <h1> */
   text: string;
+  /** Semantic wrapper element (defaults to 'h1'; use 'span' when composing multi-segment <h1>) */
+  as?: 'h1' | 'span';
   /** Existing typography & layout classes applied directly to <h1> */
   className?: string;
   /** Optional inline styles applied to <h1> */
@@ -39,7 +41,7 @@ export interface TechTextHeadingProps {
   hideNativeText?: boolean;
   /** Optional callback exposing the underlying <h1> and text <span> elements for pixel-locked overlays */
   onElementsReady?: (els: {
-    heading: HTMLHeadingElement | null;
+    heading: HTMLElement | null;
     textSpan: HTMLSpanElement | null;
   }) => void;
   /** Optional overlay node rendered inside the relative <h1> container */
@@ -156,6 +158,7 @@ function splitGraphemes(
  */
 export function TechTextHeading({
   text,
+  as = 'h1',
   className = '',
   style,
   id,
@@ -168,6 +171,7 @@ export function TechTextHeading({
   overlay,
 }: TechTextHeadingProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const spanHostRef = useRef<HTMLSpanElement>(null);
   const textSpanRef = useRef<HTMLSpanElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const onAppearCompleteRef = useRef(onAppearComplete);
@@ -185,13 +189,13 @@ export function TechTextHeading({
 
   useLayoutEffect(() => {
     onElementsReady?.({
-      heading: headingRef.current,
+      heading: as === 'span' ? spanHostRef.current : headingRef.current,
       textSpan: textSpanRef.current,
     });
     return () => {
       onElementsReady?.({ heading: null, textSpan: null });
     };
-  }, [onElementsReady]);
+  }, [onElementsReady, as]);
 
   useEffect(() => {
     if (phase === 'done') {
@@ -217,7 +221,8 @@ export function TechTextHeading({
       return;
     }
 
-    const headingEl = headingRef.current;
+    const headingEl =
+      as === 'span' ? spanHostRef.current : headingRef.current;
     const textSpanEl = textSpanRef.current;
     const canvas = canvasRef.current;
     if (!headingEl || !textSpanEl || !canvas) {
@@ -851,17 +856,12 @@ export function TechTextHeading({
       themeObserver = null;
       window.removeEventListener('resize', handleResize);
     };
-  }, [text, delayMs, duration, showLabels]);
+  }, [text, as, delayMs, duration, showLabels]);
 
   const showNativeText = phase !== 'drafting' && !(phase === 'done' && hideNativeText);
 
-  return (
-    <h1
-      ref={headingRef}
-      id={id}
-      className={`relative ${className}`.trim()}
-      style={style}
-    >
+  const content = (
+    <>
       <span
         ref={textSpanRef}
         className={`print:!opacity-100 ${showNativeText ? 'opacity-100' : 'opacity-0'}`}
@@ -898,6 +898,30 @@ export function TechTextHeading({
       )}
 
       {overlay}
+    </>
+  );
+
+  if (as === 'span') {
+    return (
+      <span
+        ref={spanHostRef}
+        id={id}
+        className={`relative inline-block ${className}`.trim()}
+        style={style}
+      >
+        {content}
+      </span>
+    );
+  }
+
+  return (
+    <h1
+      ref={headingRef}
+      id={id}
+      className={`relative ${className}`.trim()}
+      style={style}
+    >
+      {content}
     </h1>
   );
 }

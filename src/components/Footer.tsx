@@ -7,8 +7,8 @@ import { useSoundEnabled } from '../utils/useSoundEnabled';
 import { Copier } from '../copier/Copier';
 import { AppleTooltip } from './AppleTooltip';
 import { CopyEmailButton } from './CopyEmailButton';
-import { GlobalPreferencesPopover } from './GlobalPreferencesPopover';
-import { FileText, Info } from 'lucide-react';
+import { AnimatedFileTextIcon } from './icons/AnimatedLucide';
+import { Info } from 'lucide-react';
 
 interface FooterProps {
   onNavigate: (path: string) => void;
@@ -35,6 +35,36 @@ function SocialPlatformIcon({ label }: { label: string }) {
         <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
         <rect width="4" height="12" x="2" y="9" />
         <circle cx="4" cy="4" r="2" />
+      </svg>
+    );
+  }
+
+  if (key.includes('behance')) {
+    return (
+      <svg
+        width={17}
+        height={17}
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path d="M22 7h-7v-2h7v2zm1.726 10c-.442 1.297-2.029 3-5.101 3-3.074 0-5.564-1.729-5.564-5.675 0-3.91 2.325-5.92 5.466-5.92 3.082 0 4.964 1.782 5.375 4.426.078.506.109 1.188.095 2.14H15.97c.13 3.211 3.483 3.312 4.588 2.029h3.168zm-7.686-4h4.965c-.105-1.547-1.136-2.219-2.477-2.219-1.466 0-2.277.768-2.488 2.219zm-9.574 6.988H0V5.021h6.953c5.476.081 5.58 5.444 2.72 6.906 3.461 1.26 3.577 8.061-3.207 8.061zM3 11h3.584c2.508 0 2.906-3-.312-3H3v3zm3.391 3H3v3.016h3.341c3.055 0 2.868-3.016.05-3.016z" />
+      </svg>
+    );
+  }
+
+  if (key.includes('medium')) {
+    return (
+      <svg
+        width={20}
+        height={20}
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <circle cx="6.2" cy="12" r="5.8" />
+        <ellipse cx="15.9" cy="12" rx="3" ry="5.3" />
+        <ellipse cx="21.5" cy="12" rx="1.4" ry="4.7" />
       </svg>
     );
   }
@@ -93,8 +123,34 @@ function SocialPlatformIcon({ label }: { label: string }) {
   );
 }
 
+function SocialLinksList({ className }: { className?: string }) {
+  return (
+    <ul
+      aria-label="Social profiles"
+      className={className}
+    >
+      {SITE_CONFIG.socials.map((social) => (
+        <li key={social.label}>
+          <AppleTooltip label={social.label} placement="top">
+            <a
+              href={social.href}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={social.label}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-transparent text-[var(--apple-label-secondary)] transition-[background-color,border-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-[var(--apple-separator)] hover:bg-[var(--apple-control-hover)] hover:text-[var(--apple-label-primary)] active:scale-[0.95] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--apple-blue)]"
+            >
+              <SocialPlatformIcon label={social.label} />
+            </a>
+          </AppleTooltip>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function Footer({ onNavigate, onOpenColophon, onOpenResume }: FooterProps) {
   const [, setCopied] = useState(false);
+  const [resumeHovered, setResumeHovered] = useState(false);
   const resolvedTheme = useResolvedTheme();
   const soundEnabled = useSoundEnabled();
 
@@ -128,9 +184,6 @@ export function Footer({ onNavigate, onOpenColophon, onOpenResume }: FooterProps
               </a>
               <p className="font-display mt-2 max-w-[40ch] text-[15.5px] font-normal leading-[1.48] tracking-[-0.012em] text-[var(--apple-label-secondary)]">
                 {SITE_CONFIG.roleTitle}. {SITE_CONFIG.location}.
-              </p>
-              <p className="mt-3.5 max-w-[44ch] text-[13.5px] font-normal leading-[1.54] tracking-[-0.006em] text-[var(--apple-label-tertiary)]">
-                Take a fresh copy of my email from the desk copier. Drop the card onto the scanner glass or press Start, then pull a sheet from the tray.
               </p>
             </div>
 
@@ -202,38 +255,21 @@ export function Footer({ onNavigate, onOpenColophon, onOpenResume }: FooterProps
                       playTick();
                       onOpenResume();
                     }}
+                    onMouseEnter={() => setResumeHovered(true)}
+                    onMouseLeave={() => setResumeHovered(false)}
                     aria-label="Open Resume"
-                    className="apple-btn-tonal shrink-0 whitespace-nowrap !px-4 !text-[14px] sm:!text-[15px]"
+                    className="apple-btn-tonal shrink-0 cursor-pointer whitespace-nowrap !px-4 !text-[14px] transition-[background-color,color,transform] duration-[300ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[var(--apple-control-tonal-hover)] active:scale-[0.96] sm:!text-[15px]"
                   >
-                    <FileText
+                    <AnimatedFileTextIcon
                       size={14.5}
                       strokeWidth={1.75}
+                      animate={resumeHovered}
                       className="text-[var(--apple-label-secondary)]"
-                      aria-hidden="true"
                     />
                     <span>Resume</span>
                   </button>
                 </div>
-                <ul
-                  aria-label="Social profiles"
-                  className="mt-4 flex flex-wrap items-center gap-2"
-                >
-                  {SITE_CONFIG.socials.map((social) => (
-                    <li key={social.label}>
-                      <AppleTooltip label={social.label} placement="top">
-                        <a
-                          href={social.href}
-                          target="_blank"
-                          rel="noreferrer"
-                          aria-label={social.label}
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-transparent text-[var(--apple-label-secondary)] transition-[background-color,border-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-[var(--apple-separator)] hover:bg-[var(--apple-control-hover)] hover:text-[var(--apple-label-primary)] active:scale-[0.95] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--apple-blue)]"
-                        >
-                          <SocialPlatformIcon label={social.label} />
-                        </a>
-                      </AppleTooltip>
-                    </li>
-                  ))}
-                </ul>
+                <SocialLinksList className="mt-4 flex flex-wrap items-center gap-2" />
               </div>
             </div>
           </div>
@@ -251,9 +287,6 @@ export function Footer({ onNavigate, onOpenColophon, onOpenResume }: FooterProps
                 keepCopies={true}
                 onCopy={handleCopierCopied}
               />
-              <p className="mt-1 text-center text-[11.5px] text-[var(--apple-label-tertiary)]">
-                Drag card to glass or press Start · Click or pull sheet to copy
-              </p>
             </div>
           </div>
         </div>
@@ -262,7 +295,8 @@ export function Footer({ onNavigate, onOpenColophon, onOpenResume }: FooterProps
           <p className="type-footnote font-normal text-[var(--apple-label-tertiary)]">
             &copy; {new Date().getFullYear()} {SITE_CONFIG.name}. All rights reserved.
           </p>
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-3">
+            <SocialLinksList className="flex flex-wrap items-center gap-1" />
             <button
               type="button"
               onClick={() => {
@@ -275,7 +309,6 @@ export function Footer({ onNavigate, onOpenColophon, onOpenResume }: FooterProps
               <Info size={14} strokeWidth={1.75} aria-hidden="true" />
               <span>Colophon</span>
             </button>
-            <GlobalPreferencesPopover placement="top-right" variant="pill" />
           </div>
         </div>
       </div>

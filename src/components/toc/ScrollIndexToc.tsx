@@ -152,6 +152,7 @@ export function ScrollIndexToc({
     let end = 1;
     let height = RAIL_HEIGHT;
     let raf = 0;
+    let lastPaintMs = 0;
     let hover: number | null = null;
     let lastScrubbedId: string | null = null;
     let drag: {
@@ -271,8 +272,11 @@ export function ScrollIndexToc({
       return { index: best, distance };
     };
 
-    const paint = () => {
+    const paint = (nowMs = performance.now()) => {
       raf = 0;
+      const dt = lastPaintMs ? Math.min((nowMs - lastPaintMs) / 1000, 0.05) : 1 / 60;
+      lastPaintMs = nowMs;
+      const damp = reduceMotion ? 1 : 1 - Math.exp(-dt * 11);
       let moving = false;
 
       tickRefs.current.forEach((tick, i) => {
@@ -284,8 +288,9 @@ export function ScrollIndexToc({
             ? 1
             : 1 + swellFactor * Math.exp(-((hover - y) ** 2) / (2 * REACH * REACH));
         const target = Math.max(restTarget, hoverTarget);
-        const value = (swell[i] ?? restTarget) + (target - (swell[i] ?? restTarget)) * 0.24;
-        swell[i] = Math.abs(value - target) < 0.005 ? target : value;
+        const current = swell[i] ?? restTarget;
+        const value = current + (target - current) * damp;
+        swell[i] = Math.abs(value - target) < 0.004 ? target : value;
         moving ||= swell[i] !== target;
         const bar = tick.firstElementChild as HTMLElement | null;
         if (bar) {
@@ -295,6 +300,8 @@ export function ScrollIndexToc({
 
       if (moving) {
         schedule();
+      } else {
+        lastPaintMs = 0;
       }
     };
 
@@ -452,9 +459,8 @@ export function ScrollIndexToc({
     tickRefs.current[next]?.focus();
   };
 
-  const isOnOverview =
-    previewCollapsed !== undefined ? !previewCollapsed : activeIndex === 0;
-  const showAllLabels = isOnOverview || isHovered || isFocusWithin || isDragging;
+  const isRailEngaged = isHovered || isFocusWithin || isDragging;
+  const showAllLabels = previewCollapsed === true ? isRailEngaged : true;
 
   const isPureType = lineStyle === 'none';
   const isMicro = lineStyle === 'micro';
@@ -519,7 +525,7 @@ export function ScrollIndexToc({
               <span
                 style={{ transform: 'translate3d(0, -50%, 0) scaleX(1)' }}
                 className={cn(
-                  'absolute left-0 top-1/2 w-full origin-left rounded-full transition-colors duration-200',
+                  'absolute left-0 top-1/2 w-full origin-left rounded-full transition-colors duration-[360ms] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none',
                   isMicro ? 'h-[2px]' : 'h-[1.5px]',
                   'bg-[var(--apple-separator-strong)] group-data-[state=current]:bg-[var(--apple-blue)] group-data-[state=passed]:bg-[var(--apple-label-primary)]/45',
                 )}
@@ -536,7 +542,15 @@ export function ScrollIndexToc({
             const isVisible = isActive || showAllLabels;
             const isNarrating = narratingChapterId === section.id;
 
-            const staggerMs = isActive ? 0 : Math.min(index * 16, 96);
+            const targetOpacity = isActive
+              ? 1
+              : isVisible
+                ? isRowHovered
+                  ? 1
+                  : isRailEngaged
+                    ? 0.68
+                    : 0.42
+                : 0;
 
             return (
               <button
@@ -554,28 +568,21 @@ export function ScrollIndexToc({
                 onClick={() => api.current.jump(index)}
                 style={{
                   top: `${(section.pos * 100).toFixed(3)}%`,
-                  opacity: isActive
-                    ? 1
-                    : isVisible
-                      ? isRowHovered
-                        ? 1
-                        : 0.64
-                      : 0,
+                  opacity: targetOpacity,
                   transform: isVisible
                     ? 'translate3d(0, -50%, 0)'
                     : 'translate3d(-4px, -50%, 0)',
-                  transitionDelay: `${staggerMs}ms`,
                 }}
                 className={cn(
-                  'absolute left-0 right-0 flex items-center gap-1.5 py-0.5 pl-0.5 text-left text-[11.5px] leading-[1.2] tracking-[-0.012em] will-change-[transform,opacity] transition-[opacity,transform,color] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)]',
+                  'absolute left-0 right-0 flex items-center gap-1.5 py-0.5 pl-0.5 text-left text-[11.5px] font-medium leading-[1.2] tracking-[-0.012em] will-change-[transform,opacity] transition-[opacity,transform,color] duration-[360ms] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none',
                   isVisible ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none',
                   isActive
                     ? isPureType
-                      ? 'font-semibold text-[var(--apple-blue)]'
-                      : 'font-semibold text-[var(--apple-label-primary)]'
+                      ? 'text-[var(--apple-blue)]'
+                      : 'text-[var(--apple-label-primary)]'
                     : isRowHovered
-                      ? 'font-medium text-[var(--apple-label-primary)]'
-                      : 'font-medium text-[var(--apple-label-secondary)]',
+                      ? 'text-[var(--apple-label-primary)]'
+                      : 'text-[var(--apple-label-secondary)]',
                 )}
               >
                 <span className="truncate">{section.text}</span>

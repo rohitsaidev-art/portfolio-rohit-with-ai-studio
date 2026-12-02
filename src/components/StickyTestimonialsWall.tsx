@@ -40,35 +40,29 @@ function clampDragOffset(x: number, y: number): DragOffset {
 
 function NoteAuthorFooter({ note }: { note: StickyWallTestimonial }) {
   const palette = STICKY_COLOR_THEMES[note.theme];
-  const alignClass =
-    note.footerAlign === 'center'
-      ? 'flex-row justify-center text-left'
-      : note.footerAlign === 'right' || note.curlSide === 'left'
-        ? 'flex-row-reverse text-right'
-        : 'flex-row text-left';
 
   return (
-    <div className={`flex items-center gap-2 ${alignClass}`}>
+    <div className="flex flex-row items-center justify-start gap-2.5 text-left">
       <img
         src={note.avatarUrl}
         alt={note.authorName}
-        width={30}
-        height={30}
+        width={32}
+        height={32}
         loading="lazy"
         decoding="async"
         referrerPolicy="no-referrer"
-        className="h-[30px] w-[30px] shrink-0 rounded-full object-cover ring-1 ring-black/15"
+        className="h-[32px] w-[32px] shrink-0 rounded-full object-cover ring-1 ring-black/15"
       />
-      <div className="min-w-0 leading-tight">
+      <div className="min-w-0">
         <p
-          className="truncate text-[14px] font-semibold tracking-[-0.012em]"
+          className="text-[12.5px] font-semibold leading-[1.2] tracking-[-0.012em]"
           style={{ color: palette.suggestedText }}
         >
           {note.authorName}
         </p>
         <p
-          className="mt-0.5 truncate text-[12.5px] font-medium tracking-[-0.006em]"
-          style={{ color: palette.suggestedText, opacity: 0.86 }}
+          className="mt-[2px] text-[11px] font-medium leading-[1.25] tracking-[-0.004em]"
+          style={{ color: palette.suggestedText, opacity: 0.82 }}
         >
           {note.designation}
         </p>
@@ -242,8 +236,8 @@ export function StickyTestimonialsWall() {
         {/* Desktop (>= 1120px): Compact overlapping Post-it cluster with 1:1 dragging */}
         {layoutTier === 'desktop' && (
           <div
-            className="relative mx-auto mt-6 max-w-[1070px] select-none"
-            style={{ height: '332px' }}
+            className="relative mx-auto mt-6 max-w-[1090px] select-none"
+            style={{ height: '382px' }}
             aria-label="Draggable sticky notes from collaborators"
           >
             {STICKY_WALL_TESTIMONIALS.map((note) => {
@@ -449,8 +443,8 @@ export function StickyTestimonialsWall() {
                     textAlign={note.textAlign}
                     verticalAlign={note.verticalAlign}
                     padding={note.padding}
-                    width={230}
-                    height={206}
+                    width={262}
+                    height={224}
                     curlSide={note.curlSide}
                     restCurl={note.restCurl}
                     hoverCurl={note.hoverCurl}

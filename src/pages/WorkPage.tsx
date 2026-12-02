@@ -45,9 +45,9 @@ interface HoverPillGeometry {
 
 const FILTER_OPTIONS: FilterOption[] = [
   { id: 'all', label: 'All Work', Icon: AnimatedAllWorkIcon },
-  { id: 'web-design', label: 'Web', Icon: AnimatedWebDesignIcon },
   { id: 'saas', label: 'SaaS', Icon: AnimatedSaasAppIcon },
   { id: 'mobile-app', label: 'Mobile', Icon: AnimatedMobileAppIcon },
+  { id: 'web-design', label: 'Web', Icon: AnimatedWebDesignIcon },
   { id: 'brand-identity', label: 'Brand', Icon: AnimatedBrandIdentityIcon },
 ];
 
@@ -420,7 +420,7 @@ export function WorkPage({ onNavigate }: WorkPageProps) {
           </div>
 
           {/* Mindful 3-Column Archive — Seamless Empty <-> Grid Transitions & Measured Eased Reflow */}
-          <div className="mt-8 min-h-[420px]">
+          <div className="mt-10 min-h-[420px]">
             <AnimatePresence mode="wait" initial={false}>
               {visibleProjects.length === 0 ? (
                 <motion.div
@@ -475,7 +475,7 @@ export function WorkPage({ onNavigate }: WorkPageProps) {
                       transition: { duration: 0.24, ease: EASE_EXIT },
                     }}
                     transition={{ duration: 0.34, ease: EASE_APPLE }}
-                    className="relative grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3"
+                    className="relative grid grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-7 lg:grid-cols-3 lg:gap-8"
                   >
                     <AnimatePresence
                       mode="popLayout"

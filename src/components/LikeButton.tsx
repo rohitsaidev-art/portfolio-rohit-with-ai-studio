@@ -56,6 +56,10 @@ export function LikeButton({
   const isOverlay = variant === 'overlay';
 
   if (isOverlay) {
+    const positionClass = /\b(absolute|fixed|sticky)\b/.test(className)
+      ? ''
+      : 'relative';
+
     return (
       <button
         type="button"
@@ -65,35 +69,31 @@ export function LikeButton({
         aria-label={`${ariaLabel} (${entry.count} ${entry.count === 1 ? 'like' : 'likes'})`}
         style={{
           color: entry.liked ? VARIANT_B_PINK : '#FFFFFF',
+          backgroundColor: entry.liked
+            ? 'rgba(18, 18, 20, 0.78)'
+            : 'rgba(18, 18, 20, 0.66)',
         }}
         className={[
-          'group/like relative inline-flex h-9 select-none items-center gap-2 rounded-full px-3.5 text-[14px] font-medium leading-none tabular-nums will-change-[opacity,transform]',
-          'opacity-0 translate-y-1.5 scale-[0.96] pointer-events-none',
-          'group-hover:opacity-100 group-hover:translate-y-0 group-hover:scale-100 group-hover:pointer-events-auto',
-          'focus-visible:opacity-100 focus-visible:translate-y-0 focus-visible:scale-100 focus-visible:pointer-events-auto',
-          'transition-[opacity,transform,color] duration-[480ms] ease-[cubic-bezier(0.16,1,0.3,1)]',
+          'group/like inline-flex h-9 select-none items-center gap-2 rounded-full px-3.5 text-[14px] font-medium leading-none tabular-nums',
+          positionClass,
+          'opacity-0 pointer-events-none',
+          'group-hover:opacity-100 group-hover:pointer-events-auto',
+          'focus-visible:opacity-100 focus-visible:pointer-events-auto',
+          'transition-opacity duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
           'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white',
           entry.liked ? 'cursor-default' : 'cursor-pointer',
           className,
-        ].join(' ')}
+        ]
+          .filter(Boolean)
+          .join(' ')}
       >
-        {/* Dedicated backdrop layer prevents blur-popping during opacity fade */}
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 rounded-full backdrop-blur-md transition-colors duration-[420ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
-          style={{
-            backgroundColor: entry.liked
-              ? 'rgba(18, 18, 20, 0.56)'
-              : 'rgba(18, 18, 20, 0.42)',
-          }}
-        />
         <PhosphorHeart
           size={15}
-          weight="fill"
+          weight={entry.liked ? 'fill' : 'regular'}
           aria-hidden="true"
-          className="relative z-10 shrink-0 transition-colors duration-[420ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
+          className="relative z-10 shrink-0 transition-colors duration-[320ms] ease-[cubic-bezier(0.23,1,0.32,1)]"
           style={{
-            color: entry.liked ? VARIANT_B_PINK : 'rgba(255, 255, 255, 0.72)',
+            color: entry.liked ? VARIANT_B_PINK : 'rgba(255, 255, 255, 0.88)',
           }}
         />
         <span className="relative z-10 inline-flex h-[1.25em] items-center justify-center overflow-hidden tabular-nums">
@@ -156,11 +156,11 @@ export function LikeButton({
     >
       <PhosphorHeart
         size={15}
-        weight="fill"
+        weight={entry.liked ? 'fill' : 'regular'}
         aria-hidden="true"
-        className="shrink-0 transition-colors duration-[420ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
+        className="shrink-0 transition-colors duration-[320ms] ease-[cubic-bezier(0.23,1,0.32,1)]"
         style={{
-          color: entry.liked ? VARIANT_B_PINK : 'var(--apple-label-tertiary)',
+          color: entry.liked ? VARIANT_B_PINK : 'var(--apple-label-secondary)',
         }}
       />
       <span className="relative inline-flex h-[1.25em] items-center justify-center overflow-hidden tabular-nums">

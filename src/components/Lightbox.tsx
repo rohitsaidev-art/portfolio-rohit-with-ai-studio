@@ -45,20 +45,17 @@ const SLIDE_VARIANTS = {
     reduced
       ? { opacity: 0 }
       : {
-          x: `${dir * 10}%`,
+          x: `${dir * 28}%`,
           opacity: 0,
-          scale: 0.985,
         },
   center: ({ reduced }: { dir: number; reduced: boolean }) => ({
     x: '0%',
     opacity: 1,
-    scale: 1,
     transition: reduced
       ? { duration: 0.14 }
       : {
-          x: { duration: 0.38, ease: EASE_APPLE },
-          opacity: { duration: 0.28, ease: EASE_APPLE },
-          scale: { duration: 0.38, ease: EASE_APPLE },
+          x: { duration: 0.46, ease: EASE_APPLE },
+          opacity: { duration: 0.38, ease: EASE_APPLE },
         },
   }),
   exit: ({
@@ -71,13 +68,11 @@ const SLIDE_VARIANTS = {
     reduced
       ? { opacity: 0, transition: { duration: 0.12 } }
       : {
-          x: `${dir * -10}%`,
+          x: `${dir * -28}%`,
           opacity: 0,
-          scale: 0.985,
           transition: {
-            x: { duration: 0.32, ease: EASE_APPLE },
-            opacity: { duration: 0.22, ease: EASE_EXIT },
-            scale: { duration: 0.32, ease: EASE_APPLE },
+            x: { duration: 0.42, ease: EASE_APPLE },
+            opacity: { duration: 0.32, ease: EASE_APPLE },
           },
         },
 };
@@ -547,10 +542,10 @@ export function Lightbox({
               </>
             )}
 
-            {/* Fixed-bounds relative stage prevents vertical/horizontal layout jitter during popLayout slides */}
+            {/* Fixed-bounds relative stage prevents vertical/horizontal layout jitter during slides */}
             <div className="relative h-full w-full overflow-hidden">
               <AnimatePresence
-                mode="popLayout"
+                mode="sync"
                 initial={false}
                 custom={slideCustom}
               >
@@ -568,9 +563,7 @@ export function Lightbox({
                     className={
                       isNodeSlide
                         ? 'pointer-events-auto max-h-[76vh] w-full max-w-[1020px] overflow-y-auto rounded-[24px] bg-[var(--apple-bg)] p-4 text-[var(--apple-label-primary)] ring-1 ring-white/[0.12] sm:p-6'
-                        : zoomLevel > 1
-                          ? 'pointer-events-auto flex max-h-[78vh] max-w-[90vw] items-start justify-start overflow-auto rounded-[16px]'
-                          : 'pointer-events-auto flex max-h-[78vh] max-w-[88vw] items-center justify-center'
+                        : 'pointer-events-auto flex max-h-[78vh] max-w-[88vw] items-center justify-center'
                     }
                   >
                     {isNodeSlide && activeItem.render ? (
@@ -584,7 +577,7 @@ export function Lightbox({
                             ? 'Reset image zoom to 100%'
                             : 'Zoom in on image'
                         }
-                        className={`block overflow-hidden rounded-[14px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${
+                        className={`block rounded-[14px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${
                           zoomLevel > 1 ? 'cursor-zoom-out' : 'cursor-zoom-in'
                         }`}
                       >
@@ -592,19 +585,11 @@ export function Lightbox({
                           src={activeItem.src}
                           alt={activeItem.alt}
                           referrerPolicy="no-referrer"
-                          style={
-                            zoomLevel > 1
-                              ? {
-                                  width: `${Math.round(zoomLevel * 100)}%`,
-                                  maxWidth: 'none',
-                                }
-                              : undefined
-                          }
-                          className={`block rounded-[14px] object-contain ${
-                            zoomLevel === 1
-                              ? 'max-h-[76vh] w-auto max-w-[86vw]'
-                              : 'h-auto'
-                          }`}
+                          style={{
+                            transform: `scale(${zoomLevel})`,
+                            transformOrigin: 'center center',
+                          }}
+                          className="block max-h-[76vh] w-auto max-w-[86vw] rounded-[14px] object-contain will-change-transform transition-transform duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
                         />
                       </button>
                     )}

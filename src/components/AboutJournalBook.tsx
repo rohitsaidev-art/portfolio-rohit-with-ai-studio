@@ -19,7 +19,7 @@ export interface AboutJournalBookProps {
 export function AboutJournalBook({
   collapsedWidth,
   collapsedHeight,
-  caption = 'Field journal · Click to open & flip pages',
+  caption = 'Click to know more about me',
   customization,
 }: AboutJournalBookProps) {
   const [assets, setAssets] = useState<GeneratedBookAssets | null>(null);
@@ -91,10 +91,12 @@ export function AboutJournalBook({
     playSuccessChime();
   }, []);
 
+  const showDefaultHandwrittenNote = caption === 'Click to know more about me';
+
   return (
-    <div className="flex flex-col items-center justify-center print:hidden">
+    <div className="relative flex flex-col items-center justify-center sm:flex-row sm:items-center print:hidden">
       <div
-        className="relative flex items-center justify-center"
+        className="relative flex shrink-0 items-center justify-center"
         style={{
           minWidth: resolvedWidth + 48,
           minHeight: resolvedHeight + 40,
@@ -126,9 +128,48 @@ export function AboutJournalBook({
       </div>
 
       {caption && (
-        <p className="type-caption mt-3 text-center font-normal text-[var(--apple-label-tertiary)]">
-          {caption}
-        </p>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none mt-1 flex items-end gap-1 select-none text-[var(--apple-label-tertiary)] opacity-80 sm:-ml-6 sm:-mt-36"
+        >
+          {/* Compact hand-drawn arc arrow pointing diagonally down-left directly at the book */}
+          <svg
+            width="34"
+            height="28"
+            viewBox="0 0 34 28"
+            fill="none"
+            className="hidden shrink-0 translate-y-2 sm:block"
+          >
+            <path
+              d="M31 6.5C20 4.5 11.5 10 5 22"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+            <path
+              d="M3 16.5L4.8 22.8L10.5 19.6"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+
+          <p
+            style={{ fontFamily: '"Gochi Hand", cursive' }}
+            className="text-center text-[16.5px] leading-[1.12] tracking-[0.01em] sm:text-left sm:text-[17.5px]"
+          >
+            {showDefaultHandwrittenNote ? (
+              <>
+                Click to know
+                <br />
+                more about me
+              </>
+            ) : (
+              caption
+            )}
+          </p>
+        </div>
       )}
     </div>
   );

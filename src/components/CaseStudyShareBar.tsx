@@ -5,6 +5,7 @@ import { playSuccessChime, playTick } from '../utils/soundEngine';
 import { showToast } from '../utils/toast';
 import { AppleTooltip } from './AppleTooltip';
 import { AnimatedCheckIcon } from './icons/AnimatedLucide';
+import { LikeButton } from './LikeButton';
 import { Link2, Mail, Share } from 'lucide-react';
 
 interface CaseStudyShareBarProps {
@@ -76,19 +77,31 @@ export function CaseStudyShareBar({ project }: CaseStudyShareBarProps) {
 
   return (
     <aside
-      aria-label={`Share ${project.title} case study`}
-      className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--apple-separator-subtle)] pt-6 print:hidden"
+      aria-label={`Appreciate and share ${project.title} case study`}
+      className="mt-14 flex flex-col gap-5 rounded-[20px] bg-[var(--apple-bg-secondary)] p-6 sm:flex-row sm:items-center sm:justify-between sm:px-7 sm:py-6 print:hidden"
     >
-      <p className="type-footnote font-normal text-[var(--apple-label-tertiary)]">
-        Share this case study
-      </p>
+      <div className="min-w-0">
+        <p className="font-display text-[16px] font-medium tracking-[-0.014em] text-[var(--apple-label-primary)]">
+          Enjoyed reading this case study?
+        </p>
+        <p className="type-footnote mt-0.5 font-normal text-[var(--apple-label-secondary)]">
+          Tap to appreciate or share it with your team.
+        </p>
+      </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
+        <LikeButton
+          id={`case-study:${project.slug}`}
+          variant="inline"
+          ariaLabel={`Like ${project.title} case study`}
+          className="mr-1"
+        />
+
         <button
           type="button"
           onClick={handleCopyLink}
           aria-label={`Copy link to ${project.title}`}
-          className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--apple-separator)] bg-transparent px-3.5 text-[12.5px] font-medium tracking-[-0.01em] text-[var(--apple-label-secondary)] transition-[background-color,border-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-[var(--apple-separator-strong)] hover:bg-[var(--apple-control-hover)] hover:text-[var(--apple-label-primary)] active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--apple-blue)]"
+          className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--apple-separator)] bg-[var(--apple-surface-elevated)] px-3.5 text-[12.5px] font-medium tracking-[-0.01em] text-[var(--apple-label-secondary)] transition-[background-color,border-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-[var(--apple-separator-strong)] hover:bg-[var(--apple-control-hover)] hover:text-[var(--apple-label-primary)] active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--apple-blue)]"
         >
           {copied ? (
             <>

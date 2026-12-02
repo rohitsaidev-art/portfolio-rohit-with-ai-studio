@@ -1097,6 +1097,7 @@ export interface WarpTextHeadingProps extends Omit<TechTextHeadingProps, 'hideNa
  */
 export function WarpTextHeading({
   text,
+  as = 'h1',
   className = '',
   style,
   id,
@@ -1115,7 +1116,7 @@ export function WarpTextHeading({
   onPhaseChangeRef.current = onPhaseChange;
 
   const elementsRef = useRef<{
-    heading: HTMLHeadingElement | null;
+    heading: HTMLElement | null;
     textSpan: HTMLSpanElement | null;
   }>({ heading: null, textSpan: null });
   const mountRef = useRef<HTMLDivElement>(null);
@@ -1130,7 +1131,7 @@ export function WarpTextHeading({
   } | null>(null);
 
   const handleElementsReady = useCallback(
-    (els: { heading: HTMLHeadingElement | null; textSpan: HTMLSpanElement | null }) => {
+    (els: { heading: HTMLElement | null; textSpan: HTMLSpanElement | null }) => {
       elementsRef.current = els;
     },
     [],
@@ -1543,6 +1544,7 @@ export function WarpTextHeading({
   return (
     <TechTextHeading
       text={text}
+      as={as}
       id={id}
       className={className}
       style={style}

@@ -58,10 +58,14 @@ const LCD_GLYPHS: Record<string, string> = {
   W: '10001 10001 10001 10101 10101 10101 01010',
   Y: '10001 10001 01010 00100 00100 00100 00100',
   '✓': '00000 00001 00001 00010 10100 01000 00000',
+  '→': '00100 00010 00001 11111 00001 00010 00100',
+  '↓': '00100 00100 00100 00100 10101 01110 00100',
+  '»': '10010 01001 00100 00100 01001 10010 00000',
+  '.': '00000 00000 00000 00000 00000 01100 01100',
   ' ': '00000 00000 00000 00000 00000 00000 00000',
 };
 
-const LCD_SPEC = { cols: 63, rows: 7, pitch: 2.5, w: 162, h: 32 };
+const LCD_SPEC = { cols: 85, rows: 7, pitch: 2.5, w: 218, h: 32 };
 const reliefCache = new Map<string, Float32Array>();
 
 export function parseRgb(input: string | undefined, fallback: [number, number, number]): [number, number, number] {
@@ -970,7 +974,7 @@ export function mountCopierEngine(root: HTMLElement, cfg: CopierEngineConfig): (
 
   function startScan(closeLidAfter: boolean) {
     busy = true;
-    machineEl.classList.remove('cp-ready');
+    machineEl.classList.remove('cp-ready', 'cp-attract');
     startBtn.classList.add('cp-down');
     later(() => startBtn.classList.remove('cp-down'), 150);
     sfx.key();
@@ -979,7 +983,7 @@ export function mountCopierEngine(root: HTMLElement, cfg: CopierEngineConfig): (
     const returnMs = isReduced() ? 100 : 560;
     const lidSnapshot = lidOpen;
 
-    setLcdText('COPYING', { blink: true });
+    setLcdText('SCANNING... »', { blink: true });
     later(() => {
       machineEl.classList.add('cp-scanning');
       sfx.scan(scanMs / 1000);
@@ -1036,7 +1040,7 @@ export function mountCopierEngine(root: HTMLElement, cfg: CopierEngineConfig): (
     later(() => {
       busy = false;
       machineEl.classList.add('cp-ready');
-      setLcdText('TAKE COPY');
+      setLcdText('TAKE COPY ↓');
     }, feedMs);
   }
 
@@ -1065,14 +1069,14 @@ export function mountCopierEngine(root: HTMLElement, cfg: CopierEngineConfig): (
       legacyCopy();
     }
     sfx.copied();
-    setLcdText('COPIED ✓');
+    setLcdText('EMAIL COPIED ✓');
     machineEl.classList.add('cp-flash');
     clearTimeout(flashTimer);
     flashTimer = later(() => machineEl.classList.remove('cp-flash'), 900);
     srEl.textContent = '';
     srEl.textContent = `Copied ${cfg.value} to the clipboard.`;
     clearTimeout(lcdResetTimer);
-    lcdResetTimer = later(() => setLcdText(cardLoaded ? 'READY' : 'PLACE ORIGINAL'), 2600);
+    lcdResetTimer = later(() => setLcdText(cardLoaded ? 'PRESS START →' : 'PLACE CARD ↓'), 2600);
     cfg.onCopy?.();
   }
 
@@ -1242,9 +1246,9 @@ export function mountCopierEngine(root: HTMLElement, cfg: CopierEngineConfig): (
       machineEl.classList.add('cp-loaded');
       origBtn.classList.add('cp-inside');
       spawnCopy(true, false);
-      setLcdText('TAKE COPY');
+      setLcdText('TAKE COPY ↓');
     } else {
-      setLcdText('READY');
+      setLcdText('PRESS START →');
     }
     return () => {
       timers.forEach(clearTimeout);
@@ -1253,19 +1257,53 @@ export function mountCopierEngine(root: HTMLElement, cfg: CopierEngineConfig): (
     };
   }
 
-  setLcdText('PLACE ORIGINAL');
+  // Default live state: lid open and card already placed backwards on the scan glass
+  setLid(true, true);
+  cardLoaded = true;
+  machineEl.classList.add('cp-loaded');
+  origBtn.classList.add('cp-inside');
+  origBtn.setAttribute('aria-label', `The ${cfg.label.toLowerCase()} is in the copier`);
+  setLcdText('PRESS START →');
 
-  let inViewport = true;
+  let inViewport = false;
+  let pointerHovering = false;
+  const hasFineHover =
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+  const syncAttractGlow = () => {
+    const shouldAttract =
+      !busy &&
+      !isReduced() &&
+      (pointerHovering || (!hasFineHover && inViewport));
+    machineEl.classList.toggle('cp-attract', shouldAttract);
+  };
+
   const syncVisibility = () => {
     lcdVisible = inViewport && !document.hidden;
     if (lcdVisible && !lcdRaf) lcdRaf = requestAnimationFrame(renderLcd);
+    syncAttractGlow();
   };
-  const observer = new IntersectionObserver((entries) => {
-    inViewport = entries[0]?.isIntersecting ?? true;
-    syncVisibility();
-  });
+  const observer = new IntersectionObserver(
+    (entries) => {
+      inViewport = entries[0]?.isIntersecting ?? true;
+      syncVisibility();
+    },
+    { threshold: 0.35 },
+  );
   observer.observe(root);
   listen(document, 'visibilitychange', syncVisibility);
+  listen(machineEl, 'pointerenter', (ev) => {
+    if ((ev as PointerEvent).pointerType === 'mouse') {
+      pointerHovering = true;
+      syncAttractGlow();
+    }
+  });
+  listen(machineEl, 'pointerleave', () => {
+    pointerHovering = false;
+    syncAttractGlow();
+  });
 
   let origDrag: { sx: number; sy: number; x: number; y: number; k: number; moved: boolean } | null = null;
 
@@ -1342,6 +1380,10 @@ export function mountCopierEngine(root: HTMLElement, cfg: CopierEngineConfig): (
     if (busy) return;
     if (!cardLoaded) {
       placeOriginalIntoBed(restPos.x, restPos.y, restPos.r);
+      return;
+    }
+    if (lidOpen) {
+      startScan(true);
       return;
     }
     busy = true;

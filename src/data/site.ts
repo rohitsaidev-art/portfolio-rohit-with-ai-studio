@@ -69,6 +69,8 @@ export const SITE_CONFIG = {
     { label: 'X / Twitter', href: 'https://x.com', handle: '@rohitsai_ux' },
     { label: 'Read.cv', href: 'https://read.cv', handle: 'read.cv/rohitsai' },
     { label: 'GitHub', href: 'https://github.com', handle: 'github.com/rohitsai' },
+    { label: 'Behance', href: 'https://behance.net', handle: 'behance.net/rohitsai' },
+    { label: 'Medium', href: 'https://medium.com', handle: 'medium.com/@rohitsai' },
   ] as SocialLink[],
 };
 

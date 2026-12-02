@@ -8,6 +8,8 @@ import {
 } from '../data/site';
 import { LocalTimeClock } from '../components/LocalTimeClock';
 import { AboutJournalBook } from '../components/AboutJournalBook';
+import { DesignerPortrait } from '../components/DesignerPortrait';
+import { AnimatedMapPinIcon } from '../components/icons/AnimatedLucide';
 import { WarpTextHeading } from '../components/WarpText';
 import { ArrowLeft, ArrowRight, Printer } from 'lucide-react';
 import { EASE_APPLE } from '../utils/motion';
@@ -20,6 +22,7 @@ interface AboutPageProps {
 export function AboutPage({ onNavigate }: AboutPageProps) {
   const prefersReducedMotion = useReducedMotion();
   const [activePrincipleIdx, setActivePrincipleIdx] = useState(0);
+  const [portraitHovered, setPortraitHovered] = useState(false);
   const principles = ABOUT_CONTENT.philosophy;
   const activePrinciple = principles[activePrincipleIdx] ?? principles[0];
 
@@ -101,33 +104,47 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
             </div>
           </div>
 
-          <div className="flex justify-center pt-2 lg:col-span-5 lg:justify-end lg:pt-0 print:hidden">
-            <AboutJournalBook caption="Field journal · Click to open & flip pages" />
+          <div className="flex justify-center pt-2 lg:col-span-5 lg:justify-center lg:pt-0 print:hidden">
+            <AboutJournalBook />
           </div>
         </div>
       </section>
 
       {/* 2. Editorial Story (Secondary Band) */}
-      <section className="bg-[var(--apple-bg-secondary)] py-16 sm:py-22 print:bg-white print:py-6">
-        <div className="mx-auto grid max-w-[1160px] grid-cols-1 gap-8 px-5 sm:px-8 lg:grid-cols-12 lg:gap-12 print:px-0">
-          <div className="flex flex-col justify-between gap-6 lg:col-span-4">
-            <div>
-              <p className="type-eyebrow text-[var(--apple-label-secondary)]">
-                Background &amp; practice
-              </p>
-              <h2 className="type-title-2 mt-2.5 [text-wrap:balance]">
-                Between architecture and interaction craft.
-              </h2>
-            </div>
-            <p className="type-footnote font-normal text-[var(--apple-label-tertiary)]">
-              {SITE_CONFIG.location}
+      <section className="bg-[var(--apple-bg-secondary)] py-16 sm:py-24 print:bg-white print:py-6">
+        <div className="mx-auto grid max-w-[1160px] grid-cols-1 items-center gap-8 px-5 sm:px-8 lg:grid-cols-12 lg:gap-12 print:px-0">
+          <div
+            onMouseEnter={() => setPortraitHovered(true)}
+            onMouseLeave={() => setPortraitHovered(false)}
+            className="flex flex-col items-start lg:col-span-5"
+          >
+            <DesignerPortrait
+              priority
+              className="w-full max-w-[340px] rounded-[14px] sm:max-w-[360px]"
+            />
+            <p className="type-footnote mt-3 inline-flex items-center gap-1.5 font-normal text-[var(--apple-label-tertiary)] transition-colors duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)]">
+              <AnimatedMapPinIcon
+                size={13}
+                strokeWidth={1.75}
+                animate={portraitHovered}
+                className="shrink-0"
+              />
+              <span>{SITE_CONFIG.location}</span>
             </p>
           </div>
 
-          <div className="prose-stack type-body measure-prose lg:col-span-7 lg:col-start-6">
-            {ABOUT_CONTENT.storyParagraphs.map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
-            ))}
+          <div className="lg:col-span-7">
+            <p className="type-eyebrow text-[var(--apple-label-secondary)]">
+              Background &amp; practice
+            </p>
+            <h2 className="type-title-2 mt-2 [text-wrap:balance]">
+              Between architecture and interaction craft.
+            </h2>
+            <div className="prose-stack type-body measure-prose mt-6 space-y-4">
+              {ABOUT_CONTENT.storyParagraphs.map((paragraph) => (
+                <p key={paragraph}>{paragraph}</p>
+              ))}
+            </div>
           </div>
         </div>
       </section>
