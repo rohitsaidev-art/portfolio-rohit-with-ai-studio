@@ -35,7 +35,7 @@ export function NotesPage({ onNavigate }: NotesPageProps) {
   };
 
   return (
-    <div className="bg-[var(--apple-bg)]">
+    <div className="bg-transparent">
       {/* Playground Hero Header */}
       <section className="mx-auto max-w-[1160px] px-5 pb-12 pt-12 sm:px-8 sm:pb-14 sm:pt-16">
         <div className="max-w-[780px]">

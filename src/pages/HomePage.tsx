@@ -7,6 +7,7 @@ import { StickyTestimonialsWall } from '../components/StickyTestimonialsWall';
 import { AboutJournalBook } from '../components/AboutJournalBook';
 import { DesignerPortrait } from '../components/DesignerPortrait';
 import { WarpTextHeading } from '../components/WarpText';
+import { isHaloTransitionActive } from '../transition/haloTransition';
 import { ChevronRight } from 'lucide-react';
 import { EASE_APPLE, VIEWPORT_REVEAL } from '../utils/motion';
 
@@ -23,8 +24,11 @@ const FEATURED_PROJECT_SLUGS = [
 
 export function HomePage({ onNavigate }: HomePageProps) {
   const prefersReducedMotion = useReducedMotion();
+  const [enteredViaHalo] = useState(() => isHaloTransitionActive());
   const [heroVideoShape, setHeroVideoShape] = useState<'rect' | 'pill'>('rect');
-  const [heroAppearDone, setHeroAppearDone] = useState(() => Boolean(prefersReducedMotion));
+  const [heroAppearDone, setHeroAppearDone] = useState(
+    () => Boolean(prefersReducedMotion) || enteredViaHalo,
+  );
   const heroVideoRef = useRef<HTMLVideoElement | null>(null);
 
   useEffect(() => {
@@ -45,15 +49,16 @@ export function HomePage({ onNavigate }: HomePageProps) {
   }, []);
 
   return (
-    <div className="bg-[var(--apple-bg)]">
+    <div className="relative bg-transparent">
       {/* Hero Section — Compact Left-Aligned Designer Intro */}
-      <section className="relative bg-[var(--apple-bg)]">
+      <section className="relative z-10">
         <div className="mx-auto max-w-[1160px] px-5 pb-6 pt-8 text-left sm:px-8 sm:pb-8 sm:pt-10">
           <h1 className="type-display max-w-[23ch] !font-medium">
             <WarpTextHeading
               as="span"
               text="Designing thoughtful"
               showLabels={false}
+              duration={enteredViaHalo ? 0.01 : undefined}
               onAppearComplete={() => setHeroAppearDone(true)}
               className="!font-medium"
             />
@@ -84,14 +89,15 @@ export function HomePage({ onNavigate }: HomePageProps) {
               as="span"
               text="digital products, end to end."
               showLabels={false}
-              delayMs={180}
+              delayMs={enteredViaHalo ? 0 : 180}
+              duration={enteredViaHalo ? 0.01 : undefined}
               className="!font-medium"
             />
           </h1>
 
           <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
             <motion.p
-              initial={{ opacity: 0, y: 8 }}
+              initial={enteredViaHalo ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.36, delay: 0.04, ease: EASE_APPLE }}
               className="type-lead max-w-none"
@@ -138,11 +144,13 @@ export function HomePage({ onNavigate }: HomePageProps) {
       </section>
 
       {/* Featured Work — Single Horizontally Scrollable 4-Card Row */}
-      <FeaturedWorkRail
-        projects={featuredProjects}
-        totalCount={PROJECTS.length}
-        onNavigate={onNavigate}
-      />
+      <div className="relative z-10">
+        <FeaturedWorkRail
+          projects={featuredProjects}
+          totalCount={PROJECTS.length}
+          onNavigate={onNavigate}
+        />
+      </div>
 
       {/* About Preview — Clean Primary Editorial Band with 3D Interactive Journal */}
       <section

@@ -84,6 +84,7 @@ import {
 } from 'lucide-react';
 import { SkipBack15Icon, SkipForward15Icon } from '../icons/AudioSkipIcons';
 import { CopyTokenButton } from './FoundationDocPrimitives';
+import { PreloaderPlaygroundSpecimen } from './PreloaderPlaygroundSpecimen';
 
 const LUCIDE_CATALOG = [
   { name: 'Play', render: () => <Play size={18} strokeWidth={1.75} aria-hidden="true" /> },
@@ -794,6 +795,25 @@ export function MotionIconsSoundSection({
                 </tbody>
               </table>
             </div>
+          </section>
+
+          {/* Apple Preloader Playground */}
+          <section
+            aria-labelledby="ws-preloader-playground-heading"
+            className="border-t border-[var(--apple-separator)] pt-10"
+          >
+            <div className="mb-5">
+              <h2
+                id="ws-preloader-playground-heading"
+                className="type-title-3 text-[var(--apple-label-primary)]"
+              >
+                Apple Preloader Playground
+              </h2>
+              <p className="mt-1 max-w-[66ch] text-[13.5px] leading-[1.5] text-[var(--apple-label-secondary)]">
+                Audition five pure-easing reveal sequences side-by-side with live font, hero-media, and lazy route warmup telemetry before promoting a winner site-wide.
+              </p>
+            </div>
+            <PreloaderPlaygroundSpecimen />
           </section>
         </>
       )}

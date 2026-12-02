@@ -512,7 +512,7 @@ export function DesignWorkshopPage({
   );
 
   return (
-    <div className="min-h-[calc(100vh-64px)] bg-[var(--apple-bg)] text-[var(--apple-label-primary)]">
+    <div className="min-h-[calc(100vh-64px)] bg-transparent text-[var(--apple-label-primary)]">
       {/* Mobile / Tablet Sticky Studio Bar (< lg) */}
       <div className="editorial-nav-surface sticky top-[64px] z-30 border-b border-[var(--apple-separator)] lg:hidden">
         <div className="flex h-[48px] items-center justify-between gap-2 px-3 sm:px-6">

@@ -495,7 +495,7 @@ export function CaseStudyPage({
   };
 
   return (
-    <article className="bg-[var(--apple-bg)] pb-20 md:pb-0">
+    <article className="bg-transparent pb-20 md:pb-0">
       {/* Project Introduction */}
       <header className="mx-auto max-w-[1160px] px-5 pb-12 pt-8 sm:px-8 sm:pb-14 sm:pt-10">
         <motion.div

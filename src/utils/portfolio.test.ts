@@ -52,6 +52,16 @@ import {
   scaleTransitionMs,
 } from './architecturalTransition';
 import {
+  DEFAULT_PRELOADER_CONFIG,
+  PRELOADER_EASINGS,
+  PRELOADER_VARIANTS,
+  computePreloaderFrameState,
+  evaluateCubicBezier,
+  normalizePreloaderConfig,
+  registerRoutePreloader,
+  startPreloaderWarmup,
+} from './preloaderCoordinator';
+import {
   ICON_DESIGN_SPECS,
   ICON_SIZE_SCALE,
   INTERACTION_PATTERNS_CATALOG,
@@ -1614,8 +1624,8 @@ test('Cycle 2 Stage 3: Component Library catalog covers all 8 categories, comple
   const experimentalItems = COMPONENT_LIBRARY_ITEMS.filter(
     (item) => item.status === 'experimental',
   );
-  assert.equal(COMPONENT_LIBRARY_ITEMS.length, 56);
-  assert.equal(productionItems.length, 55);
+  assert.equal(COMPONENT_LIBRARY_ITEMS.length, 58);
+  assert.equal(productionItems.length, 57);
   assert.equal(experimentalItems.length, 1);
   assert.equal(EXCLUDED_COMPONENTS.length, 5);
 
@@ -1710,6 +1720,16 @@ test('Cycle 2 Stage 3: Component Library catalog covers all 8 categories, comple
       (item) => item.id === 'architectural-page-transition',
     ),
   );
+
+  const preloaderMatches = filterComponentLibraryItems(COMPONENT_LIBRARY_ITEMS, {
+    query: 'ApplePreloader',
+  });
+  assert.ok(preloaderMatches.some((item) => item.id === 'apple-preloader'));
+
+  const haloMatches = filterComponentLibraryItems(COMPONENT_LIBRARY_ITEMS, {
+    query: 'runFullPageHaloTransition',
+  });
+  assert.ok(haloMatches.some((item) => item.id === 'halo-page-transition'));
 
   const navOnly = filterComponentLibraryItems(COMPONENT_LIBRARY_ITEMS, {
     categoryId: 'navigation',
@@ -2257,6 +2277,132 @@ test('ReadAloud parts segments and timeline sentence windows stay 1:1 and monoto
     assert.equal(windows[windows.length - 1].endSec, timeline.totalDurationSec);
   }
 });
+
+test('Apple Preloader Playground: 5 variants, config normalization, pure-easing math & warmup coordinator fail-safe', async () => {
+  // 1. All 5 variants and 3 easing curves exist cleanly
+  assert.equal(PRELOADER_VARIANTS.length, 5);
+  assert.equal(PRELOADER_EASINGS.length, 3);
+  assert.deepEqual(
+    PRELOADER_VARIANTS.map((v) => v.id),
+    [
+      'optical-focus',
+      'typographic-aperture',
+      'horizon-silk',
+      'squircle-morph',
+      'atmospheric-wash',
+    ],
+  );
+
+  // 2. normalizePreloaderConfig clamps unsafe values and falls back on unknown IDs
+  const sanitized = normalizePreloaderConfig({
+    variant: 'unknown-variant' as never,
+    easing: 'bad-easing' as never,
+    minDurationMs: 120,
+    exitDurationMs: 1500,
+    maxTimeoutMs: 500,
+    wordmarkText: '   ',
+  });
+  assert.equal(sanitized.variant, DEFAULT_PRELOADER_CONFIG.variant);
+  assert.equal(sanitized.easing, DEFAULT_PRELOADER_CONFIG.easing);
+  assert.equal(sanitized.minDurationMs, 400);
+  assert.equal(sanitized.exitDurationMs, 900);
+  assert.ok(sanitized.maxTimeoutMs >= sanitized.minDurationMs + 300);
+  assert.equal(sanitized.wordmarkText, DEFAULT_PRELOADER_CONFIG.wordmarkText);
+
+  // 3. Cubic-bezier evaluator stays bounded and monotonic from 0 -> 1
+  const appleTuple = PRELOADER_EASINGS[0].tuple;
+  assert.equal(evaluateCubicBezier(0, appleTuple), 0);
+  assert.equal(evaluateCubicBezier(1, appleTuple), 1);
+  const early = evaluateCubicBezier(0.2, appleTuple);
+  const late = evaluateCubicBezier(0.8, appleTuple);
+  assert.ok(early > 0 && early < late && late < 1);
+
+  // 4. All 5 variants settle cleanly at timeline=1 and collapse motion cleanly under reducedMotion
+  for (const variant of PRELOADER_VARIANTS) {
+    const startFrame = computePreloaderFrameState({
+      variant: variant.id,
+      easing: 'apple-decel',
+      timelineRatio: 0,
+      splitRatio: 0.65,
+      reducedMotion: false,
+    });
+    const endFrame = computePreloaderFrameState({
+      variant: variant.id,
+      easing: 'apple-decel',
+      timelineRatio: 1,
+      splitRatio: 0.65,
+      reducedMotion: false,
+    });
+    assert.equal(startFrame.completed, false);
+    assert.equal(endFrame.completed, true);
+    assert.equal(endFrame.overlayOpacity, 0);
+    assert.equal(endFrame.underlayScale, 1);
+
+    const reducedFrame = computePreloaderFrameState({
+      variant: variant.id,
+      easing: 'apple-decel',
+      timelineRatio: 0.3,
+      splitRatio: 0.65,
+      reducedMotion: true,
+    });
+    assert.equal(reducedFrame.backdropBlurPx, 0);
+    assert.equal(reducedFrame.underlayScale, 1);
+    assert.equal(reducedFrame.underlayTranslateYPx, 0);
+  }
+
+  // 5. Warmup coordinator invokes registered route loaders and enforces fail-safe ceiling
+  let warmed = false;
+  const unregister = registerRoutePreloader(async () => {
+    warmed = true;
+  });
+
+  const normalSnap = await new Promise<ReturnType<typeof Object> & { settled: boolean; timedOut: boolean; progress: number }>((resolve) => {
+    const stop = startPreloaderWarmup({
+      config: {
+        ...DEFAULT_PRELOADER_CONFIG,
+        minDurationMs: 40,
+        maxTimeoutMs: 400,
+        warmupHeroMedia: false,
+        warmupRoutes: true,
+      },
+      networkSim: 'cached',
+      onUpdate: (snap) => {
+        if (snap.settled) {
+          stop();
+          resolve(snap);
+        }
+      },
+    });
+  });
+  unregister();
+  assert.equal(warmed, true);
+  assert.equal(normalSnap.settled, true);
+  assert.equal(normalSnap.timedOut, false);
+  assert.equal(normalSnap.progress, 1);
+
+  // Simulated stalled route promise unlocks cleanly at maxTimeoutMs ceiling
+  const timeoutSnap = await new Promise<{ settled: boolean; timedOut: boolean }>((resolve) => {
+    const stop = startPreloaderWarmup({
+      config: {
+        ...DEFAULT_PRELOADER_CONFIG,
+        minDurationMs: 25,
+        maxTimeoutMs: 80,
+        warmupHeroMedia: false,
+        warmupRoutes: true,
+      },
+      routePreloadersOverride: [() => new Promise(() => {})],
+      onUpdate: (snap) => {
+        if (snap.settled) {
+          stop();
+          resolve(snap);
+        }
+      },
+    });
+  });
+  assert.equal(timeoutSnap.settled, true);
+  assert.equal(timeoutSnap.timedOut, true);
+});
+
 
 
 

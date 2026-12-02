@@ -17,7 +17,9 @@ import { ComponentMiniPreview } from './ComponentMiniPreview';
 import { FoldedLetterSpecimen } from './FoldedLetterSpecimen';
 import { CrumpledPaperSpecimen } from './CrumpledPaperSpecimen';
 import { DeskCopierSpecimen } from './DeskCopierSpecimen';
+import { HaloTransitionSpecimen } from './HaloTransitionSpecimen';
 import { InteractiveBookSpecimen } from './InteractiveBookSpecimen';
+import { PreloaderPlaygroundSpecimen } from './PreloaderPlaygroundSpecimen';
 import { WarpTextSpecimen } from './WarpTextSpecimen';
 import {
   CassettePlayerSpecimen,
@@ -37,7 +39,9 @@ export type CustomInteractiveId =
   | 'ipod-player'
   | 'desk-copier'
   | 'liquid-lens'
-  | 'warp-text';
+  | 'warp-text'
+  | 'apple-preloader'
+  | 'halo-page-transition';
 
 interface CustomInteractiveEntry {
   id: CustomInteractiveId;
@@ -128,6 +132,26 @@ const CUSTOM_INTERACTIVE_ITEMS: readonly CustomInteractiveEntry[] = [
     specPath: '/design-system/components?component=warp-text',
     specLabel: 'Component spec',
     miniPreviewId: 'warp-text',
+  },
+  {
+    id: 'apple-preloader',
+    title: 'Preloader Playground',
+    shortSubtitle: '5 Apple reveal variations',
+    description:
+      'Interactive preloader sandbox with 5 pure-easing Apple reveal sequences, timeline scrubber, slow-mo playback, and synchronized font/media/route warmup telemetry.',
+    specPath: '/design-system/components?component=apple-preloader',
+    specLabel: 'Component spec',
+    miniPreviewId: 'apple-preloader',
+  },
+  {
+    id: 'halo-page-transition',
+    title: 'Halo Page Transition',
+    shortSubtitle: 'Live liquid lens sweep',
+    description:
+      'Tune the live site-wide chromatic wavefront, optical lens bend, RGB split, bevel, and feather settings with real View Transition triggers.',
+    specPath: '/design-system/components?component=halo-page-transition',
+    specLabel: 'Component spec',
+    miniPreviewId: 'halo-page-transition',
   },
 ];
 
@@ -642,6 +666,10 @@ export function CustomInteractiveSection({
         return <LiquidLensSpecimen onNavigate={onNavigate} />;
       case 'warp-text':
         return <WarpTextSpecimen />;
+      case 'apple-preloader':
+        return <PreloaderPlaygroundSpecimen />;
+      case 'halo-page-transition':
+        return <HaloTransitionSpecimen />;
     }
   };
 

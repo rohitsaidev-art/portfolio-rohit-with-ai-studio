@@ -116,7 +116,7 @@ export function GardenV2Page() {
       onClick={() => {
         if (selectedId) setSelectedId(null);
       }}
-      className="flex min-h-[calc(100dvh-64px)] flex-col justify-between overflow-x-clip bg-[var(--apple-bg)]"
+      className="flex min-h-[calc(100dvh-64px)] flex-col justify-between overflow-x-clip bg-transparent"
     >
       {/* Open Editorial Header */}
       <section className="mx-auto w-full max-w-[1160px] px-5 pt-12 pb-6 sm:px-8 sm:pt-16 sm:pb-10">

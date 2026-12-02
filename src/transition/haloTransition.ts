@@ -770,11 +770,13 @@ export function runFullPageHaloTransition(
     }
   };
 
+  const originInteractive = findInteractiveAtPoint(ox, oy);
+
   const handleInterruptPointerMove = (event: PointerEvent) => {
     if (stopped) return;
     if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
-    // Ignore tiny post-click micro-jitter immediately after starting the transition.
-    if (performance.now() - startedAt < 24) return;
+    // Ignore natural post-click cursor drift immediately after starting the transition.
+    if (performance.now() - startedAt < 85) return;
     const navHeader = document.querySelector('header[data-sticky-nav="true"]');
     if (!navHeader) return;
     const navRect = navHeader.getBoundingClientRect();
@@ -786,22 +788,27 @@ export function runFullPageHaloTransition(
     if (!insideNav) return;
 
     const movedDist = Math.hypot(event.clientX - ox, event.clientY - oy);
-    if (movedDist < 8) return;
+    if (movedDist < 14) return;
 
-    // User intentionally glided across the navbar toward another link/control:
-    // release the View Transition immediately so native hover pills, cursor & clicks work live.
-    cancelActiveHaloTransition();
     const hoveredInteractive = findInteractiveAtPoint(event.clientX, event.clientY);
-    if (hoveredInteractive && navHeader.contains(hoveredInteractive)) {
-      hoveredInteractive.dispatchEvent(
-        new PointerEvent('pointerover', {
-          bubbles: true,
-          pointerType: event.pointerType,
-          clientX: event.clientX,
-          clientY: event.clientY,
-        })
-      );
+    // Only release early if the user deliberately glided onto a DIFFERENT navbar link/control.
+    if (
+      !hoveredInteractive ||
+      !navHeader.contains(hoveredInteractive) ||
+      hoveredInteractive === originInteractive
+    ) {
+      return;
     }
+
+    cancelActiveHaloTransition();
+    hoveredInteractive.dispatchEvent(
+      new PointerEvent('pointerover', {
+        bubbles: true,
+        pointerType: event.pointerType,
+        clientX: event.clientX,
+        clientY: event.clientY,
+      })
+    );
   };
 
   const handleInterruptKeyDown = (event: KeyboardEvent) => {

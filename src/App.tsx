@@ -20,6 +20,10 @@ import {
 import { PROJECTS } from './data/projects';
 import { JOURNAL_NOTES } from './data/notes';
 import { Navbar } from './components/Navbar';
+import {
+  HeroEffectSwitcher,
+  SiteBackgroundEffect,
+} from './components/SiteBackgroundEffect';
 import { Footer } from './components/Footer';
 import { FloatingBackToTop } from './components/FloatingBackToTop';
 import { ToastViewport } from './components/ToastViewport';
@@ -46,6 +50,7 @@ import {
   type RouteMatch,
   type TocVariant,
 } from './utils/portfolio';
+import { registerRoutePreloader } from './utils/preloaderCoordinator';
 import { EASE_APPLE } from './utils/motion';
 import {
   prefersReducedMotion,
@@ -331,8 +336,16 @@ export default function App() {
     return initializeSmoothScroll();
   }, []);
 
-  // Warm primary route chunks silently once the browser is idle so tab switches are instant
+  // Register lazy route preloaders with the preloader coordinator & warm quietly on idle
   useEffect(() => {
+    const cleanups = [
+      registerRoutePreloader(() => workRoute.preload()),
+      registerRoutePreloader(() => notesRoute.preload()),
+      registerRoutePreloader(() => aboutRoute.preload()),
+      registerRoutePreloader(() => contactRoute.preload()),
+      registerRoutePreloader(() => caseStudyRoute.preload()),
+    ];
+
     const warmPrimaryRoutes = () => {
       prefetchRouteByPath('/work');
       prefetchRouteByPath('/play');
@@ -348,11 +361,17 @@ export default function App() {
 
     if (typeof win.requestIdleCallback === 'function') {
       const idleId = win.requestIdleCallback(warmPrimaryRoutes, { timeout: 1200 });
-      return () => win.cancelIdleCallback?.(idleId);
+      return () => {
+        cleanups.forEach((off) => off());
+        win.cancelIdleCallback?.(idleId);
+      };
     }
 
     const timer = window.setTimeout(warmPrimaryRoutes, 650);
-    return () => window.clearTimeout(timer);
+    return () => {
+      cleanups.forEach((off) => off());
+      window.clearTimeout(timer);
+    };
   }, []);
 
   // Global Cmd+K / Ctrl+K keyboard shortcut for public Command Palette (P2.4)
@@ -659,10 +678,13 @@ export default function App() {
         <main
           id="main-content"
           tabIndex={-1}
-          className="min-h-[calc(100dvh-64px)] flex-1 scroll-mt-[var(--scroll-offset-header)] focus:outline-none"
+          className="relative min-h-[calc(100dvh-64px)] flex-1 scroll-mt-[var(--scroll-offset-header)] focus:outline-none"
         >
+          <SiteBackgroundEffect />
+
           <motion.div
             key={routeKey}
+            className="relative z-10"
             initial={
               reducedMotion ||
               hasCardTransition ||
@@ -716,6 +738,8 @@ export default function App() {
         </main>
 
         <FloatingBackToTop />
+
+        <HeroEffectSwitcher />
 
         <ToastViewport />
 

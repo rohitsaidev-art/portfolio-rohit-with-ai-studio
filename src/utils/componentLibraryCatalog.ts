@@ -1125,6 +1125,77 @@ export const COMPONENT_LIBRARY_ITEMS: readonly ComponentLibraryItem[] = [
     ],
     supportsViewportPreview: true,
   },
+  {
+    id: 'halo-page-transition',
+    categoryId: 'navigation',
+    name: 'Halo Dispersion Page Transition (Live Site Transition)',
+    shortTitle: 'Halo Transition',
+    status: 'production',
+    purpose:
+      'Live site-wide full-viewport View Transition combining a radial expanding wavefront from click origin, chromatic/prism flare ring, SVG optical lens displacement, and edge bevel shimmer.',
+    anatomy: [
+      'Native document.startViewTransition radial mask expanding exponentially from click origin',
+      'Canvas flare layer supporting Chromatic, Prism, Yellow, and Custom Hex dispersion stops',
+      'SVG feDisplacementMap optical lens push, RGB split, and perimeter bevel shimmer',
+    ],
+    variants: [
+      {
+        name: 'Live Site Default (DEFAULT_HALO_CONFIG)',
+        usage: 'Active across public portfolio route changes (1750ms nominal, 200px ring, chromatic 0.22 tint, 13px push, 0.24 RGB split).',
+      },
+      {
+        name: 'Chromatic Lens / Prism Burst / Yellow Flare',
+        usage: 'Built-in presets for tuning dispersion intensity, flare palette, and entry blur.',
+      },
+    ],
+    interactionStates: [
+      {
+        state: 'Pressed / Active',
+        trigger: 'Route navigation click or Trigger button',
+        treatment: 'Sweeps expanding optical wavefront across viewport from click coordinates and fades out smoothly over the final 28% tail.',
+      },
+      {
+        state: 'Disabled',
+        trigger: 'prefers-reduced-motion: reduce or unsupported browser',
+        treatment: 'Falls back synchronously to instant DOM route swap with zero spatial distortion.',
+      },
+    ],
+    behavior:
+      'Interrupt-safe via cancelActiveHaloTransition() so rapid navigation clicks cancel previous in-flight waves immediately without blocking hit-testing.',
+    animation:
+      'requestAnimationFrame-driven exponential wavefront with smooth tail envelope and GPU-composited View Transition pseudo-elements.',
+    responsiveBehavior:
+      'Adapts displacement map stride and corner-distance radius dynamically to any mobile, tablet, or desktop viewport.',
+    accessibility: [
+      'Automatically honors prefers-reduced-motion: reduce by bypassing displacement and running synchronous route swaps.',
+      'Never blocks pointer hit-testing after wavefront exit.',
+    ],
+    tokensUsed: [
+      '--apple-bg',
+      '--apple-surface-elevated',
+      '--apple-separator',
+      '--apple-blue',
+      '--apple-label-primary',
+      '--apple-label-secondary',
+    ],
+    implementation: {
+      sourcePath: 'src/transition/haloTransition.ts',
+      exportName: 'runFullPageHaloTransition',
+      cssClasses: ['halo-vt-canvas'],
+      snippet: `runFullPageHaloTransition({ x, y }, () => flushSync(updateRoute), DEFAULT_HALO_CONFIG);`,
+    },
+    usageGuidance: [
+      'Use the interactive sliders below to dial in duration, wavefront width, tint, and optical lens bend, then Copy Config JSON.',
+      'Trigger route transitions directly from the user click coordinates so the radial wavefront originates naturally under the pointer.',
+    ],
+    doDonts: [
+      {
+        doText: 'Keep tint subtle (0.18-0.35) and feather generous so content stays legible during the sweep.',
+        dontText: 'Set res below 4 on full-screen high-DPI viewports or stack multiple simultaneous View Transitions.',
+      },
+    ],
+    supportsViewportPreview: false,
+  },
 
   /* ========================================================================
      C. CARDS & CONTENT
@@ -2173,6 +2244,98 @@ export const COMPONENT_LIBRARY_ITEMS: readonly ComponentLibraryItem[] = [
         dontText: 'Use jarring high-contrast shimmer gradients or full-screen blocking spinners for small inline actions.',
       },
     ],
+  },
+  {
+    id: 'apple-preloader',
+    categoryId: 'feedback-status',
+    name: 'Apple Preloader Playground (5 Variations & Warmup Coordinator)',
+    shortTitle: 'Preloader Playground',
+    status: 'production',
+    purpose:
+      'Fluid Apple-esque opening reveal system pairing five pure-easing preloader variations (Optical Lens Focus, Typographic Aperture, Horizon Silk Hairline, Squircle Continuity, Luminous Wash) with a live backend warmup coordinator for fonts, hero media, lazy route chunks, and GPU shader settle.',
+    anatomy: [
+      'Full-stage GPU-composited reveal veil supporting Optical Frost, Clip-Path Curtain, Split Datum Planes, Squircle Seal, and Tonal Stage Wash',
+      'Synchronized warmup coordinator (startPreloaderWarmup) warming webfonts, hero video metadata, flagship cover decode, and lazy route bundles',
+      'Optional hairline datum gauge & tabular-nums readiness counter aligned to actual background warmup progress',
+      'Contained playground stage with 0.25x/0.5x/1x playback rates, frame-by-frame timeline scrubber, network throttling simulation, and Fullscreen Portal test mode',
+    ],
+    variants: [
+      {
+        name: 'Optical Lens Focus (optical-focus)',
+        usage: 'Frosted depth veil that resolves crisp focus while underlying hero typography settles from scale(1.018) to 1.000.',
+      },
+      {
+        name: 'Typographic Aperture (typographic-aperture)',
+        usage: 'Editorial baseline clip-mask wordmark lift followed by an upward architectural curtain wipe.',
+      },
+      {
+        name: 'Horizon Silk Hairline (horizon-silk)',
+        usage: '1px center datum line synchronized with real warmup progress that parts vertically into dual planes.',
+      },
+      {
+        name: 'Squircle Continuity (squircle-morph)',
+        usage: 'macOS-proportioned frosted squircle seal that breathes into focus and expands smoothly into the project grid.',
+      },
+      {
+        name: 'Luminous Wash (atmospheric-wash)',
+        usage: 'Tonal gallery wash harmonized with Cool/Warm tokens and GradientASCII/SoftAurora headers.',
+      },
+    ],
+    interactionStates: [
+      {
+        state: 'Loading',
+        trigger: 'Active warmup phase (0ms to floor / readiness)',
+        treatment: 'Plays pure deceleration entrance while running document.fonts.ready, hero media decode, and route chunk warmup concurrently under a hard fail-safe ceiling.',
+      },
+      {
+        state: 'Success',
+        trigger: 'Floor + warmup tasks settled (or safety ceiling reached)',
+        treatment: 'Executes selected pure-easing exit choreography and unveils underlying layout with zero scroll lock or layout shift.',
+      },
+      {
+        state: 'Disabled',
+        trigger: 'prefers-reduced-motion: reduce',
+        treatment: 'Removes all spatial travel, blur sweeps, and scale offsets in favor of a calm opacity resolve under 420ms.',
+      },
+    ],
+    behavior:
+      'Enforces both a calm choreographic minimum floor and a strict maxTimeoutMs safety ceiling so slow third-party requests never trap visitors. Exposes mode="contained" for Component Library tuning and mode="portal" for full-viewport deployment.',
+    animation:
+      'Pure cubic-bezier deceleration curves ((0.22, 1, 0.36, 1), (0.16, 1, 0.3, 1), and (0.32, 0.72, 0, 1)) computed deterministically per frame with GPU-composited transforms, opacity, and clip-path only.',
+    responsiveBehavior:
+      'Responsive typography, centered safe-area proportions, and fluid portal coverage across 375px mobile through 1440px+ desktop displays.',
+    accessibility: [
+      'Honors prefers-reduced-motion: reduce automatically and provides an interactive toggle for QA comparison.',
+      'Portal preview exposes aria-label context and immediate Escape dismissal so navigation is never trapped.',
+    ],
+    tokensUsed: [
+      '--font-sf-display',
+      '--apple-bg',
+      '--apple-bg-secondary',
+      '--apple-surface-elevated',
+      '--apple-separator',
+      '--apple-separator-strong',
+      '--apple-label-primary',
+      '--apple-label-secondary',
+      '--apple-blue',
+    ],
+    implementation: {
+      sourcePath: 'src/components/ApplePreloader.tsx',
+      exportName: 'ApplePreloader',
+      cssClasses: ['font-display', 'tabular-nums'],
+      snippet: `<ApplePreloader active={ready} mode="portal" config={{ variant: 'optical-focus', easing: 'apple-decel', minDurationMs: 920 }} />`,
+    },
+    usageGuidance: [
+      'Compare all five variations in the Playground below, tune curve and floor duration, and copy your chosen preset config once ready to deploy globally.',
+      'Always keep maxTimeoutMs enabled so slow connections unveil gracefully without blocking first input.',
+    ],
+    doDonts: [
+      {
+        doText: 'Pair visual choreography with genuine warmup tasks (fonts, hero covers, lazy route chunks) and pure easing deceleration.',
+        dontText: 'Use bouncy springs, scale(0) pop-ins, or un-bounded fake loading timers that stall fast cached visits.',
+      },
+    ],
+    supportsViewportPreview: false,
   },
   {
     id: 'empty-error-states',

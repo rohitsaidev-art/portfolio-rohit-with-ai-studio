@@ -386,6 +386,23 @@ function renderTileSpecimen(
         </div>
       );
 
+    case 'halo-page-transition':
+      return (
+        <div className="relative flex h-[104px] w-full max-w-[244px] items-center justify-center overflow-hidden rounded-[14px] border border-[var(--apple-separator)] bg-[var(--apple-surface-elevated)] shadow-2xs">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute h-[86px] w-[86px] rounded-full border border-cyan-400/50"
+            style={{
+              background:
+                'radial-gradient(circle, transparent 42%, rgba(99, 102, 241, 0.18) 64%, rgba(34, 211, 238, 0.22) 78%, rgba(250, 204, 21, 0.16) 90%, transparent 100%)',
+            }}
+          />
+          <span className="relative z-10 font-display text-[14px] font-semibold tracking-[-0.02em] text-[var(--apple-label-primary)]">
+            Halo Sweep
+          </span>
+        </div>
+      );
+
     /* ── C. Cards & Content ──────────────────────────────── */
     case 'project-card':
       return (
@@ -728,6 +745,29 @@ function renderTileSpecimen(
             <div className="h-2.5 w-full rounded-full bg-[var(--apple-bg-tertiary)]" />
             <div className="h-2.5 w-2/3 rounded-full bg-[var(--apple-bg-tertiary)]" />
           </div>
+        </div>
+      );
+
+    case 'apple-preloader':
+      return (
+        <div className="relative flex h-[96px] w-[156px] flex-col items-center justify-center overflow-hidden rounded-[14px] border border-[var(--apple-separator)] bg-[var(--apple-bg)] p-3 text-center shadow-2xs">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              backgroundImage:
+                'radial-gradient(68% 58% at 50% 45%, rgba(0,113,227,0.14), rgba(180,208,255,0.06) 55%, transparent 80%)',
+            }}
+          />
+          <span className="relative font-display text-[15px] font-semibold tracking-[-0.028em] text-[var(--apple-label-primary)]">
+            Rohit Sai
+          </span>
+          <span className="relative mt-2 block h-px w-16 rounded-full bg-[var(--apple-separator-strong)]">
+            <span className="block h-full w-11 rounded-full bg-[var(--apple-blue)]" />
+          </span>
+          <span className="relative mt-1.5 text-[9px] font-mono uppercase tracking-[0.08em] text-[var(--apple-label-tertiary)]">
+            5 Variations
+          </span>
         </div>
       );
 

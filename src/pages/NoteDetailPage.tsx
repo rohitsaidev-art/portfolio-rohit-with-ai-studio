@@ -133,7 +133,7 @@ export function NoteDetailPage({ article, onNavigate }: NoteDetailPageProps) {
   };
 
   return (
-    <article className="bg-[var(--apple-bg)]">
+    <article className="bg-transparent">
       {/* Subtle Apple Blue Reading Progress Bar */}
       <div
         aria-hidden="true"

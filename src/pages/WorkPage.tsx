@@ -212,7 +212,7 @@ export function WorkPage({ onNavigate }: WorkPageProps) {
   };
 
   return (
-    <div className="bg-[var(--apple-bg)]">
+    <div className="bg-transparent">
       {/* Work Index Header */}
       <header className="mx-auto max-w-[1160px] px-5 pb-5 pt-12 sm:px-8 sm:pb-6 sm:pt-16">
         <WarpTextHeading text="Work" className="type-display" />

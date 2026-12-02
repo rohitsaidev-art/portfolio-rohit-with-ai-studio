@@ -48,6 +48,8 @@ import { CrumpledPaperSpecimen } from './CrumpledPaperSpecimen';
 import { DeskCopierSpecimen } from './DeskCopierSpecimen';
 import { TopMeshGradientSpecimen } from './TopMeshGradientSpecimen';
 import { ArchitecturalTransitionSpecimen } from './ArchitecturalTransitionSpecimen';
+import { HaloTransitionSpecimen } from './HaloTransitionSpecimen';
+import { PreloaderPlaygroundSpecimen } from './PreloaderPlaygroundSpecimen';
 import { WarpTextSpecimen } from './WarpTextSpecimen';
 import { ColophonDrawer } from '../ColophonDrawer';
 import { CursorFollowScope } from '../CursorFollowScope';
@@ -2080,6 +2082,8 @@ export function renderSecondarySpecimen({
       return <SemanticStatusSpecimen />;
     case 'loading-skeleton-indicators':
       return <LoadingSkeletonSpecimen />;
+    case 'apple-preloader':
+      return <PreloaderPlaygroundSpecimen />;
     case 'empty-error-states':
       return <EmptyErrorStatesSpecimen />;
     case 'audio-player-waveform':
@@ -2114,6 +2118,8 @@ export function renderSecondarySpecimen({
       return <TopMeshGradientSpecimen />;
     case 'architectural-page-transition':
       return <ArchitecturalTransitionSpecimen />;
+    case 'halo-page-transition':
+      return <HaloTransitionSpecimen />;
     case 'warp-text':
       return <WarpTextSpecimen />;
     case 'section-headers-dividers':

@@ -295,7 +295,7 @@ export function TocLabPage({
     previewVariant === 'scroll-index';
 
   return (
-    <div className="bg-[var(--apple-bg)]">
+    <div className="bg-transparent">
       {/* Lab Header & Variant Switcher */}
       <section
         className={

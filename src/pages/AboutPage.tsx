@@ -45,7 +45,7 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
   };
 
   return (
-    <div className="bg-[var(--apple-bg)]">
+    <div className="bg-transparent">
       {/* Print-only Resume Header (P2.10) */}
       <div className="hidden border-b border-[var(--apple-separator)] pb-5 print:block">
         <div className="flex items-baseline justify-between gap-4">
