@@ -18,6 +18,7 @@ import { FoldedLetterSpecimen } from './FoldedLetterSpecimen';
 import { CrumpledPaperSpecimen } from './CrumpledPaperSpecimen';
 import { DeskCopierSpecimen } from './DeskCopierSpecimen';
 import { InteractiveBookSpecimen } from './InteractiveBookSpecimen';
+import { WarpTextSpecimen } from './WarpTextSpecimen';
 import {
   CassettePlayerSpecimen,
   IPodPlayerSpecimen,
@@ -35,7 +36,8 @@ export type CustomInteractiveId =
   | 'cassette-player'
   | 'ipod-player'
   | 'desk-copier'
-  | 'liquid-lens';
+  | 'liquid-lens'
+  | 'warp-text';
 
 interface CustomInteractiveEntry {
   id: CustomInteractiveId;
@@ -116,6 +118,16 @@ const CUSTOM_INTERACTIVE_ITEMS: readonly CustomInteractiveEntry[] = [
       'Refractive WebGL2 edge meniscus and chromatic dispersion deck powering the homepage v2 project showcase.',
     specPath: '/design-system/carousel-lab?tab=liquid-lens',
     specLabel: 'Open Carousel Lab',
+  },
+  {
+    id: 'warp-text',
+    title: 'Warp Text',
+    shortSubtitle: 'WebGL2 hover typography',
+    description:
+      'Interactive WebGL2 optical distortion shader for portfolio headlines that activates smoothly on hover after the TechText appear animation finishes.',
+    specPath: '/design-system/components?component=warp-text',
+    specLabel: 'Component spec',
+    miniPreviewId: 'warp-text',
   },
 ];
 
@@ -628,15 +640,17 @@ export function CustomInteractiveSection({
         return <DeskCopierSpecimen />;
       case 'liquid-lens':
         return <LiquidLensSpecimen onNavigate={onNavigate} />;
+      case 'warp-text':
+        return <WarpTextSpecimen />;
     }
   };
 
   return (
     <div className="space-y-8">
-      {/* Visual Quick-Switcher Grid across all 7 bespoke interactive components */}
+      {/* Visual Quick-Switcher Grid across all 8 bespoke interactive components */}
       <nav
         aria-label="Custom interactive components"
-        className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7"
+        className="grid grid-cols-2 gap-3 sm:grid-cols-4"
       >
         {CUSTOM_INTERACTIVE_ITEMS.map((item) => {
           const isActive = item.id === activeId;

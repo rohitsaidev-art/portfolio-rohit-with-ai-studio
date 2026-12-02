@@ -1,4 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { prefersReducedMotion } from '../utils/scroll';
 
 export interface TechTextHeadingProps {
@@ -26,6 +33,17 @@ export interface TechTextHeadingProps {
    * when horizontal space permits.
    */
   showLabels?: boolean;
+  /** Optional callback fired once the appear animation completes (or immediately under reduced motion) */
+  onAppearComplete?: () => void;
+  /** Optional flag used by post-appear interactive overlays (such as WarpText) to hide native ink while active */
+  hideNativeText?: boolean;
+  /** Optional callback exposing the underlying <h1> and text <span> elements for pixel-locked overlays */
+  onElementsReady?: (els: {
+    heading: HTMLHeadingElement | null;
+    textSpan: HTMLSpanElement | null;
+  }) => void;
+  /** Optional overlay node rendered inside the relative <h1> container */
+  overlay?: ReactNode;
 }
 
 interface MeasuredGlyph {
@@ -144,10 +162,16 @@ export function TechTextHeading({
   delayMs,
   duration,
   showLabels = true,
+  onAppearComplete,
+  hideNativeText = false,
+  onElementsReady,
+  overlay,
 }: TechTextHeadingProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const textSpanRef = useRef<HTMLSpanElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const onAppearCompleteRef = useRef(onAppearComplete);
+  onAppearCompleteRef.current = onAppearComplete;
 
   const [phase, setPhase] = useState<'drafting' | 'handoff' | 'done'>(() =>
     prefersReducedMotion() ? 'done' : 'drafting',
@@ -158,6 +182,22 @@ export function TechTextHeading({
     width: number;
     height: number;
   } | null>(null);
+
+  useLayoutEffect(() => {
+    onElementsReady?.({
+      heading: headingRef.current,
+      textSpan: textSpanRef.current,
+    });
+    return () => {
+      onElementsReady?.({ heading: null, textSpan: null });
+    };
+  }, [onElementsReady]);
+
+  useEffect(() => {
+    if (phase === 'done') {
+      onAppearCompleteRef.current?.();
+    }
+  }, [phase]);
 
   // Reset to drafting cleanly if the headline text changes on the same mounted instance
   const prevTextRef = useRef(text);
@@ -813,7 +853,7 @@ export function TechTextHeading({
     };
   }, [text, delayMs, duration, showLabels]);
 
-  const showNativeText = phase !== 'drafting';
+  const showNativeText = phase !== 'drafting' && !(phase === 'done' && hideNativeText);
 
   return (
     <h1
@@ -856,6 +896,8 @@ export function TechTextHeading({
           }
         />
       )}
+
+      {overlay}
     </h1>
   );
 }

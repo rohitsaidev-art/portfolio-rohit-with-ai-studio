@@ -11,9 +11,21 @@ import {
   ScrollIndexToc,
   type ScrollIndexLineStyle,
 } from '../components/toc/ScrollIndexToc';
-import { AudioPlayer } from '../components/AudioPlayer';
+import {
+  AudioPlayer,
+  type AudioPlayerProgressSnapshot,
+  type AudioPlayerSeekRequest,
+} from '../components/AudioPlayer';
+import {
+  ReadAloudProse,
+  ReadAloudSyncProvider,
+  type ReadAloudSeekTarget,
+} from '../components/ReadAloudTranscript';
 import { Check, ChevronRight, PanelLeft } from 'lucide-react';
-import type { NarrationSegment } from '../utils/readAloud';
+import {
+  buildNarrationPartsSegment,
+  type StructuredNarrationSegment,
+} from '../utils/readAloud';
 import {
   ANCHOR_BREATHING_ROOM_PX,
   STICKY_HEADER_HEIGHT_PX,
@@ -120,6 +132,10 @@ export function TocLabPage({
   const [narratingChapterId, setNarratingChapterId] = useState<string | null>(
     null,
   );
+  const [audioSnapshot, setAudioSnapshot] =
+    useState<AudioPlayerProgressSnapshot | null>(null);
+  const [audioSeekRequest, setAudioSeekRequest] =
+    useState<AudioPlayerSeekRequest | null>(null);
   const [iterChapterId, setIterChapterId] = useState<string>(
     SAMPLE_CHAPTERS[2].id,
   );
@@ -140,16 +156,33 @@ export function TocLabPage({
     [],
   );
 
-  const narrationSegments: NarrationSegment[] = useMemo(
+  const narrationSegments: StructuredNarrationSegment[] = useMemo(
     () =>
-      SAMPLE_CHAPTERS.map((ch) => ({
-        id: ch.id,
-        num: ch.num,
-        title: ch.label,
-        text: `${ch.label}. ${ch.lead} ${ch.body.join(' ')}`,
-      })),
+      SAMPLE_CHAPTERS.map((ch) =>
+        buildNarrationPartsSegment({
+          id: ch.id,
+          num: ch.num,
+          title: ch.label,
+          parts: [
+            { key: 'lead', text: ch.lead },
+            ...ch.body.map((text, idx) => ({ key: `body-${idx}`, text })),
+            { key: 'note', text: ch.note },
+          ],
+        }),
+      ),
     [],
   );
+
+  const handleTranscriptSeek = useCallback((target: ReadAloudSeekTarget) => {
+    playTick();
+    setAudioSeekRequest({
+      timeSec: target.timeSec,
+      segmentIndex: target.segmentIndex,
+      sentenceIndex: target.sentenceIndex,
+      autoPlay: true,
+      nonce: Date.now(),
+    });
+  }, []);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -536,8 +569,11 @@ export function TocLabPage({
           <AudioPlayer
             title="TOC Architecture Exploration"
             segments={narrationSegments}
+            autoJumpOnChapterChange={false}
             onActiveSectionChange={setNarratingChapterId}
             onJumpToSection={scrollToChapter}
+            onProgressChange={setAudioSnapshot}
+            seekRequest={audioSeekRequest}
           />
         </div>
 
@@ -580,37 +616,58 @@ export function TocLabPage({
             </aside>
           )}
 
-          <div className={usesSidebarColumn ? 'min-w-0 space-y-16' : 'space-y-16'}>
-            {SAMPLE_CHAPTERS.map((chapter) => {
-              const isNarrating = narratingChapterId === chapter.id;
-              return (
-                <article
-                  key={chapter.id}
-                  id={chapter.id}
-                  className={`scroll-mt-32 rounded-[20px] p-7 transition-[background-color,box-shadow] duration-300 sm:p-10 ${
-                    isNarrating
-                      ? 'bg-[var(--apple-blue)]/[0.06] ring-1 ring-[var(--apple-blue)]/30'
-                      : 'bg-[var(--apple-bg-secondary)]'
-                  }`}
-                >
-                  <p className="type-caption text-[var(--apple-link)]">
-                    {chapter.num} · {chapter.label}
-                  </p>
-                  <h3 className="type-title-2 measure-title mt-3">
-                    {chapter.lead}
-                  </h3>
-                  <div className="prose-stack type-body measure-prose mt-6">
-                    {chapter.body.map((paragraph) => (
-                      <p key={paragraph}>{paragraph}</p>
-                    ))}
-                  </div>
-                  <p className="type-footnote measure-prose mt-7 border-t border-[var(--apple-separator-subtle)] pt-4 font-normal text-[var(--apple-label-tertiary)]">
-                    {chapter.note}
-                  </p>
-                </article>
-              );
-            })}
-          </div>
+          <ReadAloudSyncProvider
+            segments={narrationSegments}
+            snapshot={audioSnapshot}
+            variant="v1"
+            onSeekSentence={handleTranscriptSeek}
+          >
+            <div className={usesSidebarColumn ? 'min-w-0 space-y-16' : 'space-y-16'}>
+              {SAMPLE_CHAPTERS.map((chapter) => {
+                const isNarrating = narratingChapterId === chapter.id;
+                return (
+                  <article
+                    key={chapter.id}
+                    id={chapter.id}
+                    className={`scroll-mt-32 rounded-[20px] p-7 transition-[background-color,box-shadow] duration-300 sm:p-10 ${
+                      isNarrating
+                        ? 'bg-[var(--apple-blue)]/[0.06] ring-1 ring-[var(--apple-blue)]/30'
+                        : 'bg-[var(--apple-bg-secondary)]'
+                    }`}
+                  >
+                    <p className="type-caption text-[var(--apple-link)]">
+                      {chapter.num} · {chapter.label}
+                    </p>
+                    <h3 className="type-title-2 measure-title mt-3">
+                      <ReadAloudProse
+                        segmentId={chapter.id}
+                        partKey="lead"
+                        text={chapter.lead}
+                      />
+                    </h3>
+                    <div className="prose-stack type-body measure-prose mt-6">
+                      {chapter.body.map((paragraph, pIdx) => (
+                        <p key={paragraph}>
+                          <ReadAloudProse
+                            segmentId={chapter.id}
+                            partKey={`body-${pIdx}`}
+                            text={paragraph}
+                          />
+                        </p>
+                      ))}
+                    </div>
+                    <p className="type-footnote measure-prose mt-7 border-t border-[var(--apple-separator-subtle)] pt-4 font-normal text-[var(--apple-label-tertiary)]">
+                      <ReadAloudProse
+                        segmentId={chapter.id}
+                        partKey="note"
+                        text={chapter.note}
+                      />
+                    </p>
+                  </article>
+                );
+              })}
+            </div>
+          </ReadAloudSyncProvider>
         </div>
       </section>
     </div>

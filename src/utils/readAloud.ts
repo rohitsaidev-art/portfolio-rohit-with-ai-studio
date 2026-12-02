@@ -969,3 +969,243 @@ export function resolveRatioForSentence(
   );
   return sentences[safeIndex].startRatio;
 }
+
+export interface NarrationPartInput {
+  key: string;
+  text: string;
+}
+
+export interface NarrationPartRange {
+  startSentenceIndex: number;
+  sentenceCount: number;
+}
+
+export interface StructuredNarrationSegment extends NarrationSegment {
+  parts: readonly NarrationPartInput[];
+  partRanges: Record<string, NarrationPartRange>;
+  sentenceCount: number;
+}
+
+function terminateSpokenPart(rawText: string): string {
+  const normalized = rawText.replace(/\s+/g, ' ').trim();
+  if (!normalized) return '';
+  if (/[.!?]["”’)\]]*$/.test(normalized)) {
+    return normalized;
+  }
+  return `${normalized}.`;
+}
+
+/**
+ * Builds a single NarrationSegment from an ordered list of rendered UI prose parts
+ * (headings, paragraphs, cards, callouts), recording the exact sentence range
+ * for each part so spoken playback and highlighted DOM spans match 1:1.
+ */
+export function buildNarrationPartsSegment(input: {
+  id: string;
+  num: string;
+  title: string;
+  parts: readonly NarrationPartInput[];
+}): StructuredNarrationSegment {
+  const cleanParts: NarrationPartInput[] = [];
+  const partRanges: Record<string, NarrationPartRange> = {};
+  let sentenceCursor = 0;
+
+  for (const part of input.parts) {
+    const clean = part.text.replace(/\s+/g, ' ').trim();
+    if (!clean) continue;
+    const partSentences = splitTextIntoSentences(clean);
+    cleanParts.push({ key: part.key, text: clean });
+    partRanges[part.key] = {
+      startSentenceIndex: sentenceCursor,
+      sentenceCount: partSentences.length,
+    };
+    sentenceCursor += partSentences.length;
+  }
+
+  const spokenText = cleanParts
+    .map((p) => terminateSpokenPart(p.text))
+    .filter(Boolean)
+    .join(' ');
+
+  return {
+    id: input.id,
+    num: input.num,
+    title: input.title,
+    text: spokenText,
+    parts: cleanParts,
+    partRanges,
+    sentenceCount: sentenceCursor,
+  };
+}
+
+/**
+ * Splits a NarrationSegment into proportional TimedSentence items. When `parts`
+ * are present (from `buildNarrationPartsSegment`), splits each UI part
+ * independently so sentence indices are guaranteed to match rendered spans 1:1.
+ */
+export function splitSegmentIntoSentences(
+  segment: NarrationSegment & { parts?: readonly NarrationPartInput[] },
+): TimedSentence[] {
+  const rawSentences: string[] = [];
+
+  if (Array.isArray(segment.parts) && segment.parts.length > 0) {
+    for (const part of segment.parts) {
+      const partSentences = splitTextIntoSentences(part.text);
+      for (const s of partSentences) {
+        rawSentences.push(s.text);
+      }
+    }
+  } else {
+    for (const s of splitTextIntoSentences(segment.text)) {
+      rawSentences.push(s.text);
+    }
+  }
+
+  if (rawSentences.length === 0) return [];
+
+  const sentenceWeights = rawSentences.map((s) => Math.max(12, s.length));
+  const totalWeight = Math.max(
+    1,
+    sentenceWeights.reduce((sum, w) => sum + w, 0),
+  );
+
+  let consumed = 0;
+  return rawSentences.map((text, index) => {
+    const startRatio = consumed / totalWeight;
+    consumed += sentenceWeights[index];
+    const endRatio =
+      index === rawSentences.length - 1 ? 1 : consumed / totalWeight;
+    return {
+      index,
+      text,
+      startRatio,
+      endRatio,
+      words: computeWordWeights(text),
+    };
+  });
+}
+
+export interface SegmentSentenceWindow {
+  segmentIndex: number;
+  segmentId: string;
+  sentenceIndex: number;
+  globalSentenceIndex: number;
+  text: string;
+  startSec: number;
+  endSec: number;
+  startRatio: number;
+  endRatio: number;
+  globalStartRatio: number;
+  globalEndRatio: number;
+  words: TimedWord[];
+}
+
+export interface ResolvedTimelineSentenceState {
+  window: SegmentSentenceWindow;
+  segmentIndex: number;
+  segmentId: string;
+  sentenceIndex: number;
+  globalSentenceIndex: number;
+  sentenceProgress: number;
+  wordIndex: number;
+}
+
+/**
+ * Expands a NarrationTimeline into exact per-sentence time windows aligned with
+ * each segment's startSec/endSec so segment-duration clamping never causes
+ * transcript highlight drift across chapters or sections.
+ */
+export function buildTimelineSentences(
+  timeline: NarrationTimeline,
+): SegmentSentenceWindow[] {
+  const totalDuration = Math.max(0.001, timeline.totalDurationSec);
+  const windows: SegmentSentenceWindow[] = [];
+  let globalCounter = 0;
+
+  for (let segIdx = 0; segIdx < timeline.segments.length; segIdx += 1) {
+    const seg = timeline.segments[segIdx];
+    const sentences = splitSegmentIntoSentences(seg);
+    const segDur = Math.max(0.1, seg.durationSec);
+
+    for (let sIdx = 0; sIdx < sentences.length; sIdx += 1) {
+      const sentence = sentences[sIdx];
+      const startSec = seg.startSec + sentence.startRatio * segDur;
+      const endSec =
+        sIdx === sentences.length - 1
+          ? seg.endSec
+          : seg.startSec + sentence.endRatio * segDur;
+
+      windows.push({
+        segmentIndex: segIdx,
+        segmentId: seg.id,
+        sentenceIndex: sIdx,
+        globalSentenceIndex: globalCounter,
+        text: sentence.text,
+        startSec,
+        endSec,
+        startRatio: sentence.startRatio,
+        endRatio: sentence.endRatio,
+        globalStartRatio: startSec / totalDuration,
+        globalEndRatio:
+          segIdx === timeline.segments.length - 1 && sIdx === sentences.length - 1
+            ? 1
+            : endSec / totalDuration,
+        words: sentence.words,
+      });
+      globalCounter += 1;
+    }
+  }
+
+  return windows;
+}
+
+/**
+ * Maps any timeline timestamp cleanly onto its exact segment + sentence window
+ * and intra-sentence word index.
+ */
+export function resolveSentencePositionAtTime(
+  timeline: NarrationTimeline,
+  sentenceWindows: readonly SegmentSentenceWindow[],
+  timeSec: number,
+): ResolvedTimelineSentenceState | null {
+  if (sentenceWindows.length === 0) return null;
+
+  const clamped = clampAudioTime(timeSec, timeline.totalDurationSec);
+  let idx = sentenceWindows.findIndex(
+    (w) => clamped >= w.startSec && clamped < w.endSec,
+  );
+  if (idx === -1) {
+    idx = clamped >= timeline.totalDurationSec ? sentenceWindows.length - 1 : 0;
+  }
+
+  const win = sentenceWindows[idx];
+  const span = Math.max(0.001, win.endSec - win.startSec);
+  const sentenceProgress = Math.min(
+    1,
+    Math.max(0, (clamped - win.startSec) / span),
+  );
+
+  let wordIndex = 0;
+  if (win.words.length > 0) {
+    const foundWord = win.words.findIndex(
+      (w) => sentenceProgress >= w.startRatio && sentenceProgress < w.endRatio,
+    );
+    wordIndex =
+      foundWord !== -1
+        ? foundWord
+        : sentenceProgress >= 1
+          ? win.words.length - 1
+          : 0;
+  }
+
+  return {
+    window: win,
+    segmentIndex: win.segmentIndex,
+    segmentId: win.segmentId,
+    sentenceIndex: win.sentenceIndex,
+    globalSentenceIndex: win.globalSentenceIndex,
+    sentenceProgress,
+    wordIndex,
+  };
+}
+

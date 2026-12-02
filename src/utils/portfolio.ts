@@ -631,10 +631,10 @@ function extractMeaningfulTokens(values: readonly string[]): Set<string> {
 }
 
 const FILTER_GROUP_LABEL: Record<Exclude<ProjectFilter, 'all'>, string> = {
-  'web-design': 'Web Design',
-  saas: 'Web App',
-  'mobile-app': 'Mobile App',
-  'brand-identity': 'Brand Identity',
+  'web-design': 'Web',
+  saas: 'SaaS',
+  'mobile-app': 'Mobile',
+  'brand-identity': 'Brand',
 };
 
 /**

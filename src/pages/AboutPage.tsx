@@ -8,7 +8,7 @@ import {
 } from '../data/site';
 import { LocalTimeClock } from '../components/LocalTimeClock';
 import { AboutJournalBook } from '../components/AboutJournalBook';
-import { TechTextHeading } from '../components/TechTextHeading';
+import { WarpTextHeading } from '../components/WarpText';
 import { ArrowLeft, ArrowRight, Printer } from 'lucide-react';
 import { EASE_APPLE } from '../utils/motion';
 import { playTick } from '../utils/soundEngine';
@@ -85,7 +85,7 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
 
         <div className="mt-4 grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12 print:block">
           <div className="lg:col-span-7">
-            <TechTextHeading
+            <WarpTextHeading
               text={ABOUT_CONTENT.headline}
               showLabels={false}
               className="type-title-1 measure-title [text-wrap:balance]"

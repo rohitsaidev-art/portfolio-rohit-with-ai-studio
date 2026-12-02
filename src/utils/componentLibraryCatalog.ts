@@ -3504,6 +3504,93 @@ export const COMPONENT_LIBRARY_ITEMS: readonly ComponentLibraryItem[] = [
     ],
     supportsViewportPreview: true,
   },
+  {
+    id: 'warp-text',
+    categoryId: 'media-interactive',
+    name: 'Warp Text (WebGL2 Hover Typography)',
+    shortTitle: 'Warp Text',
+    status: 'production',
+    purpose:
+      'Interactive WebGL2 optical distortion shader built on @react-bits/WarpText-JS-CSS (ogl) that activates smoothly on hover after the TechText appear animation finishes, with full parameter controls and copyable Settings JSON.',
+    anatomy: [
+      'Semantic <h1> rendered through TechTextHeading so the architectural drafting appear animation runs first',
+      'Pixel-locked DOM Range rasterizer painting exact wrapped grapheme coordinates onto an offscreen texture with generous bleed padding',
+      'OGL WebGL2 full-screen triangle shader supporting bulge, pinch, and swirl lenses, hover ripples, click shockwaves, and 7-tap chromatic dispersion',
+      'Studio playground with Portfolio H1 (Appear + Hover) and Standalone Display stages, 5 presets, 8 sliders, and live WarpTextConfig JSON export',
+    ],
+    variants: [
+      {
+        name: 'Optical Glass (Default)',
+        usage: 'Restrained bulge lens with subtle spectral split and crisp static DOM typography at rest (hoverOnly: true).',
+      },
+      {
+        name: 'Chromatic Prism / Liquid Swirl / Precision Pinch',
+        usage: 'Tuned lens geometries and chromatic dispersion presets matching the portfolio optical halo palette.',
+      },
+      {
+        name: 'React Bits Default (Continuous)',
+        usage: 'Faithful upstream @react-bits/WarpText-JS-CSS defaults with ambient fluid drift and continuous motion.',
+      },
+    ],
+    interactionStates: [
+      {
+        state: 'Default',
+        trigger: 'After TechText appear finishes (hoverOnly: true)',
+        treatment: 'Displays crisp native selectable DOM typography with zero active requestAnimationFrame loop.',
+      },
+      {
+        state: 'Hover',
+        trigger: 'Fine-pointer cursor entry over the headline',
+        treatment: 'Crossfades seamlessly to the pixel-locked WebGL2 lens, warping glyphs continuously with pointer position and subtle chromatic split.',
+      },
+      {
+        state: 'Pressed / Active',
+        trigger: 'Pointer click on headline when clickRipple is enabled',
+        treatment: 'Launches an expanding concentric shockwave ripple across the typography before settling cleanly back to rest.',
+      },
+      {
+        state: 'Disabled',
+        trigger: 'prefers-reduced-motion: reduce or coarse touch pointers',
+        treatment: 'Bypasses WebGL distortion and preserves crisp static native DOM headings with zero hover glitches.',
+      },
+    ],
+    behavior:
+      'Waits for TechTextHeading to emit onAppearComplete, pre-warms the DOM Range canvas texture for zero first-hover latency, and activates the WebGL2 shader only while hovered (or continuously when hoverOnly is false). Exposes a normalized WarpTextConfig object ready to copy as JSON from the Studio playground.',
+    animation:
+      'GPU fragment shader evaluated in WebGL2 with exponential pointer smoothing (110ms follow, 170ms active rise, 240ms settle decay). Halts requestAnimationFrame completely once pointerActive decays below 0.004 in hoverOnly mode.',
+    responsiveBehavior:
+      'ResizeObserver and MutationObserver re-rasterize wrapped multi-line headlines automatically across viewport widths and Light/Dark or palette theme switches without clipping warped edges.',
+    accessibility: [
+      'Preserves a single semantic <h1> DOM text node for screen readers, copy/paste, and SEO while marking the WebGL canvas aria-hidden="true".',
+      'Honors prefers-reduced-motion: reduce and gates hover activation to fine-pointer devices via (hover: hover) and (pointer: fine).',
+    ],
+    tokensUsed: [
+      '--apple-bg',
+      '--apple-bg-secondary',
+      '--apple-surface-elevated',
+      '--apple-separator',
+      '--apple-label-primary',
+      '--apple-label-secondary',
+      '--apple-blue',
+    ],
+    implementation: {
+      sourcePath: 'src/components/WarpText.tsx',
+      exportName: 'WarpText / WarpTextHeading / WARP_TEXT_PRESETS / normalizeWarpTextConfig',
+      cssClasses: ['.warp-text', '.warp-text__fallback'],
+      snippet: `<WarpTextHeading text={headline} className="type-display max-w-[26ch]" warpConfig={selectedWarpConfig} />`,
+    },
+    usageGuidance: [
+      'Tune pointerStrength, pointerInfluence, refraction, and chromatic inside the Studio playground first, then copy the WarpTextConfig JSON to standardize across all page H1 headers.',
+      'Keep hoverOnly enabled for editorial portfolio H1s so typography stays calm and razor-sharp while reading and comes alive only on direct hover.',
+    ],
+    doDonts: [
+      {
+        doText: 'Keep bleed padding generous around multi-line H1s and halt the WebGL loop once pointer exit settles.',
+        dontText: 'Run continuous heavy swirl distortion on body paragraphs or touch-only mobile viewports.',
+      },
+    ],
+    supportsViewportPreview: true,
+  },
 
   /* ========================================================================
      H. EDITORIAL & DATA COMPONENTS

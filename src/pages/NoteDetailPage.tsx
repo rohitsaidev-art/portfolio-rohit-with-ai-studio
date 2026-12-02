@@ -1,13 +1,27 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, useScroll, useSpring } from 'motion/react';
 import { JOURNAL_NOTES, type JournalArticle } from '../data/notes';
-import { AudioPlayer } from '../components/AudioPlayer';
+import {
+  AudioPlayer,
+  type AudioPlayerProgressSnapshot,
+  type AudioPlayerSeekRequest,
+} from '../components/AudioPlayer';
+import {
+  ReadAloudProse,
+  ReadAloudSyncProvider,
+  type ReadAloudSeekTarget,
+} from '../components/ReadAloudTranscript';
 import { MiniAudioEqualizer } from '../components/AudioWaveform';
 import { ReaderComfortPopover } from '../components/ReaderComfortPopover';
-import { TechTextHeading } from '../components/TechTextHeading';
+import { WarpTextHeading } from '../components/WarpText';
 import { ArrowUpRight, ChevronLeft } from 'lucide-react';
 import { getNoteMetrics, getRelatedNotes } from '../utils/portfolio';
-import type { NarrationSegment } from '../utils/readAloud';
+import {
+  buildNarrationPartsSegment,
+  type NarrationPartInput,
+  type StructuredNarrationSegment,
+} from '../utils/readAloud';
+import { playTick } from '../utils/soundEngine';
 import { scrollToElementById } from '../utils/scroll';
 import { EASE_APPLE, VIEWPORT_REVEAL } from '../utils/motion';
 
@@ -27,8 +41,19 @@ export function NoteDetailPage({ article, onNavigate }: NoteDetailPageProps) {
     null,
   );
   const [isAudioPlaying, setIsAudioPlaying] = useState(false);
+  const [audioSnapshot, setAudioSnapshot] =
+    useState<AudioPlayerProgressSnapshot | null>(null);
+  const [audioSeekRequest, setAudioSeekRequest] =
+    useState<AudioPlayerSeekRequest | null>(null);
   const [isBeyondArticle, setIsBeyondArticle] = useState(false);
   const articleEndRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setNarratingSectionId(null);
+    setIsAudioPlaying(false);
+    setAudioSnapshot(null);
+    setAudioSeekRequest(null);
+  }, [article.slug]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -58,16 +83,39 @@ export function NoteDetailPage({ article, onNavigate }: NoteDetailPageProps) {
     [article.slug],
   );
 
-  const narrationSegments: NarrationSegment[] = useMemo(
+  const narrationSegments: StructuredNarrationSegment[] = useMemo(
     () =>
-      article.sections.map((section, index) => ({
-        id: section.id,
-        num: section.num,
-        title: section.heading,
-        text: `${index === 0 ? `${article.title}. ${article.subtitle}. ` : ''}${section.heading}. ${section.paragraphs.join(' ')}${section.callout ? ` ${section.callout}` : ''}`,
-      })),
+      article.sections.map((section) => {
+        const parts: NarrationPartInput[] = [
+          { key: 'heading', text: section.heading },
+          ...section.paragraphs.map((text, idx) => ({
+            key: `p-${idx}`,
+            text,
+          })),
+        ];
+        if (section.callout) {
+          parts.push({ key: 'callout', text: section.callout });
+        }
+        return buildNarrationPartsSegment({
+          id: section.id,
+          num: section.num,
+          title: section.heading,
+          parts,
+        });
+      }),
     [article],
   );
+
+  const handleTranscriptSeek = useCallback((target: ReadAloudSeekTarget) => {
+    playTick();
+    setAudioSeekRequest({
+      timeSec: target.timeSec,
+      segmentIndex: target.segmentIndex,
+      sentenceIndex: target.sentenceIndex,
+      autoPlay: true,
+      nonce: Date.now(),
+    });
+  }, []);
 
   const scrollToSection = useCallback((sectionId: string) => {
     scrollToElementById(sectionId);
@@ -110,7 +158,7 @@ export function NoteDetailPage({ article, onNavigate }: NoteDetailPageProps) {
             <span className="tabular-nums">{metrics.readMinutes} min read</span>
           </div>
 
-          <TechTextHeading
+          <WarpTextHeading
             key={article.slug}
             text={article.title}
             className="type-display measure-title mt-3 [text-wrap:balance]"
@@ -137,12 +185,15 @@ export function NoteDetailPage({ article, onNavigate }: NoteDetailPageProps) {
             contextualDisplayMode="inline"
             autoFloatOnScroll
             compressed={isBeyondArticle}
+            autoJumpOnChapterChange={false}
             title={article.title}
             segments={narrationSegments}
             idleLabel="Listen to note"
             onActiveSectionChange={setNarratingSectionId}
             onJumpToSection={scrollToSection}
             onPlaybackChange={setIsAudioPlaying}
+            onProgressChange={setAudioSnapshot}
+            seekRequest={audioSeekRequest}
           />
         </div>
       </header>
@@ -152,59 +203,82 @@ export function NoteDetailPage({ article, onNavigate }: NoteDetailPageProps) {
         <div className="mb-5 flex items-center justify-end print:hidden">
           <ReaderComfortPopover align="right" />
         </div>
-        <div className="space-y-16">
-          {article.sections.map((section) => {
-            const isBeingNarrated = narratingSectionId === section.id;
-            return (
-              <motion.section
-                key={section.id}
-                id={section.id}
-                initial={{ opacity: 0, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={VIEWPORT_REVEAL}
-                transition={{ duration: 0.45, ease: EASE_APPLE }}
-                className={`narrating-section scroll-mt-[var(--scroll-offset-header)] ${
-                  isBeingNarrated ? 'narrating-section-active' : ''
-                }`}
-              >
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <p
-                    className={`type-caption tabular-nums transition-colors duration-300 ${
-                      isBeingNarrated
-                        ? 'text-[var(--apple-link)]'
-                        : 'text-[var(--apple-label-tertiary)]'
-                    }`}
-                  >
-                    {section.num}
-                  </p>
-                  {isBeingNarrated && (
-                    <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium tracking-[-0.008em] text-[var(--apple-link)]">
-                      <MiniAudioEqualizer active={isAudioPlaying} />
-                      <span>Listening</span>
-                    </span>
-                  )}
-                </div>
-                <h2 className="type-title-2 measure-title mt-2">
-                  {section.heading}
-                </h2>
-
-                <div className="prose-stack type-body measure-prose mt-5">
-                  {section.paragraphs.map((paragraph) => (
-                    <p key={paragraph}>{paragraph}</p>
-                  ))}
-                </div>
-
-                {section.callout && (
-                  <div className="mt-8 rounded-[20px] bg-[var(--apple-bg-secondary)] px-7 py-6 sm:px-8 sm:py-7">
-                    <p className="font-display measure-lead text-[19px] font-medium leading-[1.48] tracking-[-0.018em] text-[var(--apple-label-primary)] sm:text-[20px]">
-                      “{section.callout}”
+        <ReadAloudSyncProvider
+          segments={narrationSegments}
+          snapshot={audioSnapshot}
+          variant="v1"
+          onSeekSentence={handleTranscriptSeek}
+        >
+          <div className="space-y-16">
+            {article.sections.map((section) => {
+              const isBeingNarrated = narratingSectionId === section.id;
+              return (
+                <motion.section
+                  key={section.id}
+                  id={section.id}
+                  initial={{ opacity: 0, y: 12 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={VIEWPORT_REVEAL}
+                  transition={{ duration: 0.45, ease: EASE_APPLE }}
+                  className={`narrating-section scroll-mt-[var(--scroll-offset-header)] ${
+                    isBeingNarrated ? 'narrating-section-active' : ''
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <p
+                      className={`type-caption tabular-nums transition-colors duration-300 ${
+                        isBeingNarrated
+                          ? 'text-[var(--apple-link)]'
+                          : 'text-[var(--apple-label-tertiary)]'
+                      }`}
+                    >
+                      {section.num}
                     </p>
+                    {isBeingNarrated && (
+                      <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium tracking-[-0.008em] text-[var(--apple-link)]">
+                        <MiniAudioEqualizer active={isAudioPlaying} />
+                        <span>Listening</span>
+                      </span>
+                    )}
                   </div>
-                )}
-              </motion.section>
-            );
-          })}
-        </div>
+                  <h2 className="type-title-2 measure-title mt-2">
+                    <ReadAloudProse
+                      segmentId={section.id}
+                      partKey="heading"
+                      text={section.heading}
+                    />
+                  </h2>
+
+                  <div className="prose-stack type-body measure-prose mt-5">
+                    {section.paragraphs.map((paragraph, pIdx) => (
+                      <p key={paragraph}>
+                        <ReadAloudProse
+                          segmentId={section.id}
+                          partKey={`p-${pIdx}`}
+                          text={paragraph}
+                        />
+                      </p>
+                    ))}
+                  </div>
+
+                  {section.callout && (
+                    <div className="mt-8 rounded-[20px] bg-[var(--apple-bg-secondary)] px-7 py-6 sm:px-8 sm:py-7">
+                      <p className="font-display measure-lead text-[19px] font-medium leading-[1.48] tracking-[-0.018em] text-[var(--apple-label-primary)] sm:text-[20px]">
+                        <ReadAloudProse
+                          segmentId={section.id}
+                          partKey="callout"
+                          prefix="“"
+                          suffix="”"
+                          text={section.callout}
+                        />
+                      </p>
+                    </div>
+                  )}
+                </motion.section>
+              );
+            })}
+          </div>
+        </ReadAloudSyncProvider>
 
         <div ref={articleEndRef} aria-hidden="true" className="h-px w-full" />
 

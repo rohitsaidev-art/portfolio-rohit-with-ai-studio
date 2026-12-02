@@ -839,10 +839,11 @@ export const DOCUMENTATION_HUB_INDEX: readonly DocumentationHubEntry[] = [
     groupLabel: 'Library',
     maturity: 'production',
     summary:
-      'Dedicated gallery uniting all seven bespoke tactile & WebGL2 components (Tri-Fold Letter, Crumpled Paper, 3D Book, Cassette Deck, iPod Classic, JB·01 Copier, and Liquid Lens) with progressive-disclosure controls.',
-    topics: ['custom', 'interactive', 'letter', 'trifold', 'crumpled', 'paper', 'book', 'cassette', 'ipod', 'printer', 'copier', 'liquid lens'],
+      'Dedicated gallery uniting all eight bespoke tactile & WebGL2 components (Tri-Fold Letter, Crumpled Paper, 3D Book, Cassette Deck, iPod Classic, JB·01 Copier, Liquid Lens, and Warp Text) with progressive-disclosure controls.',
+    topics: ['custom', 'interactive', 'letter', 'trifold', 'crumpled', 'paper', 'book', 'cassette', 'ipod', 'printer', 'copier', 'liquid lens', 'warp text', 'typography', 'webgl'],
     sourcePointers: [
       'src/components/workshop/CustomInteractiveSection.tsx',
+      'src/components/WarpText.tsx',
       'src/letter/FoldedLetter.tsx',
       'src/crumpled/CrumpledPaper.tsx',
     ],

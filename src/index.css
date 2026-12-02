@@ -2305,9 +2305,10 @@ html[data-reader-focus='true'] [data-focus-chrome='true']:focus-within {
    Read-Aloud Synchronized Transcript Highlighting (v1 / v2 / v3)
    Zero layout reflow via box-decoration-break: clone & hairline box-shadow bleed.
    ========================================================================== */
-.read-aloud-transcript {
+.read-aloud-transcript,
+.read-aloud-prose {
   --read-aloud-v1-active-bg: rgba(24, 23, 21, 0.065);
-  --read-aloud-v1-hover-bg: rgba(24, 23, 21, 0.045);
+  --read-aloud-v1-hover-bg: rgba(24, 23, 21, 0.042);
   --read-aloud-v2-active-bg: rgba(245, 196, 48, 0.28);
   --read-aloud-v2-hover-bg: rgba(245, 196, 48, 0.14);
   --read-aloud-v3-active-bg: rgba(0, 102, 204, 0.065);
@@ -2316,8 +2317,10 @@ html[data-reader-focus='true'] [data-focus-chrome='true']:focus-within {
 }
 
 .dark .read-aloud-transcript,
-[data-ds-theme='dark'] .read-aloud-transcript {
-  --read-aloud-v1-active-bg: rgba(255, 255, 255, 0.09);
+.dark .read-aloud-prose,
+[data-ds-theme='dark'] .read-aloud-transcript,
+[data-ds-theme='dark'] .read-aloud-prose {
+  --read-aloud-v1-active-bg: rgba(255, 255, 255, 0.095);
   --read-aloud-v1-hover-bg: rgba(255, 255, 255, 0.055);
   --read-aloud-v2-active-bg: rgba(255, 214, 10, 0.18);
   --read-aloud-v2-hover-bg: rgba(255, 214, 10, 0.09);
@@ -2345,8 +2348,8 @@ html[data-reader-focus='true'] [data-focus-chrome='true']:focus-within {
   transform-origin: 50% 0%;
   pointer-events: none;
   transition:
-    opacity 220ms cubic-bezier(0.23, 1, 0.32, 1),
-    transform 260ms cubic-bezier(0.23, 1, 0.32, 1);
+    opacity 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .read-aloud-v1 .read-aloud-block[data-block-active='true']::before,
@@ -2358,13 +2361,17 @@ html[data-reader-focus='true'] [data-focus-chrome='true']:focus-within {
 .read-aloud-sentence {
   display: inline;
   border-radius: 5px;
+  background-color: transparent;
+  box-shadow:
+    4px 0 0 transparent,
+    -4px 0 0 transparent;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
   transition:
-    color 220ms cubic-bezier(0.23, 1, 0.32, 1),
-    background-color 220ms cubic-bezier(0.23, 1, 0.32, 1),
-    box-shadow 220ms cubic-bezier(0.23, 1, 0.32, 1),
-    opacity 220ms cubic-bezier(0.23, 1, 0.32, 1);
+    color 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .read-aloud-sentence[role='button'] {
@@ -2377,21 +2384,31 @@ html[data-reader-focus='true'] [data-focus-chrome='true']:focus-within {
 }
 
 .read-aloud-sentence[data-listen-state='idle'] {
-  color: var(--apple-label-primary);
+  color: inherit;
   background-color: transparent;
-  box-shadow: none;
+  box-shadow:
+    4px 0 0 transparent,
+    -4px 0 0 transparent;
   opacity: 1;
 }
 
 /* v1: Editorial Gray Focus */
 .read-aloud-v1 .read-aloud-sentence[data-listen-state='past'] {
   color: var(--apple-label-secondary);
-  opacity: 0.56;
+  background-color: transparent;
+  box-shadow:
+    4px 0 0 transparent,
+    -4px 0 0 transparent;
+  opacity: 0.64;
 }
 
 .read-aloud-v1 .read-aloud-sentence[data-listen-state='upcoming'] {
-  color: var(--apple-label-tertiary);
-  opacity: 0.88;
+  color: var(--apple-label-secondary);
+  background-color: transparent;
+  box-shadow:
+    4px 0 0 transparent,
+    -4px 0 0 transparent;
+  opacity: 0.8;
 }
 
 .read-aloud-v1 .read-aloud-sentence[data-listen-state='active'] {
@@ -2403,10 +2420,26 @@ html[data-reader-focus='true'] [data-focus-chrome='true']:focus-within {
     -4px 0 0 var(--read-aloud-v1-active-bg);
 }
 
+.type-title-2 .read-aloud-v1 .read-aloud-sentence[data-listen-state='active'],
+.type-title-3 .read-aloud-v1 .read-aloud-sentence[data-listen-state='active'] {
+  background-color: transparent;
+  box-shadow:
+    4px 0 0 transparent,
+    -4px 0 0 transparent;
+  text-decoration-line: underline;
+  text-decoration-color: var(--apple-separator-strong);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 5px;
+}
+
 /* v2: Archival Paper Yellow */
 .read-aloud-v2 .read-aloud-sentence[data-listen-state='past'],
 .read-aloud-v2 .read-aloud-sentence[data-listen-state='upcoming'] {
   color: var(--apple-label-secondary);
+  background-color: transparent;
+  box-shadow:
+    4px 0 0 transparent,
+    -4px 0 0 transparent;
   opacity: 0.9;
 }
 
@@ -2422,11 +2455,19 @@ html[data-reader-focus='true'] [data-focus-chrome='true']:focus-within {
 /* v3: Sentence Frame & Kinetic Word Sweep */
 .read-aloud-v3 .read-aloud-sentence[data-listen-state='past'] {
   color: var(--apple-label-secondary);
+  background-color: transparent;
+  box-shadow:
+    4px 0 0 transparent,
+    -4px 0 0 transparent;
   opacity: 0.56;
 }
 
 .read-aloud-v3 .read-aloud-sentence[data-listen-state='upcoming'] {
   color: var(--apple-label-tertiary);
+  background-color: transparent;
+  box-shadow:
+    4px 0 0 transparent,
+    -4px 0 0 transparent;
   opacity: 0.88;
 }
 
@@ -2441,6 +2482,10 @@ html[data-reader-focus='true'] [data-focus-chrome='true']:focus-within {
 
 .read-aloud-word {
   border-radius: 3px;
+  background-color: transparent;
+  box-shadow:
+    2px 0 0 transparent,
+    -2px 0 0 transparent;
   transition:
     color 160ms cubic-bezier(0.23, 1, 0.32, 1),
     background-color 160ms cubic-bezier(0.23, 1, 0.32, 1),
@@ -2453,10 +2498,10 @@ html[data-reader-focus='true'] [data-focus-chrome='true']:focus-within {
 
 .read-aloud-word[data-word-state='active'] {
   color: var(--apple-link);
-  background-color: var(--read-aloud-word-bg);
+  background-color: var(--read-aloud-v3-word-bg);
   box-shadow:
-    2px 0 0 var(--read-aloud-word-bg),
-    -2px 0 0 var(--read-aloud-word-bg);
+    2px 0 0 var(--read-aloud-v3-word-bg),
+    -2px 0 0 var(--read-aloud-v3-word-bg);
 }
 
 .read-aloud-word[data-word-state='upcoming'] {
@@ -2715,5 +2760,38 @@ html[data-reader-focus='true'] [data-focus-chrome='true']:focus-within {
     opacity: 0.6;
   }
 }
+
+/* ==========================================================================
+   Warp Text (WebGL2 Hover Typography · @react-bits/WarpText-JS-CSS)
+   ========================================================================== */
+.warp-text {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 220px;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: inherit;
+}
+
+.warp-text canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.warp-text__fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 7%;
+  text-align: center;
+  white-space: pre-line;
+}
+
 
 

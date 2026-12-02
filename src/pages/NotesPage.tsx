@@ -6,7 +6,7 @@ import { playTap } from '../utils/soundEngine';
 import { PlayExperimentsGallery } from '../components/PlayExperimentsGallery';
 import { CommunityFlowerGarden } from '../components/garden/CommunityFlowerGarden';
 import { CursorFollowScope } from '../components/CursorFollowScope';
-import { TechTextHeading } from '../components/TechTextHeading';
+import { WarpTextHeading } from '../components/WarpText';
 
 interface NotesPageProps {
   onNavigate: (path: string) => void;
@@ -42,7 +42,7 @@ export function NotesPage({ onNavigate }: NotesPageProps) {
           <p className="type-eyebrow text-[var(--apple-label-secondary)]">
             Play
           </p>
-          <TechTextHeading
+          <WarpTextHeading
             text="Playground of experiments and field notes."
             className="type-display measure-title mt-3 [text-wrap:balance]"
           />

@@ -1,7 +1,11 @@
 import type { CaseStudyProject } from '../data/projects';
 import type { TocChapter } from '../components/TableOfContents';
 import { countWords, estimateReadMinutes } from './portfolio';
-import type { NarrationSegment } from './readAloud';
+import {
+  buildNarrationPartsSegment,
+  type NarrationPartInput,
+  type StructuredNarrationSegment,
+} from './readAloud';
 
 export type ReadingDepthMode = 'skim' | 'full';
 
@@ -61,91 +65,202 @@ export function estimateSkimReadMinutes(project: CaseStudyProject): number {
 }
 
 /**
- * Builds AudioPlayer narration segments synchronized with the currently
- * selected reading depth (2-Min Skim vs. Full Story) so scrubbing and active
- * section highlights always match rendered sections on the page.
+ * Builds AudioPlayer narration segments synchronized 1:1 with the rendered prose
+ * parts for each reading depth (2-Min Skim vs. Full Story) so scrubbing, live
+ * sentence highlighting, and section jumps stay accurately aligned.
  */
 export function buildCaseStudyNarrationSegments(
   project: CaseStudyProject,
   mode: ReadingDepthMode,
-): NarrationSegment[] {
+): StructuredNarrationSegment[] {
   if (mode === 'skim') {
     const finalIteration =
       project.exploration.iterations[project.exploration.iterations.length - 1];
+
+    const challengeParts: NarrationPartInput[] = [
+      { key: 'heading', text: project.challenge.heading },
+    ];
+    if (project.challenge.paragraphs[0]) {
+      challengeParts.push({ key: 'p-0', text: project.challenge.paragraphs[0] });
+    }
+    challengeParts.push({
+      key: 'highlight',
+      text: project.challenge.highlightStatement,
+    });
+
+    const explorationParts: NarrationPartInput[] = [
+      { key: 'heading', text: project.exploration.heading },
+    ];
+    project.approach.principles.forEach((p, idx) => {
+      explorationParts.push(
+        { key: `principle-title-${idx}`, text: p.title },
+        { key: `principle-desc-${idx}`, text: p.description },
+      );
+    });
+    if (finalIteration) {
+      explorationParts.push({
+        key: 'final-decision',
+        text: finalIteration.decision,
+      });
+    }
+
+    const solutionParts: NarrationPartInput[] = [
+      { key: 'heading', text: project.solution.heading },
+      { key: 'intro', text: project.solution.intro },
+      { key: 'prototype-title', text: project.solution.prototypeTitle },
+      { key: 'prototype-caption', text: project.solution.prototypeCaption },
+    ];
+    project.solution.highlights.forEach((h, idx) => {
+      solutionParts.push(
+        { key: `highlight-title-${idx}`, text: h.title },
+        { key: `highlight-body-${idx}`, text: h.body },
+      );
+    });
+
     return [
-      {
+      buildNarrationPartsSegment({
         id: 'overview',
         num: '01',
         title: 'Overview & Scope',
-        text: `${project.title}. ${project.tagline}. ${project.overview.tldr} ${project.overview.context}`,
-      },
-      {
+        parts: [
+          { key: 'tldr', text: project.overview.tldr },
+          { key: 'context', text: project.overview.context },
+        ],
+      }),
+      buildNarrationPartsSegment({
         id: 'challenge',
         num: '02',
         title: 'Problem & Context',
-        text: `${project.challenge.heading}. ${project.challenge.paragraphs[0] ?? ''} ${project.challenge.highlightStatement}`,
-      },
-      {
+        parts: challengeParts,
+      }),
+      buildNarrationPartsSegment({
         id: 'exploration',
         num: '03',
         title: 'Key Decisions',
-        text: `${project.approach.principles.map((p) => `${p.title}. ${p.description}`).join(' ')} ${
-          finalIteration
-            ? `Final direction: ${finalIteration.stage}. ${finalIteration.decision}`
-            : ''
-        }`,
-      },
-      {
+        parts: explorationParts,
+      }),
+      buildNarrationPartsSegment({
         id: 'solution',
         num: '04',
         title: 'Prototype & Visuals',
-        text: `${project.solution.heading}. ${project.solution.intro} ${project.solution.highlights.map((h) => `${h.title}. ${h.body}`).join(' ')}`,
-      },
+        parts: solutionParts,
+      }),
     ];
   }
 
+  const challengeParts: NarrationPartInput[] = [
+    { key: 'heading', text: project.challenge.heading },
+    ...project.challenge.paragraphs.map((text, idx) => ({
+      key: `p-${idx}`,
+      text,
+    })),
+    { key: 'highlight', text: project.challenge.highlightStatement },
+  ];
+
+  const understandingParts: NarrationPartInput[] = [
+    { key: 'heading', text: project.understanding.heading },
+    { key: 'intro', text: project.understanding.intro },
+  ];
+  project.understanding.insights.forEach((insight, idx) => {
+    understandingParts.push(
+      { key: `insight-title-${idx}`, text: insight.title },
+      { key: `insight-detail-${idx}`, text: insight.detail },
+    );
+  });
+
+  const approachParts: NarrationPartInput[] = [
+    { key: 'heading', text: project.approach.heading },
+    ...project.approach.paragraphs.map((text, idx) => ({
+      key: `p-${idx}`,
+      text,
+    })),
+  ];
+  project.approach.principles.forEach((principle, idx) => {
+    approachParts.push(
+      { key: `principle-title-${idx}`, text: principle.title },
+      { key: `principle-desc-${idx}`, text: principle.description },
+    );
+  });
+
+  const explorationParts: NarrationPartInput[] = [
+    { key: 'heading', text: project.exploration.heading },
+    { key: 'intro', text: project.exploration.intro },
+  ];
+  project.exploration.iterations.forEach((iter, idx) => {
+    explorationParts.push(
+      { key: `iter-summary-${idx}`, text: iter.summary },
+      { key: `iter-decision-${idx}`, text: iter.decision },
+    );
+  });
+
+  const solutionParts: NarrationPartInput[] = [
+    { key: 'heading', text: project.solution.heading },
+    { key: 'intro', text: project.solution.intro },
+    { key: 'prototype-title', text: project.solution.prototypeTitle },
+    { key: 'prototype-caption', text: project.solution.prototypeCaption },
+  ];
+  project.solution.highlights.forEach((h, idx) => {
+    solutionParts.push(
+      { key: `highlight-title-${idx}`, text: h.title },
+      { key: `highlight-body-${idx}`, text: h.body },
+    );
+  });
+
+  const reflectionParts: NarrationPartInput[] = [
+    { key: 'heading', text: project.reflections.heading },
+    { key: 'summary', text: project.reflections.summary },
+    ...project.reflections.learnings.map((text, idx) => ({
+      key: `learning-${idx}`,
+      text,
+    })),
+    { key: 'next', text: project.reflections.nextDirections },
+  ];
+
   return [
-    {
+    buildNarrationPartsSegment({
       id: 'overview',
       num: '01',
       title: 'Overview',
-      text: `${project.title}. ${project.tagline}. ${project.overview.tldr} ${project.overview.context}`,
-    },
-    {
+      parts: [
+        { key: 'tldr', text: project.overview.tldr },
+        { key: 'context', text: project.overview.context },
+      ],
+    }),
+    buildNarrationPartsSegment({
       id: 'challenge',
       num: '02',
       title: 'The Challenge',
-      text: `${project.challenge.heading}. ${project.challenge.paragraphs.join(' ')}`,
-    },
-    {
+      parts: challengeParts,
+    }),
+    buildNarrationPartsSegment({
       id: 'understanding',
       num: '03',
       title: 'Understanding',
-      text: `${project.understanding.heading}. ${project.understanding.intro} ${project.understanding.insights.map((i) => `${i.title}. ${i.detail}`).join(' ')}`,
-    },
-    {
+      parts: understandingParts,
+    }),
+    buildNarrationPartsSegment({
       id: 'approach',
       num: '04',
       title: 'Design Approach',
-      text: `${project.approach.heading}. ${project.approach.paragraphs.join(' ')} ${project.approach.principles.map((p) => `${p.title}. ${p.description}`).join(' ')}`,
-    },
-    {
+      parts: approachParts,
+    }),
+    buildNarrationPartsSegment({
       id: 'exploration',
       num: '05',
       title: 'Exploration',
-      text: `${project.exploration.heading}. ${project.exploration.intro} ${project.exploration.iterations.map((it) => `${it.stage}. ${it.summary} ${it.decision}`).join(' ')}`,
-    },
-    {
+      parts: explorationParts,
+    }),
+    buildNarrationPartsSegment({
       id: 'solution',
       num: '06',
       title: 'The Solution',
-      text: `${project.solution.heading}. ${project.solution.intro} ${project.solution.highlights.map((h) => `${h.title}. ${h.body}`).join(' ')}`,
-    },
-    {
+      parts: solutionParts,
+    }),
+    buildNarrationPartsSegment({
       id: 'reflections',
       num: '07',
       title: 'Reflections',
-      text: `${project.reflections.heading}. ${project.reflections.summary} ${project.reflections.learnings.join(' ')} ${project.reflections.nextDirections}`,
-    },
+      parts: reflectionParts,
+    }),
   ];
 }
