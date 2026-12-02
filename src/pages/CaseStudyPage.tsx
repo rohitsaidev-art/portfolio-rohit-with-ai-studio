@@ -5,7 +5,16 @@ import { VERIFIED_TESTIMONIALS } from '../data/testimonials';
 import { CaseStudyPrototype } from '../components/CaseStudyPrototypes';
 import { CaseStudyDiagram } from '../components/CaseStudyDiagrams';
 import { Lightbox, type LightboxImage } from '../components/Lightbox';
-import { AudioPlayer } from '../components/AudioPlayer';
+import {
+  AudioPlayer,
+  type AudioPlayerProgressSnapshot,
+  type AudioPlayerSeekRequest,
+} from '../components/AudioPlayer';
+import {
+  ReadAloudProse,
+  ReadAloudSyncProvider,
+  type ReadAloudSeekTarget,
+} from '../components/ReadAloudTranscript';
 import { MiniAudioEqualizer } from '../components/AudioWaveform';
 import { ProjectCreditsSection } from '../components/ProjectCreditsSection';
 import { RelatedProjectsSection } from '../components/RelatedProjectsSection';
@@ -63,6 +72,10 @@ export function CaseStudyPage({
     null,
   );
   const [isAudioPlaying, setIsAudioPlaying] = useState(false);
+  const [audioSnapshot, setAudioSnapshot] =
+    useState<AudioPlayerProgressSnapshot | null>(null);
+  const [audioSeekRequest, setAudioSeekRequest] =
+    useState<AudioPlayerSeekRequest | null>(null);
   const [isBeyondCaseStudy, setIsBeyondCaseStudy] = useState(false);
   const narrativeEndRef = useRef<HTMLDivElement | null>(null);
   const [readingProgress, setReadingProgress] = useState<number>(0);
@@ -116,6 +129,8 @@ export function CaseStudyPage({
     setActiveChapter('overview');
     setNarratingChapterId(null);
     setIsAudioPlaying(false);
+    setAudioSnapshot(null);
+    setAudioSeekRequest(null);
   }, [project.slug, project.exploration.iterations.length]);
 
   // Keep activeChapter valid when switching between 2-Min Skim and Full Story
@@ -274,6 +289,56 @@ export function CaseStudyPage({
     () => buildCaseStudyNarrationSegments(project, readingDepth),
     [project, readingDepth],
   );
+
+  // Sync the active Exploration iteration tab automatically during Full Story playback
+  useEffect(() => {
+    if (
+      readingDepth !== 'full' ||
+      !audioSnapshot?.isPlaying ||
+      audioSnapshot.activeSegmentId !== 'exploration'
+    ) {
+      return;
+    }
+    const explorationSeg = narrationSegments.find((s) => s.id === 'exploration');
+    if (!explorationSeg) return;
+
+    const activeSentenceIdx = audioSnapshot.activeSentenceIndex;
+    for (let idx = 0; idx < project.exploration.iterations.length; idx += 1) {
+      const sumRange = explorationSeg.partRanges[`iter-summary-${idx}`];
+      const decRange = explorationSeg.partRanges[`iter-decision-${idx}`];
+      const inSummary =
+        sumRange &&
+        activeSentenceIdx >= sumRange.startSentenceIndex &&
+        activeSentenceIdx < sumRange.startSentenceIndex + sumRange.sentenceCount;
+      const inDecision =
+        decRange &&
+        activeSentenceIdx >= decRange.startSentenceIndex &&
+        activeSentenceIdx < decRange.startSentenceIndex + decRange.sentenceCount;
+
+      if (inSummary || inDecision) {
+        setActiveIterationIndex((prev) => (prev === idx ? prev : idx));
+        break;
+      }
+    }
+  }, [
+    readingDepth,
+    audioSnapshot?.isPlaying,
+    audioSnapshot?.activeSegmentId,
+    audioSnapshot?.activeSentenceIndex,
+    narrationSegments,
+    project.exploration.iterations.length,
+  ]);
+
+  const handleTranscriptSeek = useCallback((target: ReadAloudSeekTarget) => {
+    playTick();
+    setAudioSeekRequest({
+      timeSec: target.timeSec,
+      segmentIndex: target.segmentIndex,
+      sentenceIndex: target.sentenceIndex,
+      autoPlay: true,
+      nonce: Date.now(),
+    });
+  }, []);
 
   // Build complete Lightbox media collection (cover artwork, distinct gallery plates,
   // live interactive prototype, and system diagram when available) so keyboard arrows
@@ -611,6 +676,7 @@ export function CaseStudyPage({
             contextualDisplayMode="inline"
             autoFloatOnScroll
             compressed={isBeyondCaseStudy}
+            autoJumpOnChapterChange={false}
             anchorId={AUDIO_PLAYER_ANCHOR_ID}
             title={project.title}
             segments={narrationSegments}
@@ -618,6 +684,8 @@ export function CaseStudyPage({
             onActiveSectionChange={setNarratingChapterId}
             onJumpToSection={scrollToChapter}
             onPlaybackChange={setIsAudioPlaying}
+            onProgressChange={setAudioSnapshot}
+            seekRequest={audioSeekRequest}
           />
         </div>
 
@@ -665,189 +733,95 @@ export function CaseStudyPage({
             </aside>
           )}
 
-          {/* Main Story Flow — Balanced Editorial Rhythm */}
-          <div className="min-w-0 space-y-24">
-            {/* 01. At-a-Glance Overview (Shared across Skim & Full Story) */}
-            <section
-              id="overview"
-              className={`narrating-section ${chapterScrollMarginClass} ${
-                narratingChapterId === 'overview' ? 'narrating-section-active' : ''
-              }`}
-            >
-              <div className="rounded-[20px] bg-[var(--apple-bg-secondary)] p-7 sm:p-10">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <p className="type-caption text-[var(--apple-link)]">
-                    01 · At a glance
-                  </p>
-                  {narratingChapterId === 'overview' && (
-                    <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium tracking-[-0.008em] text-[var(--apple-link)] transition-opacity duration-300">
-                      <MiniAudioEqualizer active={isAudioPlaying} />
-                      <span>Listening</span>
-                    </span>
-                  )}
-                </div>
-                <p className="font-display measure-lead mt-3.5 text-[20px] font-medium leading-[1.44] tracking-[-0.02em] text-[var(--apple-label-primary)] sm:text-[22px]">
-                  {project.overview.tldr}
-                </p>
-                <p className="type-body measure-prose mt-4">
-                  {project.overview.context}
-                </p>
-
-                <div className="mt-9 grid grid-cols-1 gap-7 border-t border-[var(--apple-separator)] pt-7 sm:grid-cols-2">
-                  <div>
-                    <p className="type-caption text-[var(--apple-label-tertiary)]">
-                      Key Deliverables
-                    </p>
-                    <ul className="mt-3 space-y-2 text-[15px] leading-[1.48] tracking-[-0.011em] text-[var(--apple-label-primary)]">
-                      {project.overview.deliverables.map((item) => (
-                        <li key={item}>{item}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div>
-                    <p className="type-caption text-[var(--apple-label-tertiary)]">
-                      Focus Areas
-                    </p>
-                    <ul className="mt-3 space-y-2 text-[15px] leading-[1.48] tracking-[-0.011em] text-[var(--apple-label-primary)]">
-                      {project.overview.focusAreas.map((item) => (
-                        <li key={item}>{item}</li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            {/* 02. The Challenge / Problem & Context */}
-            <motion.section
-              id="challenge"
-              initial={{ opacity: 0, y: 14 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={VIEWPORT_REVEAL}
-              transition={{ duration: 0.5, ease: EASE_APPLE }}
-              className={`narrating-section ${chapterScrollMarginClass} ${
-                narratingChapterId === 'challenge' ? 'narrating-section-active' : ''
-              }`}
-            >
-              <div className="flex flex-wrap items-center gap-2.5">
-                <p
-                  className={`type-eyebrow transition-colors duration-300 ${
-                    narratingChapterId === 'challenge'
-                      ? 'text-[var(--apple-link)]'
-                      : 'text-[var(--apple-label-tertiary)]'
-                  }`}
-                >
-                  02 · {isSkim ? 'Problem & Context' : 'The Challenge'}
-                </p>
-                {narratingChapterId === 'challenge' && (
-                  <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium tracking-[-0.008em] text-[var(--apple-link)]">
-                    <MiniAudioEqualizer active={isAudioPlaying} />
-                    <span>Listening</span>
-                  </span>
-                )}
-              </div>
-              <h2 className="type-title-2 measure-title mt-2.5">
-                {project.challenge.heading}
-              </h2>
-
-              <div className="prose-stack type-body measure-prose mt-6">
-                {(isSkim
-                  ? project.challenge.paragraphs.slice(0, 1)
-                  : project.challenge.paragraphs
-                ).map((p) => (
-                  <p key={p}>{p}</p>
-                ))}
-              </div>
-
-              <div className="mt-9 rounded-[20px] bg-[var(--apple-bg-secondary)] px-7 py-6 sm:px-8 sm:py-7">
-                <p className="font-display measure-lead text-[19px] font-medium leading-[1.48] tracking-[-0.02em] text-[var(--apple-label-primary)] sm:text-[20px]">
-                  “{project.challenge.highlightStatement}”
-                </p>
-              </div>
-            </motion.section>
-
-            {/* 03. Understanding the Problem (Full Story only) */}
-            {!isSkim && (
-              <motion.section
-                id="understanding"
-                initial={{ opacity: 0, y: 14 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={VIEWPORT_REVEAL}
-                transition={{ duration: 0.5, ease: EASE_APPLE }}
-                className={`narrating-section narrating-section-divided ${chapterScrollMarginClass} border-t border-[var(--apple-separator)] pt-16 ${
-                  narratingChapterId === 'understanding'
-                    ? 'narrating-section-active'
-                    : ''
+          {/* Main Story Flow — Balanced Editorial Rhythm with Read-Aloud v1 Sync */}
+          <ReadAloudSyncProvider
+            segments={narrationSegments}
+            snapshot={audioSnapshot}
+            variant="v1"
+            onSeekSentence={handleTranscriptSeek}
+          >
+            <div className="min-w-0 space-y-24">
+              {/* 01. At-a-Glance Overview (Shared across Skim & Full Story) */}
+              <section
+                id="overview"
+                className={`narrating-section ${chapterScrollMarginClass} ${
+                  narratingChapterId === 'overview' ? 'narrating-section-active' : ''
                 }`}
               >
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <p
-                    className={`type-eyebrow transition-colors duration-300 ${
-                      narratingChapterId === 'understanding'
-                        ? 'text-[var(--apple-link)]'
-                        : 'text-[var(--apple-label-tertiary)]'
-                    }`}
-                  >
-                    03 · Understanding the Problem
-                  </p>
-                  {narratingChapterId === 'understanding' && (
-                    <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium tracking-[-0.008em] text-[var(--apple-link)]">
-                      <MiniAudioEqualizer active={isAudioPlaying} />
-                      <span>Listening</span>
-                    </span>
-                  )}
-                </div>
-                <h2 className="type-title-2 measure-title mt-2.5">
-                  {project.understanding.heading}
-                </h2>
-                <p className="type-body measure-prose mt-5">
-                  {project.understanding.intro}
-                </p>
-
-                <div className="mt-9 grid grid-cols-1 gap-5 md:grid-cols-3">
-                  {project.understanding.insights.map((insight, idx) => (
-                    <div
-                      key={insight.title}
-                      className="rounded-[20px] bg-[var(--apple-bg-secondary)] p-6 sm:p-7"
-                    >
-                      <span className="type-caption tabular-nums text-[var(--apple-link)]">
-                        Insight 0{idx + 1}
+                <div className="rounded-[20px] bg-[var(--apple-bg-secondary)] p-7 sm:p-10">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <p className="type-caption text-[var(--apple-link)]">
+                      01 · At a glance
+                    </p>
+                    {narratingChapterId === 'overview' && (
+                      <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium tracking-[-0.008em] text-[var(--apple-link)] transition-opacity duration-300">
+                        <MiniAudioEqualizer active={isAudioPlaying} />
+                        <span>Listening</span>
                       </span>
-                      <h3 className="type-headline mt-3 text-[18px] leading-[1.28]">
-                        {insight.title}
-                      </h3>
-                      <p className="type-callout mt-2.5">{insight.detail}</p>
-                    </div>
-                  ))}
-                </div>
-              </motion.section>
-            )}
+                    )}
+                  </div>
+                  <p className="font-display measure-lead mt-3.5 text-[20px] font-medium leading-[1.44] tracking-[-0.02em] text-[var(--apple-label-primary)] sm:text-[22px]">
+                    <ReadAloudProse
+                      segmentId="overview"
+                      partKey="tldr"
+                      text={project.overview.tldr}
+                    />
+                  </p>
+                  <p className="type-body measure-prose mt-4">
+                    <ReadAloudProse
+                      segmentId="overview"
+                      partKey="context"
+                      text={project.overview.context}
+                    />
+                  </p>
 
-            {/* 04. Design Approach (Full Story only) */}
-            {!isSkim && (
+                  <div className="mt-9 grid grid-cols-1 gap-7 border-t border-[var(--apple-separator)] pt-7 sm:grid-cols-2">
+                    <div>
+                      <p className="type-caption text-[var(--apple-label-tertiary)]">
+                        Key Deliverables
+                      </p>
+                      <ul className="mt-3 space-y-2 text-[15px] leading-[1.48] tracking-[-0.011em] text-[var(--apple-label-primary)]">
+                        {project.overview.deliverables.map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div>
+                      <p className="type-caption text-[var(--apple-label-tertiary)]">
+                        Focus Areas
+                      </p>
+                      <ul className="mt-3 space-y-2 text-[15px] leading-[1.48] tracking-[-0.011em] text-[var(--apple-label-primary)]">
+                        {project.overview.focusAreas.map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              {/* 02. The Challenge / Problem & Context */}
               <motion.section
-                id="approach"
+                id="challenge"
                 initial={{ opacity: 0, y: 14 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={VIEWPORT_REVEAL}
                 transition={{ duration: 0.5, ease: EASE_APPLE }}
-                className={`narrating-section narrating-section-divided ${chapterScrollMarginClass} border-t border-[var(--apple-separator)] pt-16 ${
-                  narratingChapterId === 'approach'
-                    ? 'narrating-section-active'
-                    : ''
+                className={`narrating-section ${chapterScrollMarginClass} ${
+                  narratingChapterId === 'challenge' ? 'narrating-section-active' : ''
                 }`}
               >
                 <div className="flex flex-wrap items-center gap-2.5">
                   <p
                     className={`type-eyebrow transition-colors duration-300 ${
-                      narratingChapterId === 'approach'
+                      narratingChapterId === 'challenge'
                         ? 'text-[var(--apple-link)]'
                         : 'text-[var(--apple-label-tertiary)]'
                     }`}
                   >
-                    04 · Design Approach
+                    02 · {isSkim ? 'Problem & Context' : 'The Challenge'}
                   </p>
-                  {narratingChapterId === 'approach' && (
+                  {narratingChapterId === 'challenge' && (
                     <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium tracking-[-0.008em] text-[var(--apple-link)]">
                       <MiniAudioEqualizer active={isAudioPlaying} />
                       <span>Listening</span>
@@ -855,62 +829,66 @@ export function CaseStudyPage({
                   )}
                 </div>
                 <h2 className="type-title-2 measure-title mt-2.5">
-                  {project.approach.heading}
+                  <ReadAloudProse
+                    segmentId="challenge"
+                    partKey="heading"
+                    text={project.challenge.heading}
+                  />
                 </h2>
 
                 <div className="prose-stack type-body measure-prose mt-6">
-                  {project.approach.paragraphs.map((p) => (
-                    <p key={p}>{p}</p>
+                  {(isSkim
+                    ? project.challenge.paragraphs.slice(0, 1)
+                    : project.challenge.paragraphs
+                  ).map((p, idx) => (
+                    <p key={p}>
+                      <ReadAloudProse
+                        segmentId="challenge"
+                        partKey={`p-${idx}`}
+                        text={p}
+                      />
+                    </p>
                   ))}
                 </div>
 
-                <div className="mt-9 divide-y divide-[var(--apple-separator)] border-y border-[var(--apple-separator)]">
-                  {project.approach.principles.map((principle, idx) => (
-                    <div
-                      key={principle.title}
-                      className="grid grid-cols-1 gap-2.5 py-6 sm:grid-cols-12 sm:gap-8"
-                    >
-                      <div className="flex items-baseline gap-3 sm:col-span-5">
-                        <span className="type-caption tabular-nums text-[var(--apple-label-tertiary)]">
-                          0{idx + 1}
-                        </span>
-                        <h3 className="type-headline">{principle.title}</h3>
-                      </div>
-                      <p className="type-callout measure-prose sm:col-span-7">
-                        {principle.description}
-                      </p>
-                    </div>
-                  ))}
+                <div className="mt-9 rounded-[20px] bg-[var(--apple-bg-secondary)] px-7 py-6 sm:px-8 sm:py-7">
+                  <p className="font-display measure-lead text-[19px] font-medium leading-[1.48] tracking-[-0.02em] text-[var(--apple-label-primary)] sm:text-[20px]">
+                    <ReadAloudProse
+                      segmentId="challenge"
+                      partKey="highlight"
+                      prefix="“"
+                      suffix="”"
+                      text={project.challenge.highlightStatement}
+                    />
+                  </p>
                 </div>
               </motion.section>
-            )}
 
-            {/* 05 (Full) / 03 (Skim): Key Decisions & Exploration */}
-            <motion.section
-              id="exploration"
-              initial={{ opacity: 0, y: 14 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={VIEWPORT_REVEAL}
-              transition={{ duration: 0.5, ease: EASE_APPLE }}
-              className={`narrating-section narrating-section-divided ${chapterScrollMarginClass} border-t border-[var(--apple-separator)] pt-16 ${
-                narratingChapterId === 'exploration'
-                  ? 'narrating-section-active'
-                  : ''
-              }`}
-            >
-              {isSkim ? (
-                <>
+              {/* 03. Understanding the Problem (Full Story only) */}
+              {!isSkim && (
+                <motion.section
+                  id="understanding"
+                  initial={{ opacity: 0, y: 14 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={VIEWPORT_REVEAL}
+                  transition={{ duration: 0.5, ease: EASE_APPLE }}
+                  className={`narrating-section narrating-section-divided ${chapterScrollMarginClass} border-t border-[var(--apple-separator)] pt-16 ${
+                    narratingChapterId === 'understanding'
+                      ? 'narrating-section-active'
+                      : ''
+                  }`}
+                >
                   <div className="flex flex-wrap items-center gap-2.5">
                     <p
                       className={`type-eyebrow transition-colors duration-300 ${
-                        narratingChapterId === 'exploration'
+                        narratingChapterId === 'understanding'
                           ? 'text-[var(--apple-link)]'
                           : 'text-[var(--apple-label-tertiary)]'
                       }`}
                     >
-                      03 · Key Design Decisions
+                      03 · Understanding the Problem
                     </p>
-                    {narratingChapterId === 'exploration' && (
+                    {narratingChapterId === 'understanding' && (
                       <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium tracking-[-0.008em] text-[var(--apple-link)]">
                         <MiniAudioEqualizer active={isAudioPlaying} />
                         <span>Listening</span>
@@ -918,55 +896,74 @@ export function CaseStudyPage({
                     )}
                   </div>
                   <h2 className="type-title-2 measure-title mt-2.5">
-                    {project.exploration.heading}
+                    <ReadAloudProse
+                      segmentId="understanding"
+                      partKey="heading"
+                      text={project.understanding.heading}
+                    />
                   </h2>
+                  <p className="type-body measure-prose mt-5">
+                    <ReadAloudProse
+                      segmentId="understanding"
+                      partKey="intro"
+                      text={project.understanding.intro}
+                    />
+                  </p>
 
-                  <div className="mt-8 divide-y divide-[var(--apple-separator)] border-y border-[var(--apple-separator)]">
-                    {project.approach.principles.map((principle, idx) => (
+                  <div className="mt-9 grid grid-cols-1 gap-5 md:grid-cols-3">
+                    {project.understanding.insights.map((insight, idx) => (
                       <div
-                        key={principle.title}
-                        className="grid grid-cols-1 gap-2 py-5 sm:grid-cols-12 sm:gap-8"
+                        key={insight.title}
+                        className="rounded-[20px] bg-[var(--apple-bg-secondary)] p-6 sm:p-7"
                       >
-                        <div className="flex items-baseline gap-3 sm:col-span-5">
-                          <span className="type-caption tabular-nums text-[var(--apple-link)]">
-                            0{idx + 1}
-                          </span>
-                          <h3 className="type-headline">{principle.title}</h3>
-                        </div>
-                        <p className="type-callout measure-prose sm:col-span-7">
-                          {principle.description}
+                        <span className="type-caption tabular-nums text-[var(--apple-link)]">
+                          Insight 0{idx + 1}
+                        </span>
+                        <h3 className="type-headline mt-3 text-[18px] leading-[1.28]">
+                          <ReadAloudProse
+                            segmentId="understanding"
+                            partKey={`insight-title-${idx}`}
+                            text={insight.title}
+                          />
+                        </h3>
+                        <p className="type-callout mt-2.5">
+                          <ReadAloudProse
+                            segmentId="understanding"
+                            partKey={`insight-detail-${idx}`}
+                            text={insight.detail}
+                          />
                         </p>
                       </div>
                     ))}
                   </div>
+                </motion.section>
+              )}
 
-                  {finalIteration && (
-                    <div className="mt-7 rounded-[20px] bg-[var(--apple-bg-secondary)] p-6 sm:p-7">
-                      <p className="type-caption text-[var(--apple-link)]">
-                        Selected Direction · {finalIteration.label} ({finalIteration.stage})
-                      </p>
-                      <p className="type-callout measure-prose mt-2.5 text-[var(--apple-label-primary)]">
-                        {finalIteration.decision}
-                      </p>
-                    </div>
-                  )}
-                </>
-              ) : (
-                <>
+              {/* 04. Design Approach (Full Story only) */}
+              {!isSkim && (
+                <motion.section
+                  id="approach"
+                  initial={{ opacity: 0, y: 14 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={VIEWPORT_REVEAL}
+                  transition={{ duration: 0.5, ease: EASE_APPLE }}
+                  className={`narrating-section narrating-section-divided ${chapterScrollMarginClass} border-t border-[var(--apple-separator)] pt-16 ${
+                    narratingChapterId === 'approach'
+                      ? 'narrating-section-active'
+                      : ''
+                  }`}
+                >
                   <div className="flex flex-wrap items-center gap-2.5">
                     <p
                       className={`type-eyebrow transition-colors duration-300 ${
-                        narratingChapterId === 'exploration'
+                        narratingChapterId === 'approach'
                           ? 'text-[var(--apple-link)]'
                           : 'text-[var(--apple-label-tertiary)]'
                       }`}
                     >
-                      05 · Exploration &amp; Iteration ·{' '}
-                      <span className="tabular-nums">
-                        {metrics.iterationStagesCount} stages
-                      </span>
+                      04 · Design Approach
                     </p>
-                    {narratingChapterId === 'exploration' && (
+                    {narratingChapterId === 'approach' && (
                       <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium tracking-[-0.008em] text-[var(--apple-link)]">
                         <MiniAudioEqualizer active={isAudioPlaying} />
                         <span>Listening</span>
@@ -974,303 +971,82 @@ export function CaseStudyPage({
                     )}
                   </div>
                   <h2 className="type-title-2 measure-title mt-2.5">
-                    {project.exploration.heading}
+                    <ReadAloudProse
+                      segmentId="approach"
+                      partKey="heading"
+                      text={project.approach.heading}
+                    />
                   </h2>
-                  <p className="type-body measure-prose mt-5">
-                    {project.exploration.intro}
-                  </p>
 
-                  {/* Rounded iOS Iteration Switcher */}
-                  <div className="mt-9 rounded-[20px] bg-[var(--apple-bg-secondary)] p-6 sm:p-8">
-                    <div
-                      role="tablist"
-                      aria-label="Design exploration iterations"
-                      className="apple-segmented"
-                    >
-                      {project.exploration.iterations.map((iter, idx) => {
-                        const selected = idx === activeIterationIndex;
-                        const total = project.exploration.iterations.length;
-                        return (
-                          <button
-                            key={iter.label}
-                            id={`iteration-tab-${project.slug}-${idx}`}
-                            type="button"
-                            role="tab"
-                            aria-selected={selected}
-                            aria-controls={`iteration-panel-${project.slug}`}
-                            tabIndex={selected ? 0 : -1}
-                            onClick={() => {
-                              if (activeIterationIndex !== idx) {
-                                playTick();
-                                setActiveIterationIndex(idx);
-                              }
-                            }}
-                            onKeyDown={(event) => {
-                              if (event.key === 'ArrowRight') {
-                                event.preventDefault();
-                                const next = (idx + 1) % total;
-                                playTick();
-                                setActiveIterationIndex(next);
-                                document
-                                  .getElementById(`iteration-tab-${project.slug}-${next}`)
-                                  ?.focus();
-                              } else if (event.key === 'ArrowLeft') {
-                                event.preventDefault();
-                                const prev = (idx - 1 + total) % total;
-                                playTick();
-                                setActiveIterationIndex(prev);
-                                document
-                                  .getElementById(`iteration-tab-${project.slug}-${prev}`)
-                                  ?.focus();
-                              }
-                            }}
-                            className={`apple-segmented-item px-4 py-1.5 text-[13px] ${
-                              selected
-                                ? 'text-[var(--apple-label-primary)]'
-                                : 'text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)]'
-                            }`}
-                          >
-                            {selected && (
-                              <motion.span
-                                layoutId={`iteration-pill-${project.slug}`}
-                                transition={SPRING_SEGMENT}
-                                className="apple-pill-shadow absolute inset-0 rounded-full bg-[var(--apple-control-thumb)]"
-                              />
-                            )}
-                            <span className="relative z-10">
-                              {iter.label}: {iter.stage}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
+                  <div className="prose-stack type-body measure-prose mt-6">
+                    {project.approach.paragraphs.map((p, idx) => (
+                      <p key={p}>
+                        <ReadAloudProse
+                          segmentId="approach"
+                          partKey={`p-${idx}`}
+                          text={p}
+                        />
+                      </p>
+                    ))}
+                  </div>
 
-                    <div
-                      id={`iteration-panel-${project.slug}`}
-                      role="tabpanel"
-                      aria-labelledby={`iteration-tab-${project.slug}-${activeIterationIndex}`}
-                      className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2"
-                    >
-                      <div className="apple-surface-subtle rounded-[20px] p-6">
-                        <p className="type-caption text-[var(--apple-label-tertiary)]">
-                          What was explored
-                        </p>
-                        <p className="mt-2.5 text-[15.5px] leading-[1.56] tracking-[-0.012em] text-[var(--apple-label-primary)]">
-                          {activeIteration.summary}
+                  <div className="mt-9 divide-y divide-[var(--apple-separator)] border-y border-[var(--apple-separator)]">
+                    {project.approach.principles.map((principle, idx) => (
+                      <div
+                        key={principle.title}
+                        className="grid grid-cols-1 gap-2.5 py-6 sm:grid-cols-12 sm:gap-8"
+                      >
+                        <div className="flex items-baseline gap-3 sm:col-span-5">
+                          <span className="type-caption tabular-nums text-[var(--apple-label-tertiary)]">
+                            0{idx + 1}
+                          </span>
+                          <h3 className="type-headline">
+                            <ReadAloudProse
+                              segmentId="approach"
+                              partKey={`principle-title-${idx}`}
+                              text={principle.title}
+                            />
+                          </h3>
+                        </div>
+                        <p className="type-callout measure-prose sm:col-span-7">
+                          <ReadAloudProse
+                            segmentId="approach"
+                            partKey={`principle-desc-${idx}`}
+                            text={principle.description}
+                          />
                         </p>
                       </div>
-                      <div className="apple-surface-subtle rounded-[20px] p-6">
-                        <p className="type-caption text-[var(--apple-link)]">
-                          Design decision
-                        </p>
-                        <p className="type-callout mt-2.5">
-                          {activeIteration.decision}
-                        </p>
-                      </div>
-                    </div>
+                    ))}
                   </div>
-                </>
-              )}
-            </motion.section>
-
-            {/* 06 (Full) / 04 (Skim): The Solution + Interactive Study + Genuine Inline Gallery */}
-            <motion.section
-              id="solution"
-              initial={{ opacity: 0, y: 14 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={VIEWPORT_REVEAL}
-              transition={{ duration: 0.5, ease: EASE_APPLE }}
-              className={`narrating-section narrating-section-divided ${chapterScrollMarginClass} border-t border-[var(--apple-separator)] pt-16 ${
-                narratingChapterId === 'solution'
-                  ? 'narrating-section-active'
-                  : ''
-              }`}
-            >
-              <div className="flex flex-wrap items-center gap-2.5">
-                <p
-                  className={`type-eyebrow transition-colors duration-300 ${
-                    narratingChapterId === 'solution'
-                      ? 'text-[var(--apple-link)]'
-                      : 'text-[var(--apple-label-tertiary)]'
-                  }`}
-                >
-                  {isSkim ? '04 · Prototype & Visuals' : '06 · The Solution'}
-                </p>
-                {narratingChapterId === 'solution' && (
-                  <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium tracking-[-0.008em] text-[var(--apple-link)]">
-                    <MiniAudioEqualizer active={isAudioPlaying} />
-                    <span>Listening</span>
-                  </span>
-                )}
-              </div>
-              <h2 className="type-title-2 measure-title mt-2.5">
-                {project.solution.heading}
-              </h2>
-              <p className="type-body measure-prose mt-5">
-                {project.solution.intro}
-              </p>
-
-              <div className="mt-9">
-                <div className="mb-4">
-                  <h3 className="type-title-3 text-[20px]">
-                    {project.solution.prototypeTitle}
-                  </h3>
-                  <p className="type-callout measure-prose mt-1.5">
-                    {project.solution.prototypeCaption}
-                  </p>
-                </div>
-                <CaseStudyPrototype kind={project.prototypeKind} />
-              </div>
-
-              {/* System Architecture Diagram / Design Token Demo */}
-              <CaseStudyDiagram kind={project.prototypeKind} />
-
-              <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2">
-                {project.solution.highlights.map((highlight) => (
-                  <div
-                    key={highlight.title}
-                    className="rounded-[20px] bg-[var(--apple-bg-secondary)] p-6 sm:p-7"
-                  >
-                    <h3 className="type-headline text-[18px]">
-                      {highlight.title}
-                    </h3>
-                    <p className="type-callout mt-2.5">{highlight.body}</p>
-                  </div>
-                ))}
-              </div>
-
-              {/* Inline Visual Gallery from genuine available project assets */}
-              {project.solution.gallery.length > 0 && (
-                <div className="mt-10">
-                  <p className="type-caption mb-4 text-[var(--apple-label-tertiary)]">
-                    Visual Study{' '}
-                    {project.solution.gallery.length > 1
-                      ? `· ${project.solution.gallery.length} plates`
-                      : 'Plate'}
-                  </p>
-                  <div
-                    className={
-                      project.solution.gallery.length === 1
-                        ? 'grid grid-cols-1 gap-5'
-                        : 'grid grid-cols-1 gap-5 sm:grid-cols-2'
-                    }
-                  >
-                    {project.solution.gallery.map((item) => {
-                      const lbIdx = getLightboxIndexForSrc(item.src);
-                      return (
-                        <figure key={item.id}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              playTap();
-                              setLightboxIndex(lbIdx);
-                            }}
-                            aria-label={`Inspect ${item.alt} full screen`}
-                            className="cursor-magnifier group relative block w-full overflow-hidden rounded-[20px] bg-[var(--apple-bg-secondary)] text-left ring-1 ring-inset ring-black/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--apple-bg)] dark:ring-white/[0.07]"
-                          >
-                            <div
-                              className={
-                                item.aspect === '16:9'
-                                  ? 'aspect-[16/9] w-full overflow-hidden'
-                                  : 'aspect-[4/3] w-full overflow-hidden'
-                              }
-                            >
-                              <img
-                                src={item.src}
-                                alt={item.alt}
-                                width={coverDims.width}
-                                height={coverDims.height}
-                                loading="lazy"
-                                decoding="async"
-                                referrerPolicy="no-referrer"
-                                className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.018]"
-                              />
-                            </div>
-                            <span
-                              aria-hidden="true"
-                              className="pointer-events-none absolute bottom-3.5 right-3.5 inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.16] bg-black/45 text-white/90 opacity-75 backdrop-blur-md transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-active:scale-95 sm:translate-y-1 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-visible:translate-y-0 sm:group-focus-visible:opacity-100 print:hidden"
-                            >
-                              <ZoomIn size={13.5} strokeWidth={1.75} />
-                            </span>
-                          </button>
-                          <figcaption className="mt-2.5 truncate text-[12px] font-normal leading-[1.35] tracking-[-0.005em] text-[var(--apple-label-tertiary)] opacity-75">
-                            {item.caption}
-                          </figcaption>
-                        </figure>
-                      );
-                    })}
-                  </div>
-                </div>
+                </motion.section>
               )}
 
-              {/* Before / After Comparator — rendered ONLY when genuine before/after assets exist */}
-              {project.beforeAfter && (
-                <div className="mt-10">
-                  <p className="type-caption mb-4 text-[var(--apple-label-tertiary)]">
-                    Before &amp; After Comparison
-                  </p>
-                  <BeforeAfterComparator
-                    beforeSrc={project.beforeAfter.beforeSrc}
-                    beforeAlt={project.beforeAfter.beforeAlt}
-                    beforeLabel={project.beforeAfter.beforeLabel}
-                    afterSrc={project.beforeAfter.afterSrc}
-                    afterAlt={project.beforeAfter.afterAlt}
-                    afterLabel={project.beforeAfter.afterLabel}
-                    caption={project.beforeAfter.caption}
-                  />
-                </div>
-              )}
-
-              {/* In Skim Mode (when no full-width brandShowcase splits below), offer one-click upgrade */}
-              {isSkim && !project.brandShowcase && (
-                <div className="mt-10 flex flex-col items-start justify-between gap-4 rounded-[20px] border border-[var(--apple-separator)] bg-[var(--apple-bg-secondary)] p-6 sm:flex-row sm:items-center print:hidden">
-                  <div>
-                    <p className="type-headline text-[16px]">
-                      Want the complete research, iterations, and reflections?
-                    </p>
-                    <p className="type-footnote mt-1 font-normal text-[var(--apple-label-secondary)]">
-                      Full Story includes all {metrics.chapterCount} chapters ({metrics.readMinutes} min read).
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleDepthChange('full')}
-                    className="apple-btn-primary shrink-0"
-                  >
-                    Read Full Story
-                  </button>
-                </div>
-              )}
-            </motion.section>
-
-            {/* Standard single-container flow for non-brand case studies */}
-            {!project.brandShowcase && (
-              <>
-                {/* 07. Reflections (Full Story only) */}
-                {!isSkim && (
-                  <motion.section
-                    id="reflections"
-                    initial={{ opacity: 0, y: 14 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={VIEWPORT_REVEAL}
-                    transition={{ duration: 0.5, ease: EASE_APPLE }}
-                    className={`narrating-section narrating-section-divided ${chapterScrollMarginClass} border-t border-[var(--apple-separator)] pt-16 ${
-                      narratingChapterId === 'reflections'
-                        ? 'narrating-section-active'
-                        : ''
-                    }`}
-                  >
+              {/* 05 (Full) / 03 (Skim): Key Decisions & Exploration */}
+              <motion.section
+                id="exploration"
+                initial={{ opacity: 0, y: 14 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={VIEWPORT_REVEAL}
+                transition={{ duration: 0.5, ease: EASE_APPLE }}
+                className={`narrating-section narrating-section-divided ${chapterScrollMarginClass} border-t border-[var(--apple-separator)] pt-16 ${
+                  narratingChapterId === 'exploration'
+                    ? 'narrating-section-active'
+                    : ''
+                }`}
+              >
+                {isSkim ? (
+                  <>
                     <div className="flex flex-wrap items-center gap-2.5">
                       <p
                         className={`type-eyebrow transition-colors duration-300 ${
-                          narratingChapterId === 'reflections'
+                          narratingChapterId === 'exploration'
                             ? 'text-[var(--apple-link)]'
                             : 'text-[var(--apple-label-tertiary)]'
                         }`}
                       >
-                        07 · Reflections &amp; Learnings
+                        03 · Key Design Decisions
                       </p>
-                      {narratingChapterId === 'reflections' && (
+                      {narratingChapterId === 'exploration' && (
                         <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium tracking-[-0.008em] text-[var(--apple-link)]">
                           <MiniAudioEqualizer active={isAudioPlaying} />
                           <span>Listening</span>
@@ -1278,41 +1054,480 @@ export function CaseStudyPage({
                       )}
                     </div>
                     <h2 className="type-title-2 measure-title mt-2.5">
-                      {project.reflections.heading}
+                      <ReadAloudProse
+                        segmentId="exploration"
+                        partKey="heading"
+                        text={project.exploration.heading}
+                      />
+                    </h2>
+
+                    <div className="mt-8 divide-y divide-[var(--apple-separator)] border-y border-[var(--apple-separator)]">
+                      {project.approach.principles.map((principle, idx) => (
+                        <div
+                          key={principle.title}
+                          className="grid grid-cols-1 gap-2 py-5 sm:grid-cols-12 sm:gap-8"
+                        >
+                          <div className="flex items-baseline gap-3 sm:col-span-5">
+                            <span className="type-caption tabular-nums text-[var(--apple-link)]">
+                              0{idx + 1}
+                            </span>
+                            <h3 className="type-headline">
+                              <ReadAloudProse
+                                segmentId="exploration"
+                                partKey={`principle-title-${idx}`}
+                                text={principle.title}
+                              />
+                            </h3>
+                          </div>
+                          <p className="type-callout measure-prose sm:col-span-7">
+                            <ReadAloudProse
+                              segmentId="exploration"
+                              partKey={`principle-desc-${idx}`}
+                              text={principle.description}
+                            />
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+
+                    {finalIteration && (
+                      <div className="mt-7 rounded-[20px] bg-[var(--apple-bg-secondary)] p-6 sm:p-7">
+                        <p className="type-caption text-[var(--apple-link)]">
+                          Selected Direction · {finalIteration.label} ({finalIteration.stage})
+                        </p>
+                        <p className="type-callout measure-prose mt-2.5 text-[var(--apple-label-primary)]">
+                          <ReadAloudProse
+                            segmentId="exploration"
+                            partKey="final-decision"
+                            text={finalIteration.decision}
+                          />
+                        </p>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <p
+                        className={`type-eyebrow transition-colors duration-300 ${
+                          narratingChapterId === 'exploration'
+                            ? 'text-[var(--apple-link)]'
+                            : 'text-[var(--apple-label-tertiary)]'
+                        }`}
+                      >
+                        05 · Exploration &amp; Iteration ·{' '}
+                        <span className="tabular-nums">
+                          {metrics.iterationStagesCount} stages
+                        </span>
+                      </p>
+                      {narratingChapterId === 'exploration' && (
+                        <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium tracking-[-0.008em] text-[var(--apple-link)]">
+                          <MiniAudioEqualizer active={isAudioPlaying} />
+                          <span>Listening</span>
+                        </span>
+                      )}
+                    </div>
+                    <h2 className="type-title-2 measure-title mt-2.5">
+                      <ReadAloudProse
+                        segmentId="exploration"
+                        partKey="heading"
+                        text={project.exploration.heading}
+                      />
                     </h2>
                     <p className="type-body measure-prose mt-5">
-                      {project.reflections.summary}
+                      <ReadAloudProse
+                        segmentId="exploration"
+                        partKey="intro"
+                        text={project.exploration.intro}
+                      />
                     </p>
 
-                    <div className="mt-9 rounded-[20px] bg-[var(--apple-bg-secondary)] p-7 sm:p-8">
-                      <p className="type-headline text-[15px]">Key takeaways</p>
-                      <ul className="measure-prose mt-4 space-y-3.5 text-[15.5px] leading-[1.58] tracking-[-0.011em] text-[var(--apple-label-secondary)]">
-                        {project.reflections.learnings.map((learning) => (
-                          <li key={learning} className="flex items-start gap-3">
-                            <span
-                              className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--apple-blue)]"
-                              aria-hidden="true"
-                            />
-                            <span>{learning}</span>
-                          </li>
-                        ))}
-                      </ul>
+                    {/* Rounded iOS Iteration Switcher */}
+                    <div className="mt-9 rounded-[20px] bg-[var(--apple-bg-secondary)] p-6 sm:p-8">
+                      <div
+                        role="tablist"
+                        aria-label="Design exploration iterations"
+                        className="apple-segmented"
+                      >
+                        {project.exploration.iterations.map((iter, idx) => {
+                          const selected = idx === activeIterationIndex;
+                          const total = project.exploration.iterations.length;
+                          return (
+                            <button
+                              key={iter.label}
+                              id={`iteration-tab-${project.slug}-${idx}`}
+                              type="button"
+                              role="tab"
+                              aria-selected={selected}
+                              aria-controls={`iteration-panel-${project.slug}`}
+                              tabIndex={selected ? 0 : -1}
+                              onClick={() => {
+                                if (activeIterationIndex !== idx) {
+                                  playTick();
+                                  setActiveIterationIndex(idx);
+                                }
+                              }}
+                              onKeyDown={(event) => {
+                                if (event.key === 'ArrowRight') {
+                                  event.preventDefault();
+                                  const next = (idx + 1) % total;
+                                  playTick();
+                                  setActiveIterationIndex(next);
+                                  document
+                                    .getElementById(`iteration-tab-${project.slug}-${next}`)
+                                    ?.focus();
+                                } else if (event.key === 'ArrowLeft') {
+                                  event.preventDefault();
+                                  const prev = (idx - 1 + total) % total;
+                                  playTick();
+                                  setActiveIterationIndex(prev);
+                                  document
+                                    .getElementById(`iteration-tab-${project.slug}-${prev}`)
+                                    ?.focus();
+                                }
+                              }}
+                              className={`apple-segmented-item px-4 py-1.5 text-[13px] ${
+                                selected
+                                  ? 'text-[var(--apple-label-primary)]'
+                                  : 'text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)]'
+                              }`}
+                            >
+                              {selected && (
+                                <motion.span
+                                  layoutId={`iteration-pill-${project.slug}`}
+                                  transition={SPRING_SEGMENT}
+                                  className="apple-pill-shadow absolute inset-0 rounded-full bg-[var(--apple-control-thumb)]"
+                                />
+                              )}
+                              <span className="relative z-10">
+                                {iter.label}: {iter.stage}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
 
-                      <p className="type-callout measure-prose mt-7 border-t border-[var(--apple-separator)] pt-5">
-                        <span className="font-semibold text-[var(--apple-label-primary)]">
-                          Looking ahead:{' '}
-                        </span>
-                        {project.reflections.nextDirections}
+                      <div
+                        id={`iteration-panel-${project.slug}`}
+                        role="tabpanel"
+                        aria-labelledby={`iteration-tab-${project.slug}-${activeIterationIndex}`}
+                        className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2"
+                      >
+                        <div className="apple-surface-subtle rounded-[20px] p-6">
+                          <p className="type-caption text-[var(--apple-label-tertiary)]">
+                            What was explored
+                          </p>
+                          <p className="mt-2.5 text-[15.5px] leading-[1.56] tracking-[-0.012em] text-[var(--apple-label-primary)]">
+                            <ReadAloudProse
+                              segmentId="exploration"
+                              partKey={`iter-summary-${activeIterationIndex}`}
+                              text={activeIteration.summary}
+                            />
+                          </p>
+                        </div>
+                        <div className="apple-surface-subtle rounded-[20px] p-6">
+                          <p className="type-caption text-[var(--apple-link)]">
+                            Design decision
+                          </p>
+                          <p className="type-callout mt-2.5">
+                            <ReadAloudProse
+                              segmentId="exploration"
+                              partKey={`iter-decision-${activeIterationIndex}`}
+                              text={activeIteration.decision}
+                            />
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </motion.section>
+
+              {/* 06 (Full) / 04 (Skim): The Solution + Interactive Study + Genuine Inline Gallery */}
+              <motion.section
+                id="solution"
+                initial={{ opacity: 0, y: 14 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={VIEWPORT_REVEAL}
+                transition={{ duration: 0.5, ease: EASE_APPLE }}
+                className={`narrating-section narrating-section-divided ${chapterScrollMarginClass} border-t border-[var(--apple-separator)] pt-16 ${
+                  narratingChapterId === 'solution'
+                    ? 'narrating-section-active'
+                    : ''
+                }`}
+              >
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <p
+                    className={`type-eyebrow transition-colors duration-300 ${
+                      narratingChapterId === 'solution'
+                        ? 'text-[var(--apple-link)]'
+                        : 'text-[var(--apple-label-tertiary)]'
+                    }`}
+                  >
+                    {isSkim ? '04 · Prototype & Visuals' : '06 · The Solution'}
+                  </p>
+                  {narratingChapterId === 'solution' && (
+                    <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium tracking-[-0.008em] text-[var(--apple-link)]">
+                      <MiniAudioEqualizer active={isAudioPlaying} />
+                      <span>Listening</span>
+                    </span>
+                  )}
+                </div>
+                <h2 className="type-title-2 measure-title mt-2.5">
+                  <ReadAloudProse
+                    segmentId="solution"
+                    partKey="heading"
+                    text={project.solution.heading}
+                  />
+                </h2>
+                <p className="type-body measure-prose mt-5">
+                  <ReadAloudProse
+                    segmentId="solution"
+                    partKey="intro"
+                    text={project.solution.intro}
+                  />
+                </p>
+
+                <div className="mt-9">
+                  <div className="mb-4">
+                    <h3 className="type-title-3 text-[20px]">
+                      <ReadAloudProse
+                        segmentId="solution"
+                        partKey="prototype-title"
+                        text={project.solution.prototypeTitle}
+                      />
+                    </h3>
+                    <p className="type-callout measure-prose mt-1.5">
+                      <ReadAloudProse
+                        segmentId="solution"
+                        partKey="prototype-caption"
+                        text={project.solution.prototypeCaption}
+                      />
+                    </p>
+                  </div>
+                  <CaseStudyPrototype kind={project.prototypeKind} />
+                </div>
+
+                {/* System Architecture Diagram / Design Token Demo */}
+                <CaseStudyDiagram kind={project.prototypeKind} />
+
+                <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2">
+                  {project.solution.highlights.map((highlight, idx) => (
+                    <div
+                      key={highlight.title}
+                      className="rounded-[20px] bg-[var(--apple-bg-secondary)] p-6 sm:p-7"
+                    >
+                      <h3 className="type-headline text-[18px]">
+                        <ReadAloudProse
+                          segmentId="solution"
+                          partKey={`highlight-title-${idx}`}
+                          text={highlight.title}
+                        />
+                      </h3>
+                      <p className="type-callout mt-2.5">
+                        <ReadAloudProse
+                          segmentId="solution"
+                          partKey={`highlight-body-${idx}`}
+                          text={highlight.body}
+                        />
                       </p>
                     </div>
-                  </motion.section>
+                  ))}
+                </div>
+
+                {/* Inline Visual Gallery from genuine available project assets */}
+                {project.solution.gallery.length > 0 && (
+                  <div className="mt-10">
+                    <p className="type-caption mb-4 text-[var(--apple-label-tertiary)]">
+                      Visual Study{' '}
+                      {project.solution.gallery.length > 1
+                        ? `· ${project.solution.gallery.length} plates`
+                        : 'Plate'}
+                    </p>
+                    <div
+                      className={
+                        project.solution.gallery.length === 1
+                          ? 'grid grid-cols-1 gap-5'
+                          : 'grid grid-cols-1 gap-5 sm:grid-cols-2'
+                      }
+                    >
+                      {project.solution.gallery.map((item) => {
+                        const lbIdx = getLightboxIndexForSrc(item.src);
+                        return (
+                          <figure key={item.id}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                playTap();
+                                setLightboxIndex(lbIdx);
+                              }}
+                              aria-label={`Inspect ${item.alt} full screen`}
+                              className="cursor-magnifier group relative block w-full overflow-hidden rounded-[20px] bg-[var(--apple-bg-secondary)] text-left ring-1 ring-inset ring-black/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--apple-bg)] dark:ring-white/[0.07]"
+                            >
+                              <div
+                                className={
+                                  item.aspect === '16:9'
+                                    ? 'aspect-[16/9] w-full overflow-hidden'
+                                    : 'aspect-[4/3] w-full overflow-hidden'
+                                }
+                              >
+                                <img
+                                  src={item.src}
+                                  alt={item.alt}
+                                  width={coverDims.width}
+                                  height={coverDims.height}
+                                  loading="lazy"
+                                  decoding="async"
+                                  referrerPolicy="no-referrer"
+                                  className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.018]"
+                                />
+                              </div>
+                              <span
+                                aria-hidden="true"
+                                className="pointer-events-none absolute bottom-3.5 right-3.5 inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.16] bg-black/45 text-white/90 opacity-75 backdrop-blur-md transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-active:scale-95 sm:translate-y-1 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-visible:translate-y-0 sm:group-focus-visible:opacity-100 print:hidden"
+                              >
+                                <ZoomIn size={13.5} strokeWidth={1.75} />
+                              </span>
+                            </button>
+                            <figcaption className="mt-2.5 truncate text-[12px] font-normal leading-[1.35] tracking-[-0.005em] text-[var(--apple-label-tertiary)] opacity-75">
+                              {item.caption}
+                            </figcaption>
+                          </figure>
+                        );
+                      })}
+                    </div>
+                  </div>
                 )}
 
-                {/* Quiet end-of-reading social sharing strip */}
-                <CaseStudyShareBar project={project} />
-              </>
-            )}
-          </div>
+                {/* Before / After Comparator — rendered ONLY when genuine before/after assets exist */}
+                {project.beforeAfter && (
+                  <div className="mt-10">
+                    <p className="type-caption mb-4 text-[var(--apple-label-tertiary)]">
+                      Before &amp; After Comparison
+                    </p>
+                    <BeforeAfterComparator
+                      beforeSrc={project.beforeAfter.beforeSrc}
+                      beforeAlt={project.beforeAfter.beforeAlt}
+                      beforeLabel={project.beforeAfter.beforeLabel}
+                      afterSrc={project.beforeAfter.afterSrc}
+                      afterAlt={project.beforeAfter.afterAlt}
+                      afterLabel={project.beforeAfter.afterLabel}
+                      caption={project.beforeAfter.caption}
+                    />
+                  </div>
+                )}
+
+                {/* In Skim Mode (when no full-width brandShowcase splits below), offer one-click upgrade */}
+                {isSkim && !project.brandShowcase && (
+                  <div className="mt-10 flex flex-col items-start justify-between gap-4 rounded-[20px] border border-[var(--apple-separator)] bg-[var(--apple-bg-secondary)] p-6 sm:flex-row sm:items-center print:hidden">
+                    <div>
+                      <p className="type-headline text-[16px]">
+                        Want the complete research, iterations, and reflections?
+                      </p>
+                      <p className="type-footnote mt-1 font-normal text-[var(--apple-label-secondary)]">
+                        Full Story includes all {metrics.chapterCount} chapters ({metrics.readMinutes} min read).
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDepthChange('full')}
+                      className="apple-btn-primary shrink-0"
+                    >
+                      Read Full Story
+                    </button>
+                  </div>
+                )}
+              </motion.section>
+
+              {/* Standard single-container flow for non-brand case studies */}
+              {!project.brandShowcase && (
+                <>
+                  {/* 07. Reflections (Full Story only) */}
+                  {!isSkim && (
+                    <motion.section
+                      id="reflections"
+                      initial={{ opacity: 0, y: 14 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={VIEWPORT_REVEAL}
+                      transition={{ duration: 0.5, ease: EASE_APPLE }}
+                      className={`narrating-section narrating-section-divided ${chapterScrollMarginClass} border-t border-[var(--apple-separator)] pt-16 ${
+                        narratingChapterId === 'reflections'
+                          ? 'narrating-section-active'
+                          : ''
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <p
+                          className={`type-eyebrow transition-colors duration-300 ${
+                            narratingChapterId === 'reflections'
+                              ? 'text-[var(--apple-link)]'
+                              : 'text-[var(--apple-label-tertiary)]'
+                          }`}
+                        >
+                          07 · Reflections &amp; Learnings
+                        </p>
+                        {narratingChapterId === 'reflections' && (
+                          <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium tracking-[-0.008em] text-[var(--apple-link)]">
+                            <MiniAudioEqualizer active={isAudioPlaying} />
+                            <span>Listening</span>
+                          </span>
+                        )}
+                      </div>
+                      <h2 className="type-title-2 measure-title mt-2.5">
+                        <ReadAloudProse
+                          segmentId="reflections"
+                          partKey="heading"
+                          text={project.reflections.heading}
+                        />
+                      </h2>
+                      <p className="type-body measure-prose mt-5">
+                        <ReadAloudProse
+                          segmentId="reflections"
+                          partKey="summary"
+                          text={project.reflections.summary}
+                        />
+                      </p>
+
+                      <div className="mt-9 rounded-[20px] bg-[var(--apple-bg-secondary)] p-7 sm:p-8">
+                        <p className="type-headline text-[15px]">Key takeaways</p>
+                        <ul className="measure-prose mt-4 space-y-3.5 text-[15.5px] leading-[1.58] tracking-[-0.011em] text-[var(--apple-label-secondary)]">
+                          {project.reflections.learnings.map((learning, idx) => (
+                            <li key={learning} className="flex items-start gap-3">
+                              <span
+                                className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--apple-blue)]"
+                                aria-hidden="true"
+                              />
+                              <span>
+                                <ReadAloudProse
+                                  segmentId="reflections"
+                                  partKey={`learning-${idx}`}
+                                  text={learning}
+                                />
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+
+                        <p className="type-callout measure-prose mt-7 border-t border-[var(--apple-separator)] pt-5">
+                          <span className="font-semibold text-[var(--apple-label-primary)]">
+                            Looking ahead:{' '}
+                          </span>
+                          <ReadAloudProse
+                            segmentId="reflections"
+                            partKey="next"
+                            text={project.reflections.nextDirections}
+                          />
+                        </p>
+                      </div>
+                    </motion.section>
+                  )}
+
+                  {/* Quiet end-of-reading social sharing strip */}
+                  <CaseStudyShareBar project={project} />
+                </>
+              )}
+            </div>
+          </ReadAloudSyncProvider>
         </div>
 
         {!project.brandShowcase && (
@@ -1540,64 +1755,89 @@ export function CaseStudyPage({
                 )}
 
                 {!isSkim && (
-                  <motion.section
-                    id="reflections"
-                    initial={{ opacity: 0, y: 14 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={VIEWPORT_REVEAL}
-                    transition={{ duration: 0.5, ease: EASE_APPLE }}
-                    className={`narrating-section narrating-section-divided ${chapterScrollMarginClass} border-t border-[var(--apple-separator)] pt-16 ${
-                      narratingChapterId === 'reflections'
-                        ? 'narrating-section-active'
-                        : ''
-                    }`}
+                  <ReadAloudSyncProvider
+                    segments={narrationSegments}
+                    snapshot={audioSnapshot}
+                    variant="v1"
+                    onSeekSentence={handleTranscriptSeek}
                   >
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <p
-                        className={`type-eyebrow transition-colors duration-300 ${
-                          narratingChapterId === 'reflections'
-                            ? 'text-[var(--apple-link)]'
-                            : 'text-[var(--apple-label-tertiary)]'
-                        }`}
-                      >
-                        07 · Reflections &amp; Learnings
+                    <motion.section
+                      id="reflections"
+                      initial={{ opacity: 0, y: 14 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={VIEWPORT_REVEAL}
+                      transition={{ duration: 0.5, ease: EASE_APPLE }}
+                      className={`narrating-section narrating-section-divided ${chapterScrollMarginClass} border-t border-[var(--apple-separator)] pt-16 ${
+                        narratingChapterId === 'reflections'
+                          ? 'narrating-section-active'
+                          : ''
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <p
+                          className={`type-eyebrow transition-colors duration-300 ${
+                            narratingChapterId === 'reflections'
+                              ? 'text-[var(--apple-link)]'
+                              : 'text-[var(--apple-label-tertiary)]'
+                          }`}
+                        >
+                          07 · Reflections &amp; Learnings
+                        </p>
+                        {narratingChapterId === 'reflections' && (
+                          <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium tracking-[-0.008em] text-[var(--apple-link)]">
+                            <MiniAudioEqualizer active={isAudioPlaying} />
+                            <span>Listening</span>
+                          </span>
+                        )}
+                      </div>
+                      <h2 className="type-title-2 measure-title mt-2.5">
+                        <ReadAloudProse
+                          segmentId="reflections"
+                          partKey="heading"
+                          text={project.reflections.heading}
+                        />
+                      </h2>
+                      <p className="type-body measure-prose mt-5">
+                        <ReadAloudProse
+                          segmentId="reflections"
+                          partKey="summary"
+                          text={project.reflections.summary}
+                        />
                       </p>
-                      {narratingChapterId === 'reflections' && (
-                        <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium tracking-[-0.008em] text-[var(--apple-link)]">
-                          <MiniAudioEqualizer active={isAudioPlaying} />
-                          <span>Listening</span>
-                        </span>
-                      )}
-                    </div>
-                    <h2 className="type-title-2 measure-title mt-2.5">
-                      {project.reflections.heading}
-                    </h2>
-                    <p className="type-body measure-prose mt-5">
-                      {project.reflections.summary}
-                    </p>
 
-                    <div className="mt-9 rounded-[20px] bg-[var(--apple-bg-secondary)] p-7 sm:p-8">
-                      <p className="type-headline text-[15px]">Key takeaways</p>
-                      <ul className="measure-prose mt-4 space-y-3.5 text-[15.5px] leading-[1.58] tracking-[-0.011em] text-[var(--apple-label-secondary)]">
-                        {project.reflections.learnings.map((learning) => (
-                          <li key={learning} className="flex items-start gap-3">
-                            <span
-                              className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--apple-blue)]"
-                              aria-hidden="true"
-                            />
-                            <span>{learning}</span>
-                          </li>
-                        ))}
-                      </ul>
+                      <div className="mt-9 rounded-[20px] bg-[var(--apple-bg-secondary)] p-7 sm:p-8">
+                        <p className="type-headline text-[15px]">Key takeaways</p>
+                        <ul className="measure-prose mt-4 space-y-3.5 text-[15.5px] leading-[1.58] tracking-[-0.011em] text-[var(--apple-label-secondary)]">
+                          {project.reflections.learnings.map((learning, idx) => (
+                            <li key={learning} className="flex items-start gap-3">
+                              <span
+                                className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--apple-blue)]"
+                                aria-hidden="true"
+                              />
+                              <span>
+                                <ReadAloudProse
+                                  segmentId="reflections"
+                                  partKey={`learning-${idx}`}
+                                  text={learning}
+                                />
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
 
-                      <p className="type-callout measure-prose mt-7 border-t border-[var(--apple-separator)] pt-5">
-                        <span className="font-semibold text-[var(--apple-label-primary)]">
-                          Looking ahead:{' '}
-                        </span>
-                        {project.reflections.nextDirections}
-                      </p>
-                    </div>
-                  </motion.section>
+                        <p className="type-callout measure-prose mt-7 border-t border-[var(--apple-separator)] pt-5">
+                          <span className="font-semibold text-[var(--apple-label-primary)]">
+                            Looking ahead:{' '}
+                          </span>
+                          <ReadAloudProse
+                            segmentId="reflections"
+                            partKey="next"
+                            text={project.reflections.nextDirections}
+                          />
+                        </p>
+                      </div>
+                    </motion.section>
+                  </ReadAloudSyncProvider>
                 )}
 
                 <CaseStudyShareBar project={project} />

@@ -45,10 +45,10 @@ interface HoverPillGeometry {
 
 const FILTER_OPTIONS: FilterOption[] = [
   { id: 'all', label: 'All Work', Icon: AnimatedAllWorkIcon },
-  { id: 'web-design', label: 'Web Design', Icon: AnimatedWebDesignIcon },
-  { id: 'saas', label: 'Web App', Icon: AnimatedSaasAppIcon },
-  { id: 'mobile-app', label: 'Mobile App', Icon: AnimatedMobileAppIcon },
-  { id: 'brand-identity', label: 'Brand Identity', Icon: AnimatedBrandIdentityIcon },
+  { id: 'web-design', label: 'Web', Icon: AnimatedWebDesignIcon },
+  { id: 'saas', label: 'SaaS', Icon: AnimatedSaasAppIcon },
+  { id: 'mobile-app', label: 'Mobile', Icon: AnimatedMobileAppIcon },
+  { id: 'brand-identity', label: 'Brand', Icon: AnimatedBrandIdentityIcon },
 ];
 
 const SORT_OPTIONS: { id: ProjectSort; label: string }[] = [

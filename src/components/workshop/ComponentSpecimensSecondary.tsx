@@ -48,6 +48,7 @@ import { CrumpledPaperSpecimen } from './CrumpledPaperSpecimen';
 import { DeskCopierSpecimen } from './DeskCopierSpecimen';
 import { TopMeshGradientSpecimen } from './TopMeshGradientSpecimen';
 import { ArchitecturalTransitionSpecimen } from './ArchitecturalTransitionSpecimen';
+import { WarpTextSpecimen } from './WarpTextSpecimen';
 import { ColophonDrawer } from '../ColophonDrawer';
 import { CursorFollowScope } from '../CursorFollowScope';
 import { Lightbox, type LightboxImage } from '../Lightbox';
@@ -1613,12 +1614,23 @@ function ReadAloudTranscriptSpecimen() {
     ? (snapshot?.progressRatio ?? 0)
     : previewRatio;
 
-  const handleSentenceSeek = (ratio: number) => {
+  const handleSentenceSeek = (
+    ratio: number,
+    _blockId?: string,
+    target?: {
+      segmentIndex: number;
+      sentenceIndex: number;
+      timeSec: number;
+      ratio: number;
+    },
+  ) => {
     playTick();
     setPreviewState('preview');
-    setPreviewRatio(ratio);
+    setPreviewRatio(target ? target.ratio : ratio);
     setSeekRequest({
-      timeSec: ratio * timeline.totalDurationSec,
+      timeSec: target ? target.timeSec : ratio * timeline.totalDurationSec,
+      segmentIndex: target?.segmentIndex,
+      sentenceIndex: target?.sentenceIndex,
       autoPlay: true,
       nonce: Date.now(),
     });
@@ -1686,6 +1698,11 @@ function ReadAloudTranscriptSpecimen() {
           isListening={effectiveListening}
           progressRatio={effectiveRatio}
           blocks={READ_ALOUD_SPECIMEN_BLOCKS}
+          segments={READ_ALOUD_SPECIMEN_SEGMENTS}
+          activeSegmentId={isLivePlaying ? snapshot?.activeSegmentId : undefined}
+          activeSentenceIndex={
+            isLivePlaying ? snapshot?.activeSentenceIndex : undefined
+          }
           onSeekProgress={handleSentenceSeek}
           autoScroll={autoScroll}
         />
@@ -1724,6 +1741,7 @@ function ReadAloudTranscriptSpecimen() {
           <AudioPlayer
             variant="contextual-floating"
             contextualDisplayMode="inline"
+            autoJumpOnChapterChange={false}
             title="StallSync Transcript Demo"
             segments={READ_ALOUD_SPECIMEN_SEGMENTS}
             onProgressChange={setSnapshot}
@@ -2096,6 +2114,8 @@ export function renderSecondarySpecimen({
       return <TopMeshGradientSpecimen />;
     case 'architectural-page-transition':
       return <ArchitecturalTransitionSpecimen />;
+    case 'warp-text':
+      return <WarpTextSpecimen />;
     case 'section-headers-dividers':
       return <SectionHeadersSpecimen />;
     case 'structured-tables-lists':

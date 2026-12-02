@@ -19,6 +19,7 @@ import {
 } from '../utils/floatingDock';
 import {
   buildNarrationTimeline,
+  buildTimelineSentences,
   buildWaveformProfile,
   clampAudioTime,
   computeCalibratedSpeechParams,
@@ -26,10 +27,12 @@ import {
   formatAudioTime,
   rankSpeechVoices,
   resolvePositionAtTime,
+  resolveSentencePositionAtTime,
   skipAudioTime,
   splitIntoSpeechChunks,
   type NarrationSegment,
   type RankedSpeechVoice,
+  type SegmentSentenceWindow,
   type SpeechVoiceProvider,
 } from '../utils/readAloud';
 import {
@@ -73,12 +76,17 @@ export interface AudioPlayerProgressSnapshot {
   isSpeakingChunk: boolean;
   activeSegmentId: string | null;
   activeSegmentIndex: number;
+  activeSentenceIndex: number;
+  activeGlobalSentenceIndex: number;
+  sentenceProgress: number;
   segmentProgress: number;
   rate: number;
 }
 
 export interface AudioPlayerSeekRequest {
   timeSec: number;
+  segmentIndex?: number;
+  sentenceIndex?: number;
   autoPlay?: boolean;
   nonce: number;
 }
@@ -96,6 +104,8 @@ export interface AudioPlayerProps {
   compressed?: boolean;
   /** Optional preview override for the contextual Jump to Speaker out-of-context state (used in Studio specimens). */
   forceOutOfContext?: boolean;
+  /** Automatically call onJumpToSection when playback crosses into the next chapter. Disable when sentence-level autoScroll handles calm viewport tracking. */
+  autoJumpOnChapterChange?: boolean;
   onActiveSectionChange?: (sectionId: string | null) => void;
   onJumpToSection?: (sectionId: string) => void;
   onPlaybackChange?: (playing: boolean) => void;
@@ -118,8 +128,8 @@ const PITCH_PRESETS = [
 
 const LEGACY_VOICE_STORAGE_KEY = 'portfolio_narration_voice_uri';
 const PREFS_STORAGE_KEY = 'portfolio_narration_voice_prefs_v2';
-const SENTENCE_PAUSE_MS = 135;
-const CHAPTER_PAUSE_MS = 380;
+const SENTENCE_PAUSE_MS = 95;
+const CHAPTER_PAUSE_MS = 320;
 
 interface StoredNarrationPrefs {
   voiceUri: string;
@@ -222,6 +232,7 @@ export function AudioPlayer({
   autoFloatOnScroll = false,
   compressed = false,
   forceOutOfContext,
+  autoJumpOnChapterChange = true,
   onActiveSectionChange,
   onJumpToSection,
   onPlaybackChange,
@@ -235,6 +246,10 @@ export function AudioPlayer({
   const dockId = useId();
   const mobileBarVisible = useMobileReadingBarVisible();
   const timeline = useMemo(() => buildNarrationTimeline(segments), [segments]);
+  const sentenceWindows = useMemo(
+    () => buildTimelineSentences(timeline),
+    [timeline],
+  );
   const waveformProfile = useMemo(
     () => buildWaveformProfile(segments, 44),
     [segments],
@@ -278,6 +293,7 @@ export function AudioPlayer({
   const activeUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   // Tracks when real Web Speech synthesis is driving progression vs muted/fallback timer
   const speechDrivenRef = useRef(false);
+  const boundaryDrivenRef = useRef(false);
   const chunkCeilingSecRef = useRef(0);
   const jumpSuppressUntilRef = useRef(0);
   const rate = PLAYBACK_RATES[rateIndex] ?? PLAYBACK_RATES[DEFAULT_RATE_INDEX];
@@ -287,10 +303,16 @@ export function AudioPlayer({
     () => resolvePositionAtTime(timeline, displayedTime),
     [timeline, displayedTime],
   );
-  const activeSegmentId = isPlaying ? activePosition?.segment.id ?? null : null;
+  const activeSentenceState = useMemo(
+    () => resolveSentencePositionAtTime(timeline, sentenceWindows, displayedTime),
+    [timeline, sentenceWindows, displayedTime],
+  );
+  const activeSegmentId = isPlaying
+    ? (activeSentenceState?.segmentId ?? activePosition?.segment.id ?? null)
+    : null;
   const observedSpeakerSegmentId =
     variant === 'contextual-floating'
-      ? (activePosition?.segment.id ?? null)
+      ? (activeSentenceState?.segmentId ?? activePosition?.segment.id ?? null)
       : activeSegmentId;
 
   const progressRatio =
@@ -419,6 +441,7 @@ export function AudioPlayer({
     clearScheduledSpeechTimer();
     activeUtteranceRef.current = null;
     speechDrivenRef.current = false;
+    boundaryDrivenRef.current = false;
     setIsSpeakingChunk(false);
 
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -433,9 +456,9 @@ export function AudioPlayer({
   }, [clearScheduledSpeechTimer]);
 
   /**
-   * Speaks sequentially from any timeline position using short sentence-aligned
-   * chunks with explicitly calibrated Google/Apple neural voice parameters
-   * (voice, lang, rate, pitch, volume) to eliminate robotic artifacts and cutoffs.
+   * Speaks sequentially sentence-window by sentence-window using calibrated
+   * Google/Apple neural voice parameters so active spoken sentence, timeline
+   * seconds, and rendered prose stay locked 1:1 with zero backward jumps.
    */
   const speakFromTime = useCallback(
     (
@@ -446,6 +469,8 @@ export function AudioPlayer({
       pitch = narrationPitch,
       voiceUri = selectedVoiceUri,
       initialDelayMs = 45,
+      explicitSegmentIndex?: number,
+      explicitSentenceIndex?: number,
     ) => {
       const wasActive =
         typeof window !== 'undefined' &&
@@ -456,40 +481,63 @@ export function AudioPlayer({
 
       if (muted || volume <= 0) {
         speechDrivenRef.current = false;
+        boundaryDrivenRef.current = false;
         setIsSpeakingChunk(false);
         return;
       }
 
       if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
         speechDrivenRef.current = false;
+        boundaryDrivenRef.current = false;
+        setIsSpeakingChunk(false);
+        return;
+      }
+
+      if (sentenceWindows.length === 0) {
+        speechDrivenRef.current = false;
+        boundaryDrivenRef.current = false;
         setIsSpeakingChunk(false);
         return;
       }
 
       const sessionId = speechSessionRef.current;
-      const startPos = resolvePositionAtTime(timeline, timeSec);
-      if (!startPos) {
-        speechDrivenRef.current = false;
-        setIsSpeakingChunk(false);
-        return;
+      let startWinIdx = -1;
+      if (
+        typeof explicitSegmentIndex === 'number' &&
+        typeof explicitSentenceIndex === 'number'
+      ) {
+        startWinIdx = sentenceWindows.findIndex(
+          (w) =>
+            w.segmentIndex === explicitSegmentIndex &&
+            w.sentenceIndex === explicitSentenceIndex,
+        );
+      }
+      if (startWinIdx === -1) {
+        const resolved = resolveSentencePositionAtTime(
+          timeline,
+          sentenceWindows,
+          timeSec,
+        );
+        startWinIdx = resolved ? resolved.window.globalSentenceIndex : 0;
       }
 
       speechDrivenRef.current = true;
       let activeVoice = resolveBestVoice(voiceUri);
       let usedLocalFallback = false;
 
-      const speakSegmentFromIndex = (
-        segmentIndex: number,
-        textOverride?: string,
-        segmentStartTimeSec?: number,
-        delayMs = 0,
+      const speakSentenceWindow = (
+        winIdx: number,
+        pauseBeforeMs: number,
+        didCrossSegment: boolean,
       ) => {
         if (sessionId !== speechSessionRef.current) return;
 
-        const segment = timeline.segments[segmentIndex];
-        if (!segment) {
+        const win: SegmentSentenceWindow | undefined = sentenceWindows[winIdx];
+        if (!win) {
           speechDrivenRef.current = false;
+          boundaryDrivenRef.current = false;
           setIsSpeakingChunk(false);
+          activeUtteranceRef.current = null;
           currentTimeRef.current = timeline.totalDurationSec;
           setCurrentTime(timeline.totalDurationSec);
           setIsPlaying(false);
@@ -497,41 +545,44 @@ export function AudioPlayer({
           return;
         }
 
-        const sourceText = (textOverride ?? segment.text).trim();
-        const chunks = splitIntoSpeechChunks(sourceText, 190);
-        if (chunks.length === 0) {
-          speakSegmentFromIndex(segmentIndex + 1, undefined, undefined, CHAPTER_PAUSE_MS);
+        const subChunks = splitIntoSpeechChunks(win.text, 190);
+        if (subChunks.length === 0) {
+          const nextWin = sentenceWindows[winIdx + 1];
+          const nextCrossed = Boolean(nextWin && nextWin.segmentIndex !== win.segmentIndex);
+          speakSentenceWindow(
+            winIdx + 1,
+            nextCrossed ? CHAPTER_PAUSE_MS : SENTENCE_PAUSE_MS,
+            nextCrossed,
+          );
           return;
         }
 
-        const totalChunkChars = Math.max(
+        const totalSubChars = Math.max(
           1,
-          chunks.reduce((sum, c) => sum + c.length, 0),
+          subChunks.reduce((sum, c) => sum + c.length, 0),
         );
-        const baseStartSec = segmentStartTimeSec ?? segment.startSec;
-        const remainingSpanSec = Math.max(1, segment.endSec - baseStartSec);
-
-        const chunkWindows: Array<{ startSec: number; endSec: number }> = [];
+        const winSpan = Math.max(0.15, win.endSec - win.startSec);
+        const subWindows: Array<{ startSec: number; endSec: number }> = [];
         let consumedChars = 0;
-        for (const chunk of chunks) {
-          const cStart =
-            baseStartSec + (consumedChars / totalChunkChars) * remainingSpanSec;
+        for (let i = 0; i < subChunks.length; i += 1) {
+          const chunk = subChunks[i];
+          const sStart = win.startSec + (consumedChars / totalSubChars) * winSpan;
           consumedChars += chunk.length;
-          const cEnd =
-            baseStartSec + (consumedChars / totalChunkChars) * remainingSpanSec;
-          chunkWindows.push({ startSec: cStart, endSec: cEnd });
+          const sEnd =
+            i === subChunks.length - 1
+              ? win.endSec
+              : win.startSec + (consumedChars / totalSubChars) * winSpan;
+          subWindows.push({ startSec: sStart, endSec: sEnd });
         }
 
-        onActiveSectionChange?.(segment.id);
-
-        const speakChunk = (chunkIdx: number, pauseBeforeMs: number) => {
+        const speakSubChunk = (subIdx: number, delayMs: number) => {
           if (sessionId !== speechSessionRef.current) return;
 
-          if (chunkIdx >= chunks.length) {
-            const nextSegmentIdx = segmentIndex + 1;
-            const nextSeg = timeline.segments[nextSegmentIdx];
-            if (!nextSeg) {
+          if (subIdx >= subChunks.length) {
+            const nextWin = sentenceWindows[winIdx + 1];
+            if (!nextWin) {
               speechDrivenRef.current = false;
+              boundaryDrivenRef.current = false;
               setIsSpeakingChunk(false);
               activeUtteranceRef.current = null;
               currentTimeRef.current = timeline.totalDurationSec;
@@ -541,28 +592,30 @@ export function AudioPlayer({
               return;
             }
 
+            const crossedSegment = nextWin.segmentIndex !== win.segmentIndex;
+            // Hold inside the finishing sentence tail during the inter-sentence pause
+            // so the next sentence never flashes early before its voice starts.
+            const tailHold = Math.max(win.startSec, win.endSec - 0.04);
+            const holdSec = Math.max(currentTimeRef.current, tailHold);
+            currentTimeRef.current = holdSec;
+            setCurrentTime(holdSec);
             setIsSpeakingChunk(false);
-            currentTimeRef.current = nextSeg.startSec;
-            setCurrentTime(nextSeg.startSec);
-            onActiveSectionChange?.(nextSeg.id);
-            onJumpToSection?.(nextSeg.id);
-            speakSegmentFromIndex(
-              nextSegmentIdx,
-              undefined,
-              nextSeg.startSec,
-              CHAPTER_PAUSE_MS,
+
+            speakSentenceWindow(
+              winIdx + 1,
+              crossedSegment ? CHAPTER_PAUSE_MS : SENTENCE_PAUSE_MS,
+              crossedSegment,
             );
             return;
           }
 
-          const win = chunkWindows[chunkIdx];
-          chunkCeilingSecRef.current = Math.max(win.startSec, win.endSec - 0.15);
+          const subWin = subWindows[subIdx];
+          const subText = subChunks[subIdx];
 
           const startUtterance = () => {
             if (sessionId !== speechSessionRef.current) return;
             try {
-              const chunkText = chunks[chunkIdx];
-              const utterance = new SpeechSynthesisUtterance(chunkText);
+              const utterance = new SpeechSynthesisUtterance(subText);
               const calibrated = computeCalibratedSpeechParams(
                 { rate: playbackRate, pitch, volume },
                 activeVoice,
@@ -578,29 +631,48 @@ export function AudioPlayer({
 
               utterance.onstart = () => {
                 if (sessionId !== speechSessionRef.current) return;
+                boundaryDrivenRef.current = false;
+                chunkCeilingSecRef.current = Math.max(
+                  subWin.startSec,
+                  subWin.endSec - 0.06,
+                );
                 setIsSpeakingChunk(true);
                 setSpeechPulseTick((t) => t + 1);
-                currentTimeRef.current = win.startSec;
-                setCurrentTime(win.startSec);
+                currentTimeRef.current = subWin.startSec;
+                setCurrentTime(subWin.startSec);
+                onActiveSectionChange?.(win.segmentId);
+                if (didCrossSegment && subIdx === 0 && autoJumpOnChapterChange) {
+                  onJumpToSection?.(win.segmentId);
+                }
               };
 
               utterance.onboundary = (event) => {
                 if (sessionId !== speechSessionRef.current) return;
+                boundaryDrivenRef.current = true;
                 setSpeechPulseTick((t) => t + 1);
-                if (typeof event.charIndex === 'number' && chunkText.length > 0) {
-                  const ratio = Math.min(1, Math.max(0, event.charIndex / chunkText.length));
-                  const mapped = win.startSec + ratio * (win.endSec - win.startSec);
-                  currentTimeRef.current = mapped;
-                  setCurrentTime(mapped);
+                if (typeof event.charIndex === 'number' && subText.length > 0) {
+                  const ratio = Math.min(1, Math.max(0, event.charIndex / subText.length));
+                  const mapped = subWin.startSec + ratio * (subWin.endSec - subWin.startSec);
+                  const ceiling = Math.max(subWin.startSec, subWin.endSec - 0.04);
+                  const monotonic = Math.max(
+                    currentTimeRef.current,
+                    Math.min(ceiling, mapped),
+                  );
+                  currentTimeRef.current = monotonic;
+                  setCurrentTime(monotonic);
                 }
               };
 
               utterance.onend = () => {
                 if (sessionId !== speechSessionRef.current) return;
+                boundaryDrivenRef.current = false;
                 setIsSpeakingChunk(false);
-                currentTimeRef.current = win.endSec;
-                setCurrentTime(win.endSec);
-                speakChunk(chunkIdx + 1, SENTENCE_PAUSE_MS);
+                if (subIdx + 1 < subChunks.length) {
+                  const nextSubStart = subWindows[subIdx + 1].startSec;
+                  currentTimeRef.current = nextSubStart;
+                  setCurrentTime(nextSubStart);
+                }
+                speakSubChunk(subIdx + 1, 0);
               };
 
               utterance.onerror = (event) => {
@@ -609,7 +681,6 @@ export function AudioPlayer({
                 if (err === 'interrupted' || err === 'canceled') {
                   return;
                 }
-                // If a cloud voice fails (e.g. offline), fall back once to best local voice
                 if (activeVoice && activeVoice.localService === false && !usedLocalFallback) {
                   usedLocalFallback = true;
                   const localCandidate = rankedVoices.find(
@@ -617,12 +688,13 @@ export function AudioPlayer({
                   )?.voice;
                   if (localCandidate) {
                     activeVoice = localCandidate;
-                    speakChunk(chunkIdx, 40);
+                    speakSubChunk(subIdx, 40);
                     return;
                   }
                 }
                 activeUtteranceRef.current = null;
                 speechDrivenRef.current = false;
+                boundaryDrivenRef.current = false;
                 setIsSpeakingChunk(false);
               };
 
@@ -631,32 +703,30 @@ export function AudioPlayer({
             } catch {
               activeUtteranceRef.current = null;
               speechDrivenRef.current = false;
+              boundaryDrivenRef.current = false;
               setIsSpeakingChunk(false);
             }
           };
 
-          if (pauseBeforeMs > 0) {
+          if (delayMs > 0) {
             clearScheduledSpeechTimer();
-            speechTimerRef.current = window.setTimeout(startUtterance, pauseBeforeMs);
+            speechTimerRef.current = window.setTimeout(startUtterance, delayMs);
           } else {
             startUtterance();
           }
         };
 
-        speakChunk(0, delayMs);
+        speakSubChunk(0, pauseBeforeMs);
       };
 
       const safeFlushDelay = Math.max(wasActive ? 45 : 0, initialDelayMs);
-      speakSegmentFromIndex(
-        startPos.segmentIndex,
-        startPos.remainingText,
-        timeSec,
-        safeFlushDelay,
-      );
+      onActiveSectionChange?.(sentenceWindows[startWinIdx].segmentId);
+      speakSentenceWindow(startWinIdx, safeFlushDelay, false);
     },
     [
       stopSpeech,
       timeline,
+      sentenceWindows,
       narrationMuted,
       narrationVolume,
       narrationPitch,
@@ -664,6 +734,7 @@ export function AudioPlayer({
       rankedVoices,
       resolveBestVoice,
       clearScheduledSpeechTimer,
+      autoJumpOnChapterChange,
       onActiveSectionChange,
       onJumpToSection,
     ],
@@ -711,8 +782,11 @@ export function AudioPlayer({
       progressRatio,
       isPlaying,
       isSpeakingChunk,
-      activeSegmentId: activePosition?.segment.id ?? null,
-      activeSegmentIndex: activePosition?.segmentIndex ?? 0,
+      activeSegmentId: activeSentenceState?.segmentId ?? activePosition?.segment.id ?? null,
+      activeSegmentIndex: activeSentenceState?.segmentIndex ?? activePosition?.segmentIndex ?? 0,
+      activeSentenceIndex: activeSentenceState?.sentenceIndex ?? 0,
+      activeGlobalSentenceIndex: activeSentenceState?.globalSentenceIndex ?? 0,
+      sentenceProgress: activeSentenceState?.sentenceProgress ?? 0,
       segmentProgress: activePosition?.segmentProgress ?? 0,
       rate,
     });
@@ -723,6 +797,7 @@ export function AudioPlayer({
     progressRatio,
     isPlaying,
     isSpeakingChunk,
+    activeSentenceState,
     activePosition,
     rate,
   ]);
@@ -780,9 +855,9 @@ export function AudioPlayer({
   }, [observedSpeakerSegmentId]);
 
   // Smooth scrubber ticker:
-  // - When real speech synthesis is speaking, gently interpolates INSIDE the
-  //   active sentence chunk (clamped below chunkCeilingSecRef) so it NEVER cuts
-  //   off a sentence or jumps chapters ahead of the narrator.
+  // - When real speech synthesis is speaking and firing word boundaries, let
+  //   onboundary drive intra-sentence timing directly. Otherwise gently nudge
+  //   only inside the active sentence ceiling so highlights never outrun speech.
   // - When muted or when speechSynthesis is unavailable, advances full timeline smoothly.
   useEffect(() => {
     if (!isPlaying || isDragging) return;
@@ -790,6 +865,9 @@ export function AudioPlayer({
     const tickMs = 150;
     const intervalId = window.setInterval(() => {
       if (speechDrivenRef.current) {
+        if (boundaryDrivenRef.current) {
+          return;
+        }
         const ceiling = chunkCeilingSecRef.current;
         if (currentTimeRef.current < ceiling) {
           const nudged = Math.min(
@@ -819,7 +897,11 @@ export function AudioPlayer({
       const pos = resolvePositionAtTime(timeline, next);
       if (pos) {
         onActiveSectionChange?.(pos.segment.id);
-        if (prevPos && pos.segmentIndex !== prevPos.segmentIndex) {
+        if (
+          autoJumpOnChapterChange &&
+          prevPos &&
+          pos.segmentIndex !== prevPos.segmentIndex
+        ) {
           onJumpToSection?.(pos.segment.id);
         }
       }
@@ -832,6 +914,7 @@ export function AudioPlayer({
     rate,
     timeline,
     stopSpeech,
+    autoJumpOnChapterChange,
     onActiveSectionChange,
     onJumpToSection,
   ]);
@@ -943,10 +1026,18 @@ export function AudioPlayer({
     if (lastSeekNonceRef.current === seekRequest.nonce) return;
     lastSeekNonceRef.current = seekRequest.nonce;
 
-    const clamped = clampAudioTime(
-      seekRequest.timeSec,
-      timeline.totalDurationSec,
-    );
+    const exactWin =
+      typeof seekRequest.segmentIndex === 'number' &&
+      typeof seekRequest.sentenceIndex === 'number'
+        ? sentenceWindows.find(
+            (w) =>
+              w.segmentIndex === seekRequest.segmentIndex &&
+              w.sentenceIndex === seekRequest.sentenceIndex,
+          )
+        : undefined;
+
+    const rawTarget = exactWin ? exactWin.startSec : seekRequest.timeSec;
+    const clamped = clampAudioTime(rawTarget, timeline.totalDurationSec);
     currentTimeRef.current = clamped;
     setCurrentTime(clamped);
     setHasInteracted(true);
@@ -954,7 +1045,9 @@ export function AudioPlayer({
     setShowFloatingDock(true);
 
     const pos = resolvePositionAtTime(timeline, clamped);
-    if (pos) {
+    if (exactWin) {
+      onActiveSectionChange?.(exactWin.segmentId);
+    } else if (pos) {
       onActiveSectionChange?.(pos.segment.id);
     }
 
@@ -969,6 +1062,8 @@ export function AudioPlayer({
         narrationPitch,
         selectedVoiceUri,
         90,
+        exactWin?.segmentIndex,
+        exactWin?.sentenceIndex,
       );
     } else if (isPlaying) {
       speakFromTime(
@@ -979,11 +1074,14 @@ export function AudioPlayer({
         narrationPitch,
         selectedVoiceUri,
         50,
+        exactWin?.segmentIndex,
+        exactWin?.sentenceIndex,
       );
     }
   }, [
     seekRequest,
     timeline,
+    sentenceWindows,
     isPlaying,
     rate,
     narrationMuted,

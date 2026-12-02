@@ -114,7 +114,9 @@ import {
   validateContactForm,
 } from './portfolio';
 import {
+  buildNarrationPartsSegment,
   buildNarrationTimeline,
+  buildTimelineSentences,
   buildWaveformProfile,
   clampAudioTime,
   computeCalibratedSpeechParams,
@@ -126,8 +128,10 @@ import {
   resolvePositionAtTime,
   resolveRatioForSentence,
   resolveSentenceAtRatio,
+  resolveSentencePositionAtTime,
   skipAudioTime,
   splitIntoSpeechChunks,
+  splitSegmentIntoSentences,
   splitTextIntoSentences,
 } from './readAloud';
 import {
@@ -1610,8 +1614,8 @@ test('Cycle 2 Stage 3: Component Library catalog covers all 8 categories, comple
   const experimentalItems = COMPONENT_LIBRARY_ITEMS.filter(
     (item) => item.status === 'experimental',
   );
-  assert.equal(COMPONENT_LIBRARY_ITEMS.length, 52);
-  assert.equal(productionItems.length, 51);
+  assert.equal(COMPONENT_LIBRARY_ITEMS.length, 53);
+  assert.equal(productionItems.length, 52);
   assert.equal(experimentalItems.length, 1);
   assert.equal(EXCLUDED_COMPONENTS.length, 5);
 
@@ -1689,6 +1693,11 @@ test('Cycle 2 Stage 3: Component Library catalog covers all 8 categories, comple
     query: 'TopMeshGradient',
   });
   assert.ok(topMeshMatches.some((item) => item.id === 'top-mesh-gradient'));
+
+  const warpTextMatches = filterComponentLibraryItems(COMPONENT_LIBRARY_ITEMS, {
+    query: 'WarpText',
+  });
+  assert.ok(warpTextMatches.some((item) => item.id === 'warp-text'));
 
   const archTransitionMatches = filterComponentLibraryItems(
     COMPONENT_LIBRARY_ITEMS,
@@ -2158,6 +2167,97 @@ test('ArchitecturalPageTransition 8-step timeline, staggered stroke specs, and s
   assert.ok(midStroke > 0 && midStroke < 102);
   assert.equal(computeStrokeScrubOffset(900, 320, 440), 0);
 });
+
+test('Category filter labels and project card categories are streamlined to Web, SaaS, Mobile, and Brand', () => {
+  const allowedCardLabels = new Set(['Web', 'SaaS', 'Mobile', 'Brand']);
+  const relatedFromStallSync = getRelatedProjects(PROJECTS, 'stallsync', 6);
+  const reasons = relatedFromStallSync.map((r) => r.reason).join(' | ');
+  assert.ok(!/Web Design|Web App|Mobile App|Brand Identity/.test(reasons));
+
+  for (const project of PROJECTS) {
+    const categories = project.cardCategories ?? [];
+    assert.ok(
+      categories.length > 0,
+      `${project.slug} must expose cardCategories`,
+    );
+    for (const label of categories) {
+      assert.ok(
+        allowedCardLabels.has(label),
+        `${project.slug} card category "${label}" must be one of Web, SaaS, Mobile, Brand`,
+      );
+    }
+  }
+});
+
+test('ReadAloud parts segments and timeline sentence windows stay 1:1 and monotonic across all case studies and design notes', () => {
+  for (const project of PROJECTS) {
+    for (const depth of ['skim', 'full'] as const) {
+      const segments = buildCaseStudyNarrationSegments(project, depth);
+      const timeline = buildNarrationTimeline(segments);
+      const windows = buildTimelineSentences(timeline);
+
+      let expectedCount = 0;
+      for (const seg of segments) {
+        const split = splitSegmentIntoSentences(seg);
+        assert.equal(
+          split.length,
+          seg.sentenceCount,
+          `${project.slug} (${depth}) segment ${seg.id} sentenceCount mismatch`,
+        );
+        expectedCount += seg.sentenceCount;
+      }
+
+      assert.equal(windows.length, expectedCount);
+      assert.equal(windows[0].startSec, 0);
+      assert.equal(
+        windows[windows.length - 1].endSec,
+        timeline.totalDurationSec,
+      );
+
+      for (let i = 0; i < windows.length; i += 1) {
+        const win = windows[i];
+        assert.equal(win.globalSentenceIndex, i);
+        assert.ok(win.endSec >= win.startSec);
+        if (i > 0) {
+          assert.ok(
+            win.startSec >= windows[i - 1].endSec - 1e-9,
+            `${project.slug} (${depth}) sentence window ${i} overlaps backward`,
+          );
+        }
+
+        const midSec = (win.startSec + win.endSec) / 2;
+        const resolved = resolveSentencePositionAtTime(timeline, windows, midSec);
+        assert.ok(resolved);
+        assert.equal(resolved.segmentId, win.segmentId);
+        assert.equal(resolved.sentenceIndex, win.sentenceIndex);
+        assert.equal(resolved.globalSentenceIndex, i);
+      }
+    }
+  }
+
+  for (const note of JOURNAL_NOTES) {
+    const segments = note.sections.map((section) =>
+      buildNarrationPartsSegment({
+        id: section.id,
+        num: section.num,
+        title: section.heading,
+        parts: [
+          { key: 'heading', text: section.heading },
+          ...section.paragraphs.map((text, idx) => ({ key: `p-${idx}`, text })),
+          ...(section.callout ? [{ key: 'callout', text: section.callout }] : []),
+        ],
+      }),
+    );
+    const timeline = buildNarrationTimeline(segments);
+    const windows = buildTimelineSentences(timeline);
+    const totalExpected = segments.reduce((sum, s) => sum + s.sentenceCount, 0);
+
+    assert.equal(windows.length, totalExpected);
+    assert.equal(windows[0].startSec, 0);
+    assert.equal(windows[windows.length - 1].endSec, timeline.totalDurationSec);
+  }
+});
+
 
 
 

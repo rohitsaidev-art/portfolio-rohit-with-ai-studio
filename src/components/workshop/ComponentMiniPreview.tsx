@@ -499,7 +499,7 @@ function renderTileSpecimen(
           {[
             ['Role', 'Lead UX'],
             ['Year', sampleProject.year],
-            ['Platform', 'Web App'],
+            ['Platform', 'Web'],
           ].map(([k, v]) => (
             <div key={k}>
               <p className="text-[10px] text-[var(--apple-label-tertiary)]">{k}</p>
@@ -519,7 +519,7 @@ function renderTileSpecimen(
               Product Design
             </span>
             <span aria-hidden="true">·</span>
-            <span>Web App</span>
+            <span>Web</span>
             <span aria-hidden="true">·</span>
             <span className="tabular-nums">2025</span>
           </div>
@@ -1109,6 +1109,33 @@ function renderTileSpecimen(
           <div className="relative z-10 space-y-1">
             <div className="h-2 w-28 rounded-full bg-[#181715]/75" />
             <div className="h-1.5 w-36 rounded-full bg-[#67625b]/35" />
+          </div>
+        </div>
+      );
+
+    case 'warp-text':
+      return (
+        <div className="relative flex h-[92px] w-[144px] items-center justify-center overflow-hidden rounded-[12px] border border-[var(--apple-separator)] bg-[var(--apple-surface-elevated)] shadow-2xs">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute h-[58px] w-[58px] rounded-full border border-[var(--apple-blue)]/25 bg-[radial-gradient(circle,rgba(0,113,227,0.12)_0%,rgba(0,113,227,0)_72%)]"
+          />
+          <div className="relative select-none font-display text-[22px] font-bold tracking-[-0.04em]">
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 translate-x-[-1.5px] text-cyan-500/45"
+            >
+              Warp
+            </span>
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 translate-x-[1.5px] text-rose-500/40"
+            >
+              Warp
+            </span>
+            <span className="relative text-[var(--apple-label-primary)]">
+              Warp
+            </span>
           </div>
         </div>
       );

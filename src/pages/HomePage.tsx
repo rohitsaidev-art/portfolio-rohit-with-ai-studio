@@ -5,7 +5,6 @@ import { SITE_CONFIG } from '../data/site';
 import { FeaturedWorkRail } from '../components/FeaturedWorkRail';
 import { StickyTestimonialsWall } from '../components/StickyTestimonialsWall';
 import { AboutJournalBook } from '../components/AboutJournalBook';
-import { CopyEmailButton } from '../components/CopyEmailButton';
 import { TechTextHeading } from '../components/TechTextHeading';
 import { ChevronRight } from 'lucide-react';
 import { EASE_APPLE, VIEWPORT_REVEAL } from '../utils/motion';
@@ -118,66 +117,6 @@ export function HomePage({ onNavigate }: HomePageProps) {
 
       {/* Organic Sticky-Note Wall — Uncategorized notes from collaborators, founders & friends */}
       <StickyTestimonialsWall />
-
-      {/* Contact Closing Section — Open Asymmetric Editorial Band */}
-      <section
-        aria-labelledby="contact-closing-heading"
-        className="bg-[var(--apple-bg)] py-20 sm:py-28"
-      >
-        <div className="mx-auto max-w-[1160px] px-5 sm:px-8">
-          <div className="grid grid-cols-1 gap-10 border-t border-[var(--apple-separator)] pt-12 lg:grid-cols-12 lg:items-end lg:gap-10">
-            <div className="lg:col-span-6">
-              <p className="type-eyebrow inline-flex items-center gap-2 text-[var(--editorial-accent-warm)]">
-                <span
-                  className="h-1.5 w-1.5 rounded-full bg-[var(--editorial-accent-warm)]"
-                  aria-hidden="true"
-                />
-                <span>{SITE_CONFIG.availabilityShort}</span>
-              </p>
-              <h2
-                id="contact-closing-heading"
-                className="type-title-1 mt-3 max-w-[16ch]"
-              >
-                {SITE_CONFIG.contactClosing.heading}
-              </h2>
-              <p className="type-lead measure-lead mt-4">
-                {SITE_CONFIG.contactClosing.body}
-              </p>
-            </div>
-
-            <div className="lg:col-span-6 lg:flex lg:flex-col lg:items-end">
-              <div className="flex flex-nowrap items-center gap-2.5 sm:gap-3">
-                <a
-                  href="/contact"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onNavigate('/contact');
-                  }}
-                  className="apple-btn-primary shrink-0 whitespace-nowrap !px-4 !text-[14px] sm:!px-5 sm:!text-[15px]"
-                >
-                  Start a project inquiry
-                </a>
-
-                <CopyEmailButton />
-              </div>
-
-              <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 text-[14px] font-medium text-[var(--apple-label-secondary)] lg:justify-end">
-                {SITE_CONFIG.socials.map((social) => (
-                  <a
-                    key={social.label}
-                    href={social.href}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="transition-colors duration-150 hover:text-[var(--apple-label-primary)]"
-                  >
-                    {social.label}
-                  </a>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
     </div>
   );
 }
