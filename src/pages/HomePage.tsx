@@ -84,7 +84,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
               as="span"
               text="Designing thoughtful"
               showLabels={false}
-              delayMs={enteredViaHalo ? 220 : 40}
+              delayMs={enteredViaHalo ? 140 : 40}
               onAppearComplete={() => setHeroAppearDone(true)}
               className="!font-medium"
             />
@@ -115,18 +115,18 @@ export function HomePage({ onNavigate }: HomePageProps) {
               as="span"
               text="digital products, end to end."
               showLabels={false}
-              delayMs={enteredViaHalo ? 400 : 200}
+              delayMs={enteredViaHalo ? 280 : 180}
               className="!font-medium"
             />
           </h1>
 
           <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
             <motion.p
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+              initial={prefersReducedMotion || enteredViaHalo ? false : { opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{
                 duration: 0.54,
-                delay: prefersReducedMotion ? 0 : enteredViaHalo ? 0.34 : 0.14,
+                delay: prefersReducedMotion || enteredViaHalo ? 0 : 0.14,
                 ease: EASE_APPLE,
               }}
               className="type-lead max-w-none"
@@ -174,11 +174,11 @@ export function HomePage({ onNavigate }: HomePageProps) {
 
       {/* Featured Work — Single Horizontally Scrollable 4-Card Row */}
       <motion.div
-        initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+        initial={prefersReducedMotion || enteredViaHalo ? false : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{
           duration: 0.62,
-          delay: prefersReducedMotion ? 0 : enteredViaHalo ? 0.28 : 0.1,
+          delay: prefersReducedMotion || enteredViaHalo ? 0 : 0.1,
           ease: EASE_APPLE,
         }}
         className="relative z-10"

@@ -39,13 +39,13 @@ export const DEFAULT_HALO_CONFIG: HaloConfig = {
   width: 220,
   flareMode: 'chromatic',
   flareColor: '#f5e35a',
-  tint: 0.34,
+  tint: 0.36,
   bend: {
     on: true,
-    push: 11,
-    split: 0.24,
-    bevel: 24,
-    edgeLight: 0.38,
+    push: 16,
+    split: 0.30,
+    bevel: 26,
+    edgeLight: 0.42,
     res: 12,
   },
   focus: {
@@ -316,43 +316,37 @@ export function createHaloBendController(
     return null;
   }
 
-  const packId = `halo-pack-${idSuffix}`;
   const bendId = `halo-bend-${idSuffix}`;
 
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('width', '0');
   svg.setAttribute('height', '0');
-  svg.style.position = 'absolute';
-  svg.style.pointerEvents = 'none';
+  svg.setAttribute('aria-hidden', 'true');
+  svg.style.cssText =
+    'position:fixed;top:0;left:0;width:0;height:0;pointer-events:none;overflow:hidden;';
 
-  const leftRect = `x="0" y="0" width="${w}" height="${h}"`;
-  const rightRect = `x="${w}" y="0" width="${w}" height="${h}"`;
-  const openFilter = (id: string) =>
-    `<filter id="${id}" x="0" y="0" width="200%" height="100%" color-interpolation-filters="sRGB" primitiveUnits="userSpaceOnUse">`;
+  const fullRect = `x="0" y="0" width="${w}" height="${h}"`;
   const makeChannelSplit = (scaleMul: number, ch: 0 | 1 | 2) => {
     const colVec = (idx: number) =>
       idx === ch ? ['1 0 0 0 0', '0 1 0 0 0', '0 0 1 0 0'][idx] : '0 0 0 0 0';
     return (
-      `<feDisplacementMap ${leftRect} in="SourceGraphic" in2="map" scale="${64 * scaleMul}" xChannelSelector="R" yChannelSelector="G" result="d${ch}"/>` +
-      `<feColorMatrix ${leftRect} in="d${ch}" type="matrix" values="${colVec(0)} ${colVec(1)} ${colVec(2)} 0 0 0 1 0" result="c${ch}"/>`
+      `<feDisplacementMap ${fullRect} in="SourceGraphic" in2="map" scale="${64 * scaleMul}" xChannelSelector="R" yChannelSelector="G" result="d${ch}"/>` +
+      `<feColorMatrix ${fullRect} in="d${ch}" type="matrix" values="${colVec(0)} ${colVec(1)} ${colVec(2)} 0 0 0 1 0" result="c${ch}"/>`
     );
   };
 
   const split = config.bend.split;
   svg.innerHTML =
-    openFilter(packId) +
-    `<feImage ${rightRect} preserveAspectRatio="none" href="data:image/bmp;base64,Qk06AAAAAAAAADYAAAAoAAAAAQAAAAEAAAABABgAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAgICAAA=="/>` +
-    `<feGaussianBlur ${rightRect} stdDeviation="8" result="map"/>` +
-    '<feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="map"/></feMerge></filter>' +
-    openFilter(bendId) +
-    `<feOffset ${leftRect} in="SourceGraphic" dx="${-w}" result="map"/>` +
+    `<filter id="${bendId}" ${fullRect} filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB" primitiveUnits="userSpaceOnUse">` +
+    `<feImage ${fullRect} preserveAspectRatio="none" href="data:image/bmp;base64,Qk06AAAAAAAAADYAAAAoAAAAAQAAAAEAAAABABgAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAgICAAA==" result="rawmap"/>` +
+    `<feGaussianBlur ${fullRect} in="rawmap" stdDeviation="3" result="map"/>` +
     makeChannelSplit(1 + split, 0) +
     makeChannelSplit(1, 1) +
     makeChannelSplit(1 - split, 2) +
-    `<feComposite ${leftRect} in="c0" in2="c1" operator="arithmetic" k2="1" k3="1" result="c01"/>` +
-    `<feComposite ${leftRect} in="c01" in2="c2" operator="arithmetic" k2="1" k3="1"/></filter>`;
+    `<feComposite ${fullRect} in="c0" in2="c1" operator="arithmetic" k2="1" k3="1" result="c01"/>` +
+    `<feComposite ${fullRect} in="c01" in2="c2" operator="arithmetic" k2="1" k3="1"/></filter>`;
 
-  document.documentElement.appendChild(svg);
+  (document.body ?? document.documentElement).appendChild(svg);
   const feImage = svg.querySelector('feImage');
 
   const res = Math.max(dpr > 1 ? 14 : 10, Math.round(config.bend.res));
@@ -380,7 +374,7 @@ export function createHaloBendController(
   const bandRadius = 3 * ringWidth;
 
   return {
-    filterCss: `url(#${packId}) url(#${bendId})`,
+    filterCss: `url(#${bendId})`,
     update(radiusPx: number, intensity: number) {
       if (destroyed || !feImage || decoding) return;
       const now = performance.now();
@@ -700,7 +694,7 @@ export function runFullPageHaloTransition(
   // Smooth decelerating radial curve so the wavefront takes its time across the hero
   // before feathering out past the far edges.
   const smoothSweepRadius = (s: number, endR: number) =>
-    endR * (1 - Math.pow(1 - Math.min(1, Math.max(0, s)), 2.85));
+    endR * (1 - Math.pow(1 - Math.min(1, Math.max(0, s)), 2.25));
 
   // Smooth fade-out envelope during the final 30% so the halo settles with zero pop
   const envelopeAt = (s: number): number => {
@@ -729,11 +723,25 @@ export function runFullPageHaloTransition(
     '--halo-feather': `${config.focus.feather}px`,
   };
 
+  // Apply base Halo properties on :root BEFORE snapshot & WAAPI keyframes so Chrome 158+
+  // compositor always resolves (ox, oy), feather, and SVG bend filter cleanly from frame 0.
+  root.style.setProperty('--halo-ox', maskProps['--halo-ox']);
+  root.style.setProperty('--halo-oy', maskProps['--halo-oy']);
+  root.style.setProperty('--halo-feather', maskProps['--halo-feather']);
+  root.style.setProperty('--halo-r', '0px');
+  root.style.setProperty('--halo-blur', '0px');
+  if (bendCtrl) {
+    root.style.setProperty('--halo-bend', bendCtrl.filterCss);
+  } else {
+    root.style.removeProperty('--halo-bend');
+  }
+
   const docWithVT = document as Document & {
     startViewTransition: (cb: () => void | Promise<void>) => ViewTransitionLike;
   };
 
   let rafId = 0;
+  let preReadyTimer = 0;
   let safetyTimer = 0;
   let stopped = false;
   const anims: Animation[] = [];
@@ -832,6 +840,7 @@ export function runFullPageHaloTransition(
   const cleanup = () => {
     if (stopped) return;
     stopped = true;
+    window.clearTimeout(preReadyTimer);
     window.clearTimeout(safetyTimer);
     window.removeEventListener('pointerdown', handleInterruptPointerDown, { capture: true });
     window.removeEventListener('pointermove', handleInterruptPointerMove, { capture: true });
@@ -841,6 +850,12 @@ export function runFullPageHaloTransition(
     canvas.remove();
     bendCtrl?.destroy();
     root.style.removeProperty('--halo-dur');
+    root.style.removeProperty('--halo-ox');
+    root.style.removeProperty('--halo-oy');
+    root.style.removeProperty('--halo-feather');
+    root.style.removeProperty('--halo-r');
+    root.style.removeProperty('--halo-blur');
+    root.style.removeProperty('--halo-bend');
     if (activeHaloCleanup === cleanup) {
       root.removeAttribute('data-halo-vt');
       activeHaloCleanup = null;
@@ -858,16 +873,23 @@ export function runFullPageHaloTransition(
   const vt = docWithVT.startViewTransition(updateDom);
   activeViewTransition = vt;
 
-  // Guard against paused/throttled tabs leaving a zombie View Transition behind
-  safetyTimer = window.setTimeout(() => {
+  // Pre-ready watchdog only fires if Chromium snapshot / lazy chunk stalls > 3.2s;
+  // once vt.ready resolves, safetyTimer gives the full effectiveDur sweep window!
+  preReadyTimer = window.setTimeout(() => {
     if (!stopped && activeViewTransition === vt) {
       cancelActiveHaloTransition();
     }
-  }, effectiveDur + 120);
+  }, 3200);
 
   vt.ready
     .then(() => {
       if (stopped) return;
+      window.clearTimeout(preReadyTimer);
+      safetyTimer = window.setTimeout(() => {
+        if (!stopped && activeViewTransition === vt) {
+          cancelActiveHaloTransition();
+        }
+      }, effectiveDur + 260);
       const addAnim = (pseudo: string, keyframes: Keyframe[], easing = 'linear') => {
         const anim = root.animate(keyframes, {
           duration: effectiveDur,
