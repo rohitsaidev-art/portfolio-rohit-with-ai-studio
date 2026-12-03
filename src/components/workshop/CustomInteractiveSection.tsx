@@ -17,6 +17,7 @@ import { ComponentMiniPreview } from './ComponentMiniPreview';
 import { FoldedLetterSpecimen } from './FoldedLetterSpecimen';
 import { CrumpledPaperSpecimen } from './CrumpledPaperSpecimen';
 import { DeskCopierSpecimen } from './DeskCopierSpecimen';
+import { ArchitecturalTransitionSpecimen } from './ArchitecturalTransitionSpecimen';
 import { HaloTransitionSpecimen } from './HaloTransitionSpecimen';
 import { InteractiveBookSpecimen } from './InteractiveBookSpecimen';
 import { PreloaderPlaygroundSpecimen } from './PreloaderPlaygroundSpecimen';
@@ -32,6 +33,8 @@ import {
 import type { LiquidLensAxis, LiquidLensOpticalConfig } from '../LiquidLens';
 
 export type CustomInteractiveId =
+  | 'halo-page-transition'
+  | 'architectural-page-transition'
   | 'folded-letter'
   | 'crumpled-paper'
   | 'interactive-book'
@@ -40,8 +43,7 @@ export type CustomInteractiveId =
   | 'desk-copier'
   | 'liquid-lens'
   | 'warp-text'
-  | 'apple-preloader'
-  | 'halo-page-transition';
+  | 'apple-preloader';
 
 interface CustomInteractiveEntry {
   id: CustomInteractiveId;
@@ -54,6 +56,26 @@ interface CustomInteractiveEntry {
 }
 
 const CUSTOM_INTERACTIVE_ITEMS: readonly CustomInteractiveEntry[] = [
+  {
+    id: 'halo-page-transition',
+    title: 'Halo Page Transition',
+    shortSubtitle: 'Live site-wide transition',
+    description:
+      'Tune the live site-wide chromatic wavefront, radial feather, blur, and flare settings with real View Transition triggers.',
+    specPath: '/design-system/components?component=halo-page-transition',
+    specLabel: 'Component spec',
+    miniPreviewId: 'halo-page-transition',
+  },
+  {
+    id: 'architectural-page-transition',
+    title: 'Architectural Transition',
+    shortSubtitle: '8-step blueprint veil',
+    description:
+      'Architectural drafting veil with calibrated datum lines, compass arcs, and timeline scrubber.',
+    specPath: '/design-system/components?component=architectural-page-transition',
+    specLabel: 'Component spec',
+    miniPreviewId: 'architectural-page-transition',
+  },
   {
     id: 'folded-letter',
     title: 'Tri-Fold 3D Letter',
@@ -142,16 +164,6 @@ const CUSTOM_INTERACTIVE_ITEMS: readonly CustomInteractiveEntry[] = [
     specPath: '/design-system/components?component=apple-preloader',
     specLabel: 'Component spec',
     miniPreviewId: 'apple-preloader',
-  },
-  {
-    id: 'halo-page-transition',
-    title: 'Halo Page Transition',
-    shortSubtitle: 'Live liquid lens sweep',
-    description:
-      'Tune the live site-wide chromatic wavefront, optical lens bend, RGB split, bevel, and feather settings with real View Transition triggers.',
-    specPath: '/design-system/components?component=halo-page-transition',
-    specLabel: 'Component spec',
-    miniPreviewId: 'halo-page-transition',
   },
 ];
 
@@ -670,6 +682,8 @@ export function CustomInteractiveSection({
         return <PreloaderPlaygroundSpecimen />;
       case 'halo-page-transition':
         return <HaloTransitionSpecimen />;
+      case 'architectural-page-transition':
+        return <ArchitecturalTransitionSpecimen />;
     }
   };
 
