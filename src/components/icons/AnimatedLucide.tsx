@@ -766,4 +766,68 @@ export function AnimatedMapPinIcon({
   );
 }
 
+/**
+ * Work Category — Experiments / Play Lab: rounded lab flask with soft duotone liquid fill
+ * and gentle tilt + rising bubble poise on hover, matching the category icon family.
+ */
+export function AnimatedExperimentsIcon({
+  size = 18,
+  className = '',
+  animate,
+  active = false,
+  strokeWidth = 1.7,
+}: AnimatedIconProps) {
+  const prefersReducedMotion = useReducedMotion();
+  const isEngaged = !prefersReducedMotion && (animate ?? active);
+
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`overflow-visible ${className}`}
+      aria-hidden="true"
+    >
+      <motion.g
+        initial={false}
+        animate={{
+          rotate: isEngaged ? -8 : 0,
+          y: isEngaged ? -0.6 : 0,
+        }}
+        style={{ originX: '12px', originY: '13px' }}
+        transition={{ duration: 0.24, ease: EASE_MICRO }}
+      >
+        <path
+          d="M9.5 3.5h5M10.5 3.5v4.8L5.6 17.2a2.4 2.4 0 0 0 2.1 3.5h8.6a2.4 2.4 0 0 0 2.1-3.5L13.5 8.3V3.5"
+          fill="currentColor"
+          fillOpacity="0.09"
+        />
+        <motion.path
+          d="M7.6 15.2c1.6-.9 3.1.9 4.4 0 1.4-.9 2.9.9 4.4 0"
+          strokeWidth={1.55}
+          initial={false}
+          animate={{ y: isEngaged ? -0.6 : 0 }}
+          transition={{ duration: 0.24, ease: EASE_MICRO }}
+        />
+        <motion.circle
+          cx="11.2"
+          cy="17.8"
+          r="0.7"
+          fill="currentColor"
+          stroke="none"
+          initial={false}
+          animate={{ y: isEngaged ? -1.4 : 0, opacity: isEngaged ? 1 : 0.7 }}
+          transition={{ duration: 0.24, ease: EASE_MICRO }}
+        />
+      </motion.g>
+    </svg>
+  );
+}
+
 

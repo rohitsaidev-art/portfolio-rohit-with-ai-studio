@@ -47,7 +47,7 @@ export function NotesPage({ onNavigate }: NotesPageProps) {
             className="type-display measure-title mt-3 [text-wrap:balance]"
           />
           <p className="type-lead measure-lead mt-5 [text-wrap:balance]">
-            Small tactile studies, paper physics, and WebGL craft built between product engagements, alongside short essays on the decisions behind them.
+            Tactile interfaces, paper physics, and WebGL studies built between product work—alongside notes on the details that make them feel alive.
           </p>
         </div>
       </section>

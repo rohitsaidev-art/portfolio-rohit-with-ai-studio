@@ -4,6 +4,7 @@ import {
   DEFAULT_BOOK_CUSTOMIZATION,
   generatePlaceholderBookAssets,
   type BookCustomizationConfig,
+  type BookPage1ArtworkMode,
   type GeneratedBookAssets,
 } from '../book/placeholderAssets';
 import { SITE_CONFIG } from '../data/site';
@@ -14,6 +15,7 @@ export interface AboutJournalBookProps {
   collapsedHeight?: number;
   caption?: string;
   customization?: Partial<BookCustomizationConfig>;
+  page1ArtworkMode?: BookPage1ArtworkMode;
 }
 
 export function AboutJournalBook({
@@ -21,6 +23,7 @@ export function AboutJournalBook({
   collapsedHeight,
   caption = 'Click to know more about me',
   customization,
+  page1ArtworkMode = 'painted',
 }: AboutJournalBookProps) {
   const [assets, setAssets] = useState<GeneratedBookAssets | null>(null);
 
@@ -46,6 +49,20 @@ export function AboutJournalBook({
   useEffect(() => {
     let active = true;
     let built = false;
+    let artworkImg: HTMLImageElement | null = null;
+
+    const loadArtwork = () =>
+      new Promise<HTMLImageElement | null>((resolve) => {
+        if (typeof Image === 'undefined') {
+          resolve(null);
+          return;
+        }
+        const img = new Image();
+        img.decoding = 'async';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = '/images/journal-watercolor.jpg';
+      });
 
     const buildAssets = () => {
       if (!active || built) return;
@@ -59,23 +76,27 @@ export function AboutJournalBook({
           ...mergedConfig,
           email: SITE_CONFIG.email,
           githubHref,
+          page1Artwork: artworkImg,
+          page1ArtworkMode,
         }),
       );
     };
 
     const fontsApi = typeof document !== 'undefined' ? document.fonts : null;
-    if (!fontsApi) {
-      buildAssets();
-      return () => {
-        active = false;
-      };
-    }
+    const artworkPromise = loadArtwork().then((img) => {
+      artworkImg = img;
+    });
 
-    const fallbackTimer = window.setTimeout(buildAssets, 450);
+    const fallbackTimer = window.setTimeout(buildAssets, 700);
     Promise.allSettled([
-      fontsApi.load('400 48px "Gochi Hand"'),
-      fontsApi.load('400 48px "Newsreader"'),
-      fontsApi.ready,
+      artworkPromise,
+      ...(fontsApi
+        ? [
+            fontsApi.load('400 48px "Gochi Hand"'),
+            fontsApi.load('400 48px "Newsreader"'),
+            fontsApi.ready,
+          ]
+        : []),
     ]).then(() => {
       window.clearTimeout(fallbackTimer);
       buildAssets();
@@ -85,7 +106,7 @@ export function AboutJournalBook({
       active = false;
       window.clearTimeout(fallbackTimer);
     };
-  }, [configSignature, mergedConfig]);
+  }, [configSignature, mergedConfig, page1ArtworkMode]);
 
   const handleEmailCopied = useCallback(() => {
     playSuccessChime();
@@ -130,7 +151,7 @@ export function AboutJournalBook({
       {caption && (
         <div
           aria-hidden="true"
-          className="pointer-events-none mt-1 flex items-end gap-1 select-none text-[var(--apple-label-tertiary)] opacity-80 sm:-ml-6 sm:-mt-36"
+          className="pointer-events-none mt-1 flex items-end gap-1 select-none text-[var(--apple-label-tertiary)] opacity-80 sm:ml-2 sm:-mt-36"
         >
           {/* Compact hand-drawn arc arrow pointing diagonally down-left directly at the book */}
           <svg

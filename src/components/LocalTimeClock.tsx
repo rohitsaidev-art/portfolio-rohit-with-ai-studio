@@ -269,7 +269,7 @@ export function HandDrawnDoodleIcon({
   switch (kind) {
     case 'paw':
       return (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
           <path d="M8.2 15.5c.4-2.1 2-3.4 3.8-3.4 1.9 0 3.4 1.3 3.7 3.4.3 1.7-1 3.1-2.5 2.7-.8-.2-1.6-.2-2.4 0-1.5.4-2.9-1-2.6-2.7Z" />
           <path d="M6.4 10.6c-.8.2-1.4-.6-1.2-1.6.2-1 .9-1.6 1.6-1.4.7.2 1.1 1 .9 2-.2.7-.6 1-1.3 1Z" />
           <path d="M10.1 8.1c-.7.1-1.2-.8-1-1.8.2-1 .8-1.7 1.5-1.6.7.1 1.1.9.9 1.9-.1.8-.6 1.4-1.4 1.5Z" />
@@ -280,7 +280,7 @@ export function HandDrawnDoodleIcon({
 
     case 'bowl':
       return (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
           <path d="M4.2 12.2c5.2-.5 10.4-.5 15.6 0-.4 4.2-3.3 6.8-7.8 6.8s-7.4-2.6-7.8-6.8Z" />
           <path d="M8.5 19h7" />
           <path d="M8.5 8.5c-.6-1.3.6-2.3.1-3.6" />
@@ -291,7 +291,7 @@ export function HandDrawnDoodleIcon({
 
     case 'moon':
       return (
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
           <path d="M14.5 4.2a7.8 7.8 0 1 0 5.6 12.8 6.4 6.4 0 0 1-5.6-12.8Z" />
           <path d="M16.5 6h3l-2.6 2.8h2.8" />
         </svg>
@@ -299,14 +299,14 @@ export function HandDrawnDoodleIcon({
 
     case 'bolt':
       return (
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
           <path d="M13.6 3.5L6.2 13.2h5.3l-1.3 7.3 7.6-9.8h-5.2l1-7.2Z" />
         </svg>
       );
 
     case 'brush':
       return (
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
           <path d="M18.6 4.4c1 .9.7 2.5-.6 3.9l-6.4 6.5-2.6-2.5 6.3-6.6c1.3-1.3 2.5-2 3.3-1.3Z" />
           <path d="M9 12.4c-2-.3-3.6 1-3.8 2.9-.2 1.2-1 2.2-2.2 2.7 1.6 1.2 4.1 1.4 5.9-.2 1.1-1 1.3-2.6.1-3.8" />
         </svg>
@@ -314,7 +314,7 @@ export function HandDrawnDoodleIcon({
 
     case 'coffee':
       return (
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
           <path d="M5 10.5h10.5v4.6a4.8 4.8 0 0 1-4.8 4.8H9.8A4.8 4.8 0 0 1 5 15.1v-4.6Z" />
           <path d="M15.5 11.4h1.9a2.1 2.1 0 0 1 0 4.2h-1.9" />
           <path d="M8.5 7.2c-.5-1.1.5-2 .1-3" />
@@ -325,7 +325,7 @@ export function HandDrawnDoodleIcon({
     case 'spark':
     default:
       return (
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
           <path d="M12 3.2c.4 4.2 1.8 7 8 8.4-6.2 1.2-7.6 3.8-8 9.2-.4-5.4-1.8-8-8-9.2 6.2-1.4 7.6-4.2 8-8.4Z" />
         </svg>
       );
@@ -336,12 +336,14 @@ function WackyClockTooltip({
   status,
   doodle,
   tooltipStyle = 'muted-whisper',
+  placement = 'top',
   forceVisible,
   children,
 }: {
   status: string;
   doodle: WackyDoodleId;
   tooltipStyle?: ClockTooltipStyleId;
+  placement?: 'top' | 'right';
   forceVisible?: boolean;
   children: ReactNode;
 }) {
@@ -364,9 +366,9 @@ function WackyClockTooltip({
       {children}
       <span
         role="tooltip"
-        data-placement="top"
+        data-placement={placement}
         data-visible={isShown ? 'true' : 'false'}
-        className={`apple-tooltip !inline-flex !items-center !gap-1.5 !px-3 !py-1.5 !whitespace-nowrap ${preset.surfaceClass} ${preset.inkClass}`}
+        className={`apple-tooltip !inline-flex !items-center !gap-2 !px-3 !py-1.5 !whitespace-nowrap ${preset.surfaceClass} ${preset.inkClass}`}
         style={{
           fontFamily: "'Gochi Hand', cursive",
           fontSize: preset.fontSize,
@@ -422,12 +424,13 @@ export function LocalTimeClock({
     const activeStyle = hoveredPreviewId ?? selectedHoverStyle;
     return (
       <div className="space-y-2">
-        <div className="type-footnote inline-flex flex-wrap items-center gap-2.5 font-normal text-[var(--apple-label-secondary)]">
-          <WackyClockTooltip
-            status={snapshot.wackyStatus}
-            doodle={snapshot.wackyDoodle}
-            tooltipStyle={activeStyle}
-          >
+        <WackyClockTooltip
+          status={snapshot.wackyStatus}
+          doodle={snapshot.wackyDoodle}
+          tooltipStyle={activeStyle}
+          placement="right"
+        >
+          <div className="inline-flex items-center gap-3 rounded-[16px] border border-[var(--apple-separator-subtle)] bg-[var(--apple-surface-elevated)]/75 px-3.5 py-2 shadow-2xs backdrop-blur-md">
             <LiveAnalogClockIcon
               hourDeg={snapshot.hourDeg}
               minuteDeg={snapshot.minuteDeg}
@@ -436,18 +439,16 @@ export function LocalTimeClock({
               styleVariant="obsidian-squircle"
               className="shrink-0 cursor-default drop-shadow-[0_1px_2px_rgba(0,0,0,0.14)]"
             />
-          </WackyClockTooltip>
-          <span>Hyderabad</span>
-          <span aria-hidden="true" className="text-[var(--apple-label-tertiary)]">
-            ·
-          </span>
-          <span className="tabular-nums font-semibold text-[var(--apple-label-primary)]">
-            {snapshot.timeString}
-          </span>
-          <span className="text-[var(--apple-label-tertiary)]">
-            ({snapshot.timezoneLabel})
-          </span>
-        </div>
+            <div className="flex flex-col leading-tight">
+              <span className="text-[11px] font-medium tracking-[0.02em] text-[var(--apple-label-tertiary)]">
+                Hyderabad · IST
+              </span>
+              <span className="mt-0.5 tabular-nums text-[14px] font-semibold tracking-[-0.015em] text-[var(--apple-label-primary)]">
+                {snapshot.timeString}
+              </span>
+            </div>
+          </div>
+        </WackyClockTooltip>
 
         {/* 5 interactive Gochi Hand hover-state iterations (shown in Component Library) */}
         {showHoverStyleSwitcher && (

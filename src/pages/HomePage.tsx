@@ -5,6 +5,7 @@ import { SITE_CONFIG } from '../data/site';
 import { CloudAtlas } from '../components/CloudAtlas';
 import { FeaturedWorkRail } from '../components/FeaturedWorkRail';
 import { StickyTestimonialsWall } from '../components/StickyTestimonialsWall';
+import { PlayExperimentsGallery } from '../components/PlayExperimentsGallery';
 import { DesignerPortrait } from '../components/DesignerPortrait';
 import { WarpTextHeading } from '../components/WarpText';
 import { isHaloTransitionActive } from '../transition/haloTransition';
@@ -35,7 +36,6 @@ const FEATURED_PROJECT_SLUGS = [
 export function HomePage({ onNavigate }: HomePageProps) {
   const prefersReducedMotion = useReducedMotion();
   const [enteredViaHalo] = useState(() => isHaloTransitionActive());
-  const [heroVideoShape, setHeroVideoShape] = useState<'rect' | 'pill'>('rect');
   const [heroAppearDone, setHeroAppearDone] = useState(() =>
     Boolean(prefersReducedMotion),
   );
@@ -160,14 +160,10 @@ export function HomePage({ onNavigate }: HomePageProps) {
               className="!font-medium"
             />
             <span
-              className={`relative mx-[0.22em] inline-block h-[0.92em] translate-y-[0.14em] overflow-hidden align-baseline bg-[var(--apple-bg-secondary)] shadow-[0_2px_10px_rgba(0,0,0,0.06)] transition-[opacity,transform,border-radius,width] duration-[480ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+              className={`relative mx-[0.22em] inline-block h-[0.92em] w-[1.72em] translate-y-[0.14em] overflow-hidden rounded-[0.26em] align-baseline bg-[var(--apple-bg-secondary)] shadow-[0_2px_10px_rgba(0,0,0,0.06)] transition-[opacity,transform] duration-[480ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
                 heroAppearDone
                   ? 'opacity-100 scale-100'
                   : 'opacity-0 scale-[0.94]'
-              } ${
-                heroVideoShape === 'pill'
-                  ? 'w-[1.82em] rounded-full'
-                  : 'w-[1.72em] rounded-[0.26em]'
               }`}
             >
               <video
@@ -191,7 +187,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
             />
           </h1>
 
-          <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+          <div className="mt-4">
             <motion.p
               initial={prefersReducedMotion || enteredViaHalo ? false : { opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -204,41 +200,6 @@ export function HomePage({ onNavigate }: HomePageProps) {
             >
               {SITE_CONFIG.hero.intro}
             </motion.p>
-
-            {/* Subtle shape preview toggle: Curved Rect vs Pill */}
-            <div
-              role="group"
-              aria-label="Hero video shape preview"
-              className="inline-flex items-center gap-2 text-[11px] tracking-[-0.005em] text-[#141416]/65 transition-opacity duration-200 hover:opacity-100 dark:text-[#ECE8E0]/70"
-            >
-              <button
-                type="button"
-                onClick={() => setHeroVideoShape('rect')}
-                aria-pressed={heroVideoShape === 'rect'}
-                className={`cursor-pointer transition-colors duration-150 ${
-                  heroVideoShape === 'rect'
-                    ? 'font-medium text-[#0A0A0B] underline underline-offset-4 dark:text-[#FAF8F6]'
-                    : 'hover:text-[#0A0A0B] dark:hover:text-[#FAF8F6]'
-                }`}
-              >
-                Rect
-              </button>
-              <span aria-hidden="true" className="opacity-40">
-                /
-              </span>
-              <button
-                type="button"
-                onClick={() => setHeroVideoShape('pill')}
-                aria-pressed={heroVideoShape === 'pill'}
-                className={`cursor-pointer transition-colors duration-150 ${
-                  heroVideoShape === 'pill'
-                    ? 'font-medium text-[#0A0A0B] underline underline-offset-4 dark:text-[#FAF8F6]'
-                    : 'hover:text-[#0A0A0B] dark:hover:text-[#FAF8F6]'
-                }`}
-              >
-                Pill
-              </button>
-            </div>
           </div>
         </div>
       </section>
@@ -264,7 +225,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
       {/* About Preview — Clean Primary Editorial Band with 3D Interactive Journal */}
       <section
         aria-labelledby="about-preview-heading"
-        className="bg-[var(--apple-bg)] py-24 sm:py-32"
+        className="relative z-20 overflow-visible bg-[var(--apple-bg)] py-24 sm:py-32"
       >
         <div className="mx-auto grid max-w-[1160px] grid-cols-1 items-center gap-12 px-5 sm:px-8 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-7">
@@ -344,6 +305,48 @@ export function HomePage({ onNavigate }: HomePageProps) {
 
       {/* Organic Sticky-Note Wall — Uncategorized notes from collaborators, founders & friends */}
       <StickyTestimonialsWall />
+
+      {/* Tactile & UX Experiments Showcase */}
+      <section
+        aria-labelledby="home-experiments-heading"
+        className="bg-[var(--apple-bg)] py-20 sm:py-24"
+      >
+        <div className="mx-auto max-w-[1160px] px-5 sm:px-8">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="type-eyebrow text-[var(--apple-label-secondary)]">
+                Interactive Lab
+              </p>
+              <h2
+                id="home-experiments-heading"
+                className="type-title-2 mt-2 [text-wrap:balance]"
+              >
+                Tactile studies &amp; interface experiments.
+              </h2>
+            </div>
+            <a
+              href="/play"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/play');
+              }}
+              className="apple-link group inline-flex items-center gap-1 text-[15px] font-medium tracking-[-0.014em] text-[var(--apple-link)]"
+            >
+              <span className="group-hover:underline">
+                Open the interactive lab
+              </span>
+              <ChevronRight
+                size={15}
+                strokeWidth={1.85}
+                aria-hidden="true"
+                className="transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1"
+              />
+            </a>
+          </div>
+
+          <PlayExperimentsGallery showIterationPicker={false} className="w-full" />
+        </div>
+      </section>
     </div>
   );
 }

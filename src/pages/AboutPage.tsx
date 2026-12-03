@@ -10,6 +10,7 @@ import {
   DEFAULT_BOOK_CUSTOMIZATION,
   type BookCoverTexture,
   type BookCustomizationConfig,
+  type BookPage1ArtworkMode,
 } from '../book/placeholderAssets';
 import { LocalTimeClock } from '../components/LocalTimeClock';
 import { AboutJournalBook } from '../components/AboutJournalBook';
@@ -17,16 +18,16 @@ import { DesignerPortrait } from '../components/DesignerPortrait';
 import { LifeMomentsMarquee } from '../components/LifeMomentsMarquee';
 import { AnimatedMapPinIcon } from '../components/icons/AnimatedLucide';
 import { WarpTextHeading } from '../components/WarpText';
-import { ArrowLeft, ArrowRight, Printer, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Download, SlidersHorizontal } from 'lucide-react';
 import { EASE_APPLE } from '../utils/motion';
-import { playTick } from '../utils/soundEngine';
+import { playSuccessChime, playTick } from '../utils/soundEngine';
 
 const LEATHER_STUDIO_TEXTURES: readonly { id: BookCoverTexture; label: string }[] = [
-  { id: 'leatherette', label: 'PU Leatherette' },
-  { id: 'pebble-leather', label: 'Pebble Hide' },
-  { id: 'saffiano', label: 'Saffiano PU' },
+  { id: 'leatherette', label: 'PU Leather' },
+  { id: 'pebble-leather', label: 'Pebble Grain' },
+  { id: 'pull-up', label: 'Real Leather' },
+  { id: 'saffiano', label: 'Saffiano' },
   { id: 'suede', label: 'Suede' },
-  { id: 'pull-up', label: 'Pull-Up' },
 ];
 
 interface AboutPageProps {
@@ -37,7 +38,10 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
   const prefersReducedMotion = useReducedMotion();
   const [activePrincipleIdx, setActivePrincipleIdx] = useState(0);
   const [portraitHovered, setPortraitHovered] = useState(false);
+  const [resumeSaved, setResumeSaved] = useState(false);
   const [showLeatherStudio, setShowLeatherStudio] = useState(false);
+  const [page1ArtworkMode, setPage1ArtworkMode] =
+    useState<BookPage1ArtworkMode>('painted');
   const [bookConfig, setBookConfig] = useState<BookCustomizationConfig>(() => ({
     ...DEFAULT_BOOK_CUSTOMIZATION,
   }));
@@ -53,11 +57,13 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
     return () => window.clearTimeout(timer);
   }, [bookConfig]);
 
-  const handlePrintResume = () => {
-    playTick();
+  const handleDownloadResume = () => {
+    playSuccessChime();
+    setResumeSaved(true);
     if (typeof window !== 'undefined' && typeof window.print === 'function') {
       window.print();
     }
+    window.setTimeout(() => setResumeSaved(false), 2200);
   };
 
   const handleSelectPrinciple = (index: number) => {
@@ -100,16 +106,29 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
 
           <button
             type="button"
-            onClick={handlePrintResume}
-            className="apple-btn-tonal !min-h-[44px] !px-4 !py-1.5 !text-[13px] sm:!min-h-[36px] print:hidden"
+            onClick={handleDownloadResume}
+            className={`apple-btn-tonal !min-h-[44px] !px-4 !py-1.5 !text-[13px] transition-[transform,background-color,color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.95] sm:!min-h-[36px] print:hidden ${
+              resumeSaved
+                ? '!bg-[var(--apple-blue)]/12 !text-[var(--apple-link)] shadow-[inset_0_0_0_1px_rgba(0,122,255,0.28)]'
+                : ''
+            }`}
           >
-            <Printer
-              size={14}
-              strokeWidth={1.75}
-              className="text-[var(--apple-link)]"
-              aria-hidden="true"
-            />
-            <span>Print Resume</span>
+            {resumeSaved ? (
+              <Check
+                size={14}
+                strokeWidth={2.2}
+                className="text-[var(--apple-link)]"
+                aria-hidden="true"
+              />
+            ) : (
+              <Download
+                size={14}
+                strokeWidth={1.75}
+                className="text-[var(--apple-link)]"
+                aria-hidden="true"
+              />
+            )}
+            <span>{resumeSaved ? 'Resume Saved' : 'Download Resume'}</span>
           </button>
         </div>
 
@@ -132,27 +151,60 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
           </div>
 
           <div className="flex flex-col items-center justify-center pt-2 lg:col-span-5 lg:pt-0 print:hidden">
-            <AboutJournalBook customization={debouncedBookConfig} />
+            <AboutJournalBook
+              customization={debouncedBookConfig}
+              page1ArtworkMode={page1ArtworkMode}
+            />
 
-            {/* Compact interactive Leatherette / Suede / PU texture tuner right on /about */}
+            {/* Compact interactive Leatherette / Suede / PU texture tuner + Page 1 V1/V2 switcher */}
             <div className="mt-2 flex flex-col items-center">
-              <button
-                type="button"
-                aria-expanded={showLeatherStudio}
-                onClick={() => {
-                  playTick();
-                  setShowLeatherStudio((v) => !v);
-                }}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--apple-separator-subtle)] bg-[var(--apple-surface-elevated)]/85 px-3 py-1 text-[11px] font-medium text-[var(--apple-label-secondary)] shadow-2xs transition-colors hover:border-[var(--apple-separator-strong)] hover:text-[var(--apple-label-primary)]"
-              >
-                <SlidersHorizontal size={11.5} strokeWidth={1.85} aria-hidden="true" />
-                <span>
-                  Leather Studio ·{' '}
-                  {LEATHER_STUDIO_TEXTURES.find((t) => t.id === bookConfig.coverTexture)?.label ??
-                    bookConfig.coverTexture}{' '}
-                  ({bookConfig.textureIntensity}%)
-                </span>
-              </button>
+              <div className="flex flex-wrap items-center justify-center gap-1.5">
+                <button
+                  type="button"
+                  aria-expanded={showLeatherStudio}
+                  onClick={() => {
+                    playTick();
+                    setShowLeatherStudio((v) => !v);
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--apple-separator-subtle)] bg-[var(--apple-surface-elevated)]/85 px-3 py-1 text-[11px] font-medium text-[var(--apple-label-secondary)] shadow-2xs transition-colors hover:border-[var(--apple-separator-strong)] hover:text-[var(--apple-label-primary)]"
+                >
+                  <SlidersHorizontal size={11.5} strokeWidth={1.85} aria-hidden="true" />
+                  <span>
+                    Leather Studio ·{' '}
+                    {LEATHER_STUDIO_TEXTURES.find((t) => t.id === bookConfig.coverTexture)?.label ??
+                      bookConfig.coverTexture}{' '}
+                    ({bookConfig.textureIntensity}%)
+                  </span>
+                </button>
+
+                <div
+                  role="group"
+                  aria-label="Page 1 artwork style"
+                  className="inline-flex items-center gap-0.5 rounded-full border border-[var(--apple-separator-subtle)] bg-[var(--apple-surface-elevated)]/85 p-0.5 shadow-2xs"
+                >
+                  {(['painted', 'sticker'] as const).map((mode) => {
+                    const active = page1ArtworkMode === mode;
+                    return (
+                      <button
+                        key={mode}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => {
+                          playTick();
+                          setPage1ArtworkMode(mode);
+                        }}
+                        className={`cursor-pointer rounded-full px-2.5 py-0.5 text-[10.5px] font-medium transition-colors ${
+                          active
+                            ? 'bg-[var(--apple-bg-secondary)] text-[var(--apple-label-primary)]'
+                            : 'text-[var(--apple-label-tertiary)] hover:text-[var(--apple-label-primary)]'
+                        }`}
+                      >
+                        {mode === 'painted' ? 'V1 · Painted' : 'V2 · Sticker'}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
               {showLeatherStudio && (
                 <div className="mt-2.5 w-full max-w-[330px] space-y-2.5 rounded-[16px] border border-[var(--apple-separator)] bg-[var(--apple-surface-elevated)]/95 p-3 shadow-[var(--shadow-apple-subtle)] backdrop-blur-md">

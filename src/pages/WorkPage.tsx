@@ -3,11 +3,13 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Check, ChevronDown } from 'lucide-react';
 import { PROJECTS, type CaseStudyProject } from '../data/projects';
 import { ProjectCard } from '../components/ProjectCard';
+import { PlayExperimentsGallery } from '../components/PlayExperimentsGallery';
 import { CursorFollowScope } from '../components/CursorFollowScope';
 import { WarpTextHeading } from '../components/WarpText';
 import {
   AnimatedAllWorkIcon,
   AnimatedBrandIdentityIcon,
+  AnimatedExperimentsIcon,
   AnimatedMobileAppIcon,
   AnimatedSaasAppIcon,
   AnimatedSortIcon,
@@ -25,8 +27,10 @@ interface WorkPageProps {
   onNavigate: (path: string) => void;
 }
 
+type WorkPageFilter = ProjectFilter | 'experiments';
+
 interface FilterOption {
-  id: ProjectFilter;
+  id: WorkPageFilter;
   label: string;
   Icon: React.ComponentType<{
     size?: number;
@@ -49,6 +53,7 @@ const FILTER_OPTIONS: FilterOption[] = [
   { id: 'mobile-app', label: 'Mobile', Icon: AnimatedMobileAppIcon },
   { id: 'web-design', label: 'Web', Icon: AnimatedWebDesignIcon },
   { id: 'brand-identity', label: 'Brand', Icon: AnimatedBrandIdentityIcon },
+  { id: 'experiments', label: 'Experiments', Icon: AnimatedExperimentsIcon },
 ];
 
 const SORT_OPTIONS: { id: ProjectSort; label: string }[] = [
@@ -59,13 +64,13 @@ const SORT_OPTIONS: { id: ProjectSort; label: string }[] = [
 
 export function WorkPage({ onNavigate }: WorkPageProps) {
   const prefersReducedMotion = useReducedMotion();
-  const [activeFilter, setActiveFilter] = useState<ProjectFilter>('all');
-  const [hoveredFilter, setHoveredFilter] = useState<ProjectFilter | null>(null);
+  const [activeFilter, setActiveFilter] = useState<WorkPageFilter>('all');
+  const [hoveredFilter, setHoveredFilter] = useState<WorkPageFilter | null>(null);
   const [sortBy, setSortBy] = useState<ProjectSort>('featured');
   const [sortOpen, setSortOpen] = useState(false);
 
   const filterListRef = useRef<HTMLDivElement | null>(null);
-  const filterButtonRefs = useRef<Partial<Record<ProjectFilter, HTMLButtonElement | null>>>({});
+  const filterButtonRefs = useRef<Partial<Record<WorkPageFilter, HTMLButtonElement | null>>>({});
   const [pillRect, setPillRect] = useState<{
     left: number;
     width: number;
@@ -143,7 +148,7 @@ export function WorkPage({ onNavigate }: WorkPageProps) {
 
   const handleFilterEnter = (
     event: React.PointerEvent<HTMLButtonElement> | React.FocusEvent<HTMLButtonElement>,
-    id: ProjectFilter,
+    id: WorkPageFilter,
   ) => {
     if ('pointerType' in event && !isFineHoverPointer()) return;
     setHoveredFilter(id);
@@ -171,11 +176,13 @@ export function WorkPage({ onNavigate }: WorkPageProps) {
 
   const visibleProjects = useMemo(
     () =>
-      queryProjects(PROJECTS, {
-        filter: activeFilter,
-        searchQuery: '',
-        sort: sortBy,
-      }),
+      activeFilter === 'experiments'
+        ? []
+        : queryProjects(PROJECTS, {
+            filter: activeFilter,
+            searchQuery: '',
+            sort: sortBy,
+          }),
     [activeFilter, sortBy],
   );
 
@@ -184,7 +191,7 @@ export function WorkPage({ onNavigate }: WorkPageProps) {
   const activeSortLabel =
     SORT_OPTIONS.find((opt) => opt.id === sortBy)?.label ?? 'Featured';
 
-  const handleSelectFilter = (nextFilter: ProjectFilter) => {
+  const handleSelectFilter = (nextFilter: WorkPageFilter) => {
     if (activeFilter === nextFilter) return;
     hasInteractedRef.current = true;
     playTick();
@@ -422,7 +429,17 @@ export function WorkPage({ onNavigate }: WorkPageProps) {
           {/* Mindful 3-Column Archive — Seamless Empty <-> Grid Transitions & Measured Eased Reflow */}
           <div className="mt-10 min-h-[420px]">
             <AnimatePresence mode="wait" initial={false}>
-              {visibleProjects.length === 0 ? (
+              {activeFilter === 'experiments' ? (
+                <motion.div
+                  key="ux-studies-grid"
+                  initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, transition: { duration: 0.22, ease: EASE_EXIT } }}
+                  transition={{ duration: 0.36, ease: EASE_APPLE }}
+                >
+                  <PlayExperimentsGallery showIterationPicker={false} className="w-full" />
+                </motion.div>
+              ) : visibleProjects.length === 0 ? (
                 <motion.div
                   key={`empty-${activeFilter}`}
                   initial={
@@ -550,6 +567,22 @@ export function WorkPage({ onNavigate }: WorkPageProps) {
                 </CursorFollowScope>
               )}
             </AnimatePresence>
+
+            {activeFilter === 'all' && (
+              <div className="mt-20 border-t border-[var(--apple-separator-subtle)] pt-14">
+                <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+                  <div>
+                    <p className="type-eyebrow text-[var(--apple-label-secondary)]">
+                      UX Studies
+                    </p>
+                    <h2 className="type-title-2 mt-2 [text-wrap:balance]">
+                      Interactive craft &amp; tactile explorations.
+                    </h2>
+                  </div>
+                </div>
+                <PlayExperimentsGallery showIterationPicker={false} className="w-full" />
+              </div>
+            )}
           </div>
         </div>
       </section>

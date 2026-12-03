@@ -602,7 +602,7 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
     };
   })();
 
-  let stickerPhase: 'waiting' | 'sticking' | 'done' = 'waiting';
+  let stickerPhase: 'waiting' | 'sticking' | 'done' = 'done';
   let stickerStartMs = 0;
 
   function finishSticker() {

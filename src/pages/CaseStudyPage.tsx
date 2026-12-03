@@ -26,7 +26,12 @@ import { BeforeAfterComparator } from '../components/BeforeAfterComparator';
 import { MobileReadingBar } from '../components/MobileReadingBar';
 import { TableOfContents } from '../components/TableOfContents';
 import { WarpTextHeading } from '../components/WarpText';
-import { ZoomIn } from 'lucide-react';
+import { Check, ZoomIn } from 'lucide-react';
+import {
+  AnimatedCopyIcon,
+  AnimatedFileTextIcon,
+} from '../components/icons/AnimatedLucide';
+import { SITE_CONFIG } from '../data/site';
 import {
   getCaseStudyMetrics,
   getRelatedProjects,
@@ -44,13 +49,86 @@ import {
   resolveActiveSectionId,
   scrollToElementById,
 } from '../utils/scroll';
-import { playTap, playTick } from '../utils/soundEngine';
+import { playSuccessChime, playTap, playTick } from '../utils/soundEngine';
 import { showToast } from '../utils/toast';
 import { EASE_APPLE, SPRING_SEGMENT, VIEWPORT_REVEAL } from '../utils/motion';
 import {
   getActiveCaseStudyTransition,
   subscribeCaseStudyTransition,
 } from '../utils/caseStudyTransition';
+
+function TocQuickActions({ onNavigate }: { onNavigate: (path: string) => void }) {
+  const [copied, setCopied] = useState(false);
+  const [emailHovered, setEmailHovered] = useState(false);
+  const [resumeHovered, setResumeHovered] = useState(false);
+
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(SITE_CONFIG.email);
+      playSuccessChime();
+      setCopied(true);
+      showToast({ message: `Copied ${SITE_CONFIG.email}`, tone: 'success' });
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      playTick();
+    }
+  };
+
+  const handleResumeClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    playTick();
+    onNavigate('/about');
+  };
+
+  return (
+    <div className="mt-5 border-t border-[var(--apple-separator-subtle)] pt-3.5">
+      <div className="flex items-center gap-2 text-[11.5px] tracking-[-0.008em] text-[var(--apple-label-tertiary)]">
+        <button
+          type="button"
+          onClick={handleCopyEmail}
+          onMouseEnter={() => setEmailHovered(true)}
+          onMouseLeave={() => setEmailHovered(false)}
+          onFocus={() => setEmailHovered(true)}
+          onBlur={() => setEmailHovered(false)}
+          className="inline-flex cursor-pointer items-center gap-1.5 transition-colors duration-200 hover:text-[var(--apple-label-primary)]"
+        >
+          {copied ? (
+            <Check size={12.5} strokeWidth={2.1} className="shrink-0 text-[var(--apple-link)]" aria-hidden="true" />
+          ) : (
+            <AnimatedCopyIcon
+              size={12.5}
+              strokeWidth={1.75}
+              active={emailHovered}
+              className="shrink-0"
+            />
+          )}
+          <span>{copied ? 'Copied!' : 'Copy email'}</span>
+        </button>
+
+        <span aria-hidden="true" className="opacity-40">·</span>
+
+        <a
+          href="/about"
+          onClick={handleResumeClick}
+          onMouseEnter={() => setResumeHovered(true)}
+          onMouseLeave={() => setResumeHovered(false)}
+          onFocus={() => setResumeHovered(true)}
+          onBlur={() => setResumeHovered(false)}
+          className="inline-flex items-center gap-1.5 transition-colors duration-200 hover:text-[var(--apple-label-primary)]"
+        >
+          <AnimatedFileTextIcon
+            size={12.5}
+            strokeWidth={1.75}
+            active={resumeHovered}
+            className="shrink-0"
+          />
+          <span>Resume</span>
+        </a>
+      </div>
+    </div>
+  );
+}
 
 interface CaseStudyPageProps {
   project: CaseStudyProject;
@@ -740,6 +818,7 @@ export function CaseStudyPage({
                   layoutNamespace={`case-${project.slug}-${readingDepth}`}
                   scrollIndexLineStyle="micro"
                 />
+                <TocQuickActions onNavigate={onNavigate} />
               </div>
             </aside>
           )}
@@ -1766,6 +1845,7 @@ export function CaseStudyPage({
                       layoutNamespace={`case-${project.slug}-${readingDepth}-closing`}
                       scrollIndexLineStyle="micro"
                     />
+                    <TocQuickActions onNavigate={onNavigate} />
                   </div>
                 </aside>
               )}

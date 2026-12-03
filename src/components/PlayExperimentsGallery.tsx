@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { X } from 'lucide-react';
+import { ArrowUpRight, X } from 'lucide-react';
 import { FoldedLetter, DEFAULT_LETTER_BODY } from '../letter/FoldedLetter';
 import { CrumpledPaper } from '../crumpled/CrumpledPaper';
 import { DEFAULT_CRUMPLED_LETTER_DATA_URL } from '../crumpled/defaultLetterArtwork';
@@ -31,9 +31,12 @@ type PlayExperimentId =
   | 'ipod-player'
   | 'desk-copier';
 
+type GridHoverIteration = 'v1' | 'v2' | 'v3';
+
 interface PlayExperimentItem {
   id: PlayExperimentId;
   title: string;
+  techTag: string;
   byline: string;
   miniPreviewId: string;
 }
@@ -43,6 +46,7 @@ const PLAY_EXPERIMENT_ROWS: readonly (readonly PlayExperimentItem[])[] = [
     {
       id: 'folded-letter',
       title: 'Tri-Fold Letter',
+      techTag: 'CSS 3D · Spring',
       byline:
         'A three-panel A4 paper sheet engineered in pure CSS 3D with staggered damped-spring hinges, subtle ink bleed-through, and pointer-tracked tilt. Click the folded letter to open it flat.',
       miniPreviewId: 'folded-letter',
@@ -50,13 +54,15 @@ const PLAY_EXPERIMENT_ROWS: readonly (readonly PlayExperimentItem[])[] = [
     {
       id: 'crumpled-paper',
       title: 'Crumpled Paper',
+      techTag: 'WebGL2 · Cloth',
       byline:
         'Real-time WebGL2 vertex cloth simulation unfolding a hand-crumpled paper ball into an archival print while retaining residual crease memory under directional raking light. Hover or tap to unfold.',
       miniPreviewId: 'crumpled-paper',
     },
     {
       id: 'interactive-book',
-      title: 'Field Journal 3D',
+      title: 'Personal Journal 3D',
+      techTag: 'WebGL2 · Paper Curl',
       byline:
         'Tactile two-page WebGL2 sketchbook bound in espresso leatherette with real-time spring page curl, Gochi Hand marginalia, and interactive cover inspection. Click to open and flip spreads.',
       miniPreviewId: 'interactive-book',
@@ -66,6 +72,7 @@ const PLAY_EXPERIMENT_ROWS: readonly (readonly PlayExperimentItem[])[] = [
     {
       id: 'cassette-player',
       title: 'Cassette Deck',
+      techTag: 'Web Audio · Reels',
       byline:
         'Braun-inspired analog tape player with synchronized dual spinning reels, chapter scrubbing, and Web Audio synthesis built without external audio files. Press play or scrub along the chapters.',
       miniPreviewId: 'cassette-player',
@@ -73,6 +80,7 @@ const PLAY_EXPERIMENT_ROWS: readonly (readonly PlayExperimentItem[])[] = [
     {
       id: 'ipod-player',
       title: 'iPod Classic',
+      techTag: 'WebGL2 · Click Wheel',
       byline:
         'Anodized aluminum Click Wheel player rendered with a live WebGL2 brushed metal shell, responsive rotary scrubbing, and a working nested music hierarchy. Drag the wheel or press Menu.',
       miniPreviewId: 'ipod-player',
@@ -80,6 +88,7 @@ const PLAY_EXPERIMENT_ROWS: readonly (readonly PlayExperimentItem[])[] = [
     {
       id: 'desk-copier',
       title: 'JB·01 Desk Copier',
+      techTag: 'Tactile · Stepper Audio',
       byline:
         'Miniature desktop photocopier that scans a contact card and extrudes freshly printed archival sheets with mechanical stepper-motor Web Audio acoustics. Press Start or drag the card onto the glass.',
       miniPreviewId: 'desk-copier',
@@ -207,6 +216,7 @@ function LiveExperimentStage({ id }: { id: PlayExperimentId }) {
 interface ExperimentBoxProps {
   item: PlayExperimentItem;
   colIndex: number;
+  iteration: GridHoverIteration;
   isExpanded: boolean;
   isSiblingYielding: boolean;
   isRevealed: boolean;
@@ -218,6 +228,7 @@ interface ExperimentBoxProps {
 function ExperimentBox({
   item,
   colIndex,
+  iteration,
   isExpanded,
   isSiblingYielding,
   isRevealed,
@@ -226,6 +237,7 @@ function ExperimentBox({
   onClose,
 }: ExperimentBoxProps) {
   const boxRef = useRef<HTMLDivElement | null>(null);
+  const [spotlight, setSpotlight] = useState({ x: 50, y: 50, active: false });
 
   useEffect(() => {
     const el = boxRef.current;
@@ -271,6 +283,17 @@ function ExperimentBox({
     }
   };
 
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (iteration !== 'v3' || isExpanded) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    setSpotlight({
+      x: ((e.clientX - rect.left) / rect.width) * 100,
+      y: ((e.clientY - rect.top) / rect.height) * 100,
+      active: true,
+    });
+  };
+
   return (
     <div
       ref={boxRef}
@@ -281,12 +304,16 @@ function ExperimentBox({
       aria-expanded={isExpanded}
       onClick={handleBoxClick}
       onKeyDown={handleKeyDown}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={() => {
+        if (spotlight.active) setSpotlight((prev) => ({ ...prev, active: false }));
+      }}
       style={{
         transitionDelay: isRevealed ? '0ms' : `${colIndex * 85}ms`,
       }}
       className={[
         'group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-[28px] border',
-        'transition-[flex-grow,flex-basis,min-height,opacity,transform,border-color,background-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]',
+        'transition-[flex-grow,flex-basis,min-height,opacity,transform,border-color,background-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]',
         isRevealed
           ? 'translate-y-0 opacity-100'
           : 'pointer-events-none translate-y-8 opacity-0',
@@ -294,10 +321,25 @@ function ExperimentBox({
           ? 'min-h-[520px] border-[var(--apple-separator-strong)] bg-[var(--apple-surface-elevated)] sm:min-h-[560px] lg:flex-[2.5_1_0%]'
           : isSiblingYielding
             ? 'min-h-[280px] cursor-pointer border-[var(--apple-separator-subtle)] bg-[var(--apple-bg-secondary)]/65 opacity-70 hover:border-[var(--apple-separator-strong)] hover:opacity-95 sm:min-h-[320px] lg:min-h-[560px] lg:flex-[0.62_1_0%]'
-            : 'min-h-[360px] cursor-pointer border-[var(--apple-separator)] bg-[var(--apple-bg-secondary)]/72 hover:border-[var(--apple-separator-strong)] hover:bg-[var(--apple-bg-secondary)] sm:min-h-[400px] lg:min-h-[420px] lg:flex-[1_1_0%]',
+            : iteration === 'v3'
+              ? 'min-h-[340px] cursor-pointer border-[var(--apple-separator-subtle)] bg-[var(--apple-surface-elevated)]/92 shadow-[0_4px_20px_-8px_rgba(0,0,0,0.06)] hover:-translate-y-1.5 hover:border-[var(--apple-separator-strong)] hover:shadow-[0_18px_38px_-14px_rgba(0,0,0,0.14)] sm:min-h-[380px] lg:min-h-[400px] lg:flex-[1_1_0%]'
+              : iteration === 'v2'
+                ? 'min-h-[340px] cursor-pointer border-[var(--apple-separator)] bg-[var(--apple-surface-elevated)]/80 hover:-translate-y-1 hover:border-[var(--apple-separator-strong)] hover:bg-[var(--apple-surface-elevated)] hover:shadow-[0_12px_30px_-12px_rgba(0,0,0,0.12)] sm:min-h-[380px] lg:min-h-[400px] lg:flex-[1_1_0%]'
+                : 'min-h-[360px] cursor-pointer border-[var(--apple-separator)] bg-[var(--apple-bg-secondary)]/72 hover:border-[var(--apple-separator-strong)] hover:bg-[var(--apple-bg-secondary)] sm:min-h-[400px] lg:min-h-[420px] lg:flex-[1_1_0%]',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--apple-blue)]',
       ].join(' ')}
     >
+      {/* V3 cursor-tracking spotlight aura */}
+      {iteration === 'v3' && !isExpanded && (
+        <div
+          aria-hidden="true"
+          style={{
+            opacity: spotlight.active ? 1 : 0,
+            background: `radial-gradient(280px circle at ${spotlight.x}% ${spotlight.y}%, rgba(0, 122, 255, 0.08), transparent 70%)`,
+          }}
+          className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+        />
+      )}
       {/* Top-right quiet Close control (only mounted when expanded) */}
       <AnimatePresence>
         {isExpanded && (
@@ -345,7 +387,11 @@ function ExperimentBox({
             className={`flex w-full items-center justify-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
               isSiblingYielding
                 ? 'scale-[0.82] opacity-80'
-                : 'scale-[1.18] sm:scale-[1.28] group-hover:scale-[1.33]'
+                : iteration === 'v3'
+                  ? 'scale-[1.06] sm:scale-[1.12] group-hover:scale-[1.18] group-hover:-rotate-[1.5deg]'
+                  : iteration === 'v2'
+                    ? 'scale-[1.06] sm:scale-[1.12] group-hover:scale-[1.16] group-hover:-translate-y-1'
+                    : 'scale-[1.18] sm:scale-[1.28] group-hover:scale-[1.33]'
             }`}
           >
             <ComponentMiniPreview componentId={item.miniPreviewId} />
@@ -353,23 +399,37 @@ function ExperimentBox({
         )}
       </div>
 
-      {/* Bottom Edge Heading (Idle shows ONLY the heading; Expanded reveals 2–3 line byline) */}
+      {/* Bottom Edge Heading (Idle shows heading + V2/V3 hover tag; Expanded reveals byline) */}
       <div
         className={`relative z-10 px-6 pb-6 pt-3 sm:px-7 sm:pb-7 ${
           isExpanded ? 'border-t border-[var(--apple-separator-subtle)] pt-5' : ''
         }`}
       >
-        <h2
-          className={`font-display tracking-[-0.022em] text-[var(--apple-label-primary)] transition-[font-size,opacity] duration-300 ${
-            isExpanded
-              ? 'text-[21px] font-semibold sm:text-[23px]'
-              : isSiblingYielding
-                ? 'truncate text-[15px] font-medium text-[var(--apple-label-secondary)]'
-                : 'text-[18px] font-medium'
-          }`}
-        >
-          {item.title}
-        </h2>
+        <div className="flex items-baseline justify-between gap-3">
+          <h2
+            className={`font-display tracking-[-0.022em] text-[var(--apple-label-primary)] transition-[font-size,opacity] duration-300 ${
+              isExpanded
+                ? 'text-[21px] font-semibold sm:text-[23px]'
+                : isSiblingYielding
+                  ? 'truncate text-[15px] font-medium text-[var(--apple-label-secondary)]'
+                  : 'text-[18px] font-medium'
+            }`}
+          >
+            {item.title}
+          </h2>
+          {!isExpanded && !isSiblingYielding && iteration !== 'v1' && (
+            <span
+              className={`inline-flex items-center gap-1 text-[11.5px] font-medium text-[var(--apple-label-tertiary)] transition-[opacity,transform,color] duration-250 ${
+                iteration === 'v3'
+                  ? 'translate-y-0.5 opacity-0 group-hover:translate-y-0 group-hover:text-[var(--apple-link)] group-hover:opacity-100'
+                  : 'opacity-75 group-hover:opacity-100'
+              }`}
+            >
+              <span>{iteration === 'v3' ? 'Launch' : item.techTag}</span>
+              {iteration === 'v3' && <ArrowUpRight size={12.5} strokeWidth={2} aria-hidden="true" />}
+            </span>
+          )}
+        </div>
 
         <AnimatePresence initial={false}>
           {isExpanded && (
@@ -401,8 +461,22 @@ function ExperimentBox({
   );
 }
 
-export function PlayExperimentsGallery() {
+export interface PlayExperimentsGalleryProps {
+  /** Allow switching V1/V2/V3 hover & grid iterations on /play. */
+  showIterationPicker?: boolean;
+  /** Default hover/grid iteration. */
+  defaultIteration?: GridHoverIteration;
+  /** Optional class override for embedded sections (Home / Work). */
+  className?: string;
+}
+
+export function PlayExperimentsGallery({
+  showIterationPicker = true,
+  defaultIteration = 'v3',
+  className = 'w-full px-4 pb-20 sm:px-6 sm:pb-24 lg:px-8 xl:px-10',
+}: PlayExperimentsGalleryProps = {}) {
   const [expandedId, setExpandedId] = useState<PlayExperimentId | null>(null);
+  const [iteration, setIteration] = useState<GridHoverIteration>(defaultIteration);
   const [revealedIds, setRevealedIds] = useState<ReadonlySet<PlayExperimentId>>(
     () => new Set(),
   );
@@ -431,8 +505,39 @@ export function PlayExperimentsGallery() {
   return (
     <section
       aria-label="Interactive 3D Experiments"
-      className="w-full px-4 pb-20 sm:px-6 sm:pb-24 lg:px-8 xl:px-10"
+      className={className}
     >
+      {showIterationPicker && (
+        <div className="mx-auto mb-4 flex max-w-[1160px] items-center justify-end gap-1.5 px-1">
+          <span className="mr-1 text-[11px] font-medium text-[var(--apple-label-tertiary)]">
+            Grid hover:
+          </span>
+          {(
+            [
+              { id: 'v1', label: 'V1 · Original' },
+              { id: 'v2', label: 'V2 · Editorial' },
+              { id: 'v3', label: 'V3 · Spotlight' },
+            ] as const
+          ).map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              aria-pressed={iteration === opt.id}
+              onClick={() => {
+                playTick();
+                setIteration(opt.id);
+              }}
+              className={`cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                iteration === opt.id
+                  ? 'border-[var(--apple-blue)]/40 bg-[var(--apple-blue)]/10 text-[var(--apple-link)]'
+                  : 'border-[var(--apple-separator-subtle)] bg-[var(--apple-surface-elevated)]/70 text-[var(--apple-label-tertiary)] hover:text-[var(--apple-label-primary)]'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      )}
       <CursorFollowScope defaultLabel="View Details" className="w-full">
         <div className="flex w-full flex-col gap-4 sm:gap-5">
           {PLAY_EXPERIMENT_ROWS.map((row, rowIndex) => {
@@ -450,6 +555,7 @@ export function PlayExperimentsGallery() {
                       key={item.id}
                       item={item}
                       colIndex={colIndex}
+                      iteration={iteration}
                       isExpanded={isExpanded}
                       isSiblingYielding={isSiblingYielding}
                       isRevealed={revealedIds.has(item.id)}

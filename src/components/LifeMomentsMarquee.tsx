@@ -7,6 +7,7 @@ export interface LifeMomentItem {
   alt: string;
   sizeClass: string;
   objectClass?: string;
+  cropScaleClass?: string;
 }
 
 const CLUSTER_A_TOP: readonly LifeMomentItem[] = [
@@ -23,10 +24,11 @@ const CLUSTER_A_TOP: readonly LifeMomentItem[] = [
     sizeClass: 'h-[180px] w-[240px] sm:h-[224px] sm:w-[300px]',
   },
   {
-    id: 'moment-3357',
-    src: '/images/life/moment-3357.mp4',
-    alt: 'Standing in a clear mountain river looking out at karst peaks',
+    id: 'gym-mirror-selfie',
+    src: '/images/life/gym-mirror-selfie.jpg',
+    alt: 'Post-session gym mirror selfie',
     sizeClass: 'h-[180px] w-[140px] sm:h-[224px] sm:w-[172px]',
+    objectClass: 'object-bottom',
   },
 ];
 
@@ -45,9 +47,9 @@ const CLUSTER_A_BOTTOM: readonly LifeMomentItem[] = [
     sizeClass: 'h-[180px] w-[180px] sm:h-[224px] sm:w-[224px]',
   },
   {
-    id: 'moment-2624',
-    src: '/images/life/moment-2624.mp4',
-    alt: 'Dog trotting along a misty mountain village path',
+    id: 'moment-3357',
+    src: '/images/life/moment-3357.mp4',
+    alt: 'Standing in a clear mountain river looking out at karst peaks',
     sizeClass: 'h-[180px] w-[140px] sm:h-[224px] sm:w-[172px]',
   },
 ];
@@ -105,11 +107,10 @@ const CLUSTER_B_BOTTOM: readonly LifeMomentItem[] = [
 
 const CLUSTER_C_TOP: readonly LifeMomentItem[] = [
   {
-    id: 'gym-mirror-selfie',
-    src: '/images/life/gym-mirror-selfie.jpg',
-    alt: 'Post-session gym mirror selfie',
+    id: 'moment-2624',
+    src: '/images/life/moment-2624.mp4',
+    alt: 'Dog trotting along a misty mountain village path',
     sizeClass: 'h-[180px] w-[140px] sm:h-[224px] sm:w-[172px]',
-    objectClass: 'object-bottom',
   },
   {
     id: 'combined-1-2',
@@ -157,7 +158,8 @@ const STUDIO_CRITIQUE_TALL: LifeMomentItem = {
   src: '/images/life/moment-4862.mp4',
   alt: 'Studio critique session and remote design call',
   sizeClass: 'h-[368px] w-[228px] sm:h-[456px] sm:w-[280px]',
-  objectClass: 'object-center scale-[1.24]',
+  objectClass: 'object-center',
+  cropScaleClass: 'scale-[1.24]',
 };
 
 function MasonryTile({ item }: { item: LifeMomentItem }) {
@@ -168,27 +170,29 @@ function MasonryTile({ item }: { item: LifeMomentItem }) {
     <figure
       className={`group relative shrink-0 overflow-hidden rounded-[16px] border border-[var(--apple-separator-subtle)] bg-[var(--apple-bg-secondary)] shadow-[0_6px_22px_-10px_rgba(0,0,0,0.14)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-[1.015] ${item.sizeClass}`}
     >
-      {isVideo ? (
-        <video
-          src={item.src}
-          autoPlay
-          loop
-          muted
-          playsInline
-          preload="metadata"
-          aria-label={item.alt}
-          className={`pointer-events-none h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03] ${objPos}`}
-        />
-      ) : (
-        <img
-          src={item.src}
-          alt={item.alt}
-          loading="lazy"
-          decoding="async"
-          draggable={false}
-          className={`pointer-events-none h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03] ${objPos}`}
-        />
-      )}
+      <div className={`h-full w-full ${item.cropScaleClass ?? ''}`}>
+        {isVideo ? (
+          <video
+            src={item.src}
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="metadata"
+            aria-label={item.alt}
+            className={`pointer-events-none h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03] ${objPos}`}
+          />
+        ) : (
+          <img
+            src={item.src}
+            alt={item.alt}
+            loading="lazy"
+            decoding="async"
+            draggable={false}
+            className={`pointer-events-none h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03] ${objPos}`}
+          />
+        )}
+      </div>
     </figure>
   );
 }
@@ -393,10 +397,10 @@ export function LifeMomentsMarquee() {
     >
       <div className="mx-auto mb-4 max-w-[1160px] px-5 sm:px-8">
         <p className="type-eyebrow text-[var(--apple-label-secondary)]">
-          Outside the Canvas
+          Life Outside Work
         </p>
         <p className="mt-1 text-[15px] tracking-[-0.01em] text-[var(--apple-label-tertiary)]">
-          M.Des mates, pets, slow travel, and community rooms along the way.
+          Friends, studio nights, and slow miles.
         </p>
       </div>
 
@@ -410,9 +414,9 @@ export function LifeMomentsMarquee() {
           style={{
             touchAction: 'pan-y',
             maskImage:
-              'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.45) 5%, black 12%, black 88%, rgba(0,0,0,0.45) 95%, transparent 100%)',
+              'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.6) 2.5%, black 6%, black 94%, rgba(0,0,0,0.6) 97.5%, transparent 100%)',
             WebkitMaskImage:
-              'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.45) 5%, black 12%, black 88%, rgba(0,0,0,0.45) 95%, transparent 100%)',
+              'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.6) 2.5%, black 6%, black 94%, rgba(0,0,0,0.6) 97.5%, transparent 100%)',
           }}
           className={`relative w-full select-none overflow-hidden ${
             isDragging ? 'cursor-grabbing' : 'cursor-grab'
@@ -433,7 +437,7 @@ export function LifeMomentsMarquee() {
         {/* Soft optical edge blur + atmospheric dissolve */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 z-10 w-[10%] backdrop-blur-[5px]"
+          className="pointer-events-none absolute inset-y-0 left-0 z-10 w-[5%] backdrop-blur-[4px]"
           style={{
             maskImage: 'linear-gradient(to right, black 0%, transparent 100%)',
             WebkitMaskImage: 'linear-gradient(to right, black 0%, transparent 100%)',
@@ -441,7 +445,7 @@ export function LifeMomentsMarquee() {
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 z-10 w-[10%] backdrop-blur-[5px]"
+          className="pointer-events-none absolute inset-y-0 right-0 z-10 w-[5%] backdrop-blur-[4px]"
           style={{
             maskImage: 'linear-gradient(to left, black 0%, transparent 100%)',
             WebkitMaskImage: 'linear-gradient(to left, black 0%, transparent 100%)',

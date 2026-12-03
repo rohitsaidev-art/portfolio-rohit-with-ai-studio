@@ -400,10 +400,10 @@ export function InteractiveBook({
           aria-hidden="true"
           className="pointer-events-none absolute"
           style={{
-            top: -72,
-            bottom: -72,
-            left: -80,
-            right: -64,
+            top: -104,
+            bottom: -116,
+            left: -104,
+            right: -128,
             visibility: webglReady ? 'visible' : 'hidden',
           }}
         />

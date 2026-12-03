@@ -150,23 +150,27 @@ export const DEFAULT_BOOK_CUSTOMIZATION: BookCustomizationConfig = {
   coverTexture: 'leatherette',
   textureIntensity: 78,
   textureScale: 1,
-  saddleStitch: false,
+  saddleStitch: true,
   foilStyle: 'auto',
   coverFrame: 'none',
   paperTone: 'crisp-ivory',
-  pageRuling: 'lined',
+  pageRuling: 'blank',
   showSticker: true,
   stickerAccent: 'vermilion',
   stickerRotation: -2.5,
   stickerName: 'Rohit',
-  coverCaption: 'Field Notes & Craft',
-  backImprint: 'ROHIT SAI · FIELD JOURNAL',
+  coverCaption: 'Personal Journal',
+  backImprint: 'ROHIT SAI · PERSONAL JOURNAL',
   collapsedWidth: 260,
 };
+
+export type BookPage1ArtworkMode = 'painted' | 'sticker';
 
 export interface PlaceholderBookOptions extends Partial<BookCustomizationConfig> {
   email?: string;
   githubHref?: string;
+  page1Artwork?: HTMLImageElement | null;
+  page1ArtworkMode?: BookPage1ArtworkMode;
 }
 
 const W = 840;
@@ -537,23 +541,49 @@ function buildSeamlessTextureTile(
 
       const d1 = Math.sqrt(d1Sq);
       const d2 = Math.sqrt(d2Sq);
-      const crevice = Math.min(1, (d2 - d1) * (texture === 'leatherette' ? 4.6 : 3.6));
-      const dome = Math.pow(Math.max(0, 1 - d1 * 1.05), texture === 'pebble-leather' ? 0.58 : 0.68);
-      const fineNoise = (fractHash(x * 13.1 + y * 57.7) - 0.5) * 0.08;
+      const edgeDist = d2 - d1;
+      const fineNoise = (fractHash(x * 13.1 + y * 57.7) - 0.5) * 0.07;
 
-      let hVal = dome * (0.28 + 0.72 * crevice) + fineNoise;
+      let hVal: number;
+      let poreVal: number;
 
-      if (texture === 'saffiano') {
+      if (texture === 'pebble-leather') {
+        // Flat-topped organic Voronoi pebble islands with crisp recessed valleys (Ref 2)
+        const valley = Math.min(1, edgeDist * 6.4);
+        const plateau = Math.pow(valley, 0.42);
+        const crown = 0.88 + 0.12 * Math.cos(Math.min(1, d1 * 1.4) * Math.PI);
+        hVal = plateau * crown + fineNoise * 0.75;
+        poreVal = 1 - valley;
+      } else if (texture === 'pull-up') {
+        // Real Leather: mottled organic hide with fine branching crackle veins (Ref 1 Left)
+        const vein = Math.min(1, edgeDist * 8.5);
+        const mottle =
+          Math.sin((x / TILE) * Math.PI * 6 + Math.cos((y / TILE) * Math.PI * 4) * 1.2) * 0.12 +
+          Math.cos((y / TILE) * Math.PI * 8 - (x / TILE) * Math.PI * 4) * 0.08;
+        hVal = Math.pow(vein, 0.55) * 0.78 + 0.22 + mottle + fineNoise * 1.35;
+        poreVal = (1 - vein) * 0.9;
+      } else if (texture === 'saffiano') {
+        const crevice = Math.min(1, edgeDist * 3.6);
+        const dome = Math.pow(Math.max(0, 1 - d1 * 1.05), 0.68);
         const u = (x * 0.74 + y * 0.67) / TILE;
         const v = (x * 0.67 - y * 0.74) / TILE;
         const hatchA = Math.pow(Math.abs(Math.sin(u * Math.PI * 18)), 0.42);
         const hatchB = Math.pow(Math.abs(Math.sin(v * Math.PI * 18)), 0.42);
-        hVal = hVal * 0.32 + (hatchA * 0.5 + hatchB * 0.5) * 0.68;
+        hVal = dome * (0.28 + 0.72 * crevice) * 0.32 + (hatchA * 0.5 + hatchB * 0.5) * 0.68 + fineNoise;
+        poreVal = 1 - crevice;
+      } else {
+        // PU Leather (leatherette): crisp tight pebble grain + diagonal fold creases (Ref 1 Right)
+        const valley = Math.min(1, edgeDist * 5.6);
+        const plateau = Math.pow(valley, 0.46);
+        const diagCoord = (x * 0.82 - y * 0.57) / TILE;
+        const crease = Math.pow(Math.abs(Math.sin(diagCoord * Math.PI * 4 + Math.sin((y / TILE) * Math.PI * 2) * 0.55)), 0.35);
+        hVal = plateau * (0.76 + 0.24 * crease) + fineNoise * 0.85;
+        poreVal = 1 - valley;
       }
 
       const pIdx = y * TILE + x;
       height[pIdx] = hVal;
-      fissureMap[pIdx] = 1 - crevice;
+      fissureMap[pIdx] = poreVal;
     }
   }
 
@@ -794,11 +824,11 @@ function drawCoverBase(
       if (foil.highlight) {
         ctx.fillStyle = foil.highlight;
         ctx.font = '400 58px "Newsreader", Georgia, serif';
-        ctx.fillText(cfg.coverCaption || 'Field Notes & Craft', W * 0.52 + 1.5, titleY + 1.5);
+        ctx.fillText(cfg.coverCaption || 'Personal Journal', W * 0.52 + 1.5, titleY + 1.5);
       }
       ctx.fillStyle = foil.primary;
       ctx.font = '400 58px "Newsreader", Georgia, serif';
-      ctx.fillText(cfg.coverCaption || 'Field Notes & Craft', W * 0.52, titleY);
+      ctx.fillText(cfg.coverCaption || 'Personal Journal', W * 0.52, titleY);
 
       // Subtle hairline divider
       ctx.strokeStyle = foil.rule;
@@ -814,12 +844,12 @@ function drawCoverBase(
     } else {
       if (foil.highlight) {
         ctx.fillStyle = foil.highlight;
-        ctx.font = '400 31px "Gochi Hand", cursive';
-        ctx.fillText(cfg.coverCaption, W * 0.51 + 1.5, H * 0.72 + 1.5);
+        ctx.font = '400 46px "Gochi Hand", cursive';
+        ctx.fillText(cfg.coverCaption || 'Personal Journal', W * 0.51 + 1.5, H * 0.72 + 1.5);
       }
       ctx.fillStyle = foil.primary;
-      ctx.font = '400 31px "Gochi Hand", cursive';
-      ctx.fillText(cfg.coverCaption, W * 0.51, H * 0.72);
+      ctx.font = '400 46px "Gochi Hand", cursive';
+      ctx.fillText(cfg.coverCaption || 'Personal Journal', W * 0.51, H * 0.72);
     }
     ctx.textAlign = 'left';
   } else {
@@ -1071,9 +1101,9 @@ function drawNoteCard(
   ctx.stroke();
 
   ctx.fillStyle = '#292524';
-  ctx.font = '400 26px "Gochi Hand", cursive';
+  ctx.font = '400 33px "Gochi Hand", cursive';
   lines.forEach((line, idx) => {
-    ctx.fillText(line, 34, 62 + idx * 44);
+    ctx.fillText(line, 34, 68 + idx * 50);
   });
   ctx.restore();
 }
@@ -1117,15 +1147,15 @@ function renderTextBlock(
   paragraphs: string[],
 ) {
   ctx.fillStyle = '#44403c';
-  ctx.font = '400 28px "Gochi Hand", cursive';
+  ctx.font = '400 37px "Gochi Hand", cursive';
   let y = startY;
   for (const p of paragraphs) {
     if (p === '') {
-      y += 26;
+      y += 30;
       continue;
     }
     ctx.fillText(p, x, y);
-    y += 42;
+    y += 54;
   }
 }
 
@@ -1138,6 +1168,8 @@ export function generatePlaceholderBookAssets(
   };
   const email = options.email ?? 'rohitsaidev@gmail.com';
   const githubHref = options.githubHref ?? 'https://github.com';
+  const page1Artwork = options.page1Artwork ?? null;
+  const page1ArtworkMode: BookPage1ArtworkMode = options.page1ArtworkMode ?? 'painted';
 
   const stickerCanvas = cfg.showSticker
     ? drawNameStickerCanvas(cfg.stickerName, cfg.stickerAccent)
@@ -1175,9 +1207,10 @@ export function generatePlaceholderBookAssets(
     side: 'left' | 'right',
     pageNum: number | undefined,
     paint: (ctx: CanvasRenderingContext2D) => void,
+    rulingOverride?: BookPageRuling,
   ) => {
     const [c, ctx] = makeCanvas();
-    drawPaperBase(ctx, side, pageNum, cfg.paperTone, cfg.pageRuling);
+    drawPaperBase(ctx, side, pageNum, cfg.paperTone, rulingOverride ?? cfg.pageRuling);
     paint(ctx);
     return c.toDataURL('image/png');
   };
@@ -1193,77 +1226,167 @@ export function generatePlaceholderBookAssets(
     ctx.textAlign = 'center';
     ctx.fillText('EX LIBRIS', W / 2, 235);
     ctx.fillStyle = '#292524';
-    ctx.font = '400 46px "Gochi Hand", cursive';
-    ctx.fillText(cfg.coverCaption || 'Field Notes & Craft', W / 2, 325);
+    ctx.font = '400 50px "Gochi Hand", cursive';
+    ctx.fillText(cfg.coverCaption || 'Personal Journal', W / 2, 325);
     ctx.fillStyle = '#78716c';
-    ctx.font = '400 24px "Gochi Hand", cursive';
-    ctx.fillText(`${cfg.stickerName} · Hyderabad`, W / 2, 390);
+    ctx.font = '400 32px "Gochi Hand", cursive';
+    ctx.fillText(`${cfg.stickerName} · Hyderabad`, W / 2, 396);
     ctx.textAlign = 'left';
   });
 
-  const side2 = buildPage('right', 1, (ctx) => {
-    ctx.fillStyle = '#1c1917';
-    ctx.font = '400 54px "Newsreader", Georgia, serif';
-    ctx.fillText('Chapter I', 84, 150);
-    ctx.fillStyle = '#78716c';
-    ctx.font = '400 24px "Inter", sans-serif';
-    ctx.fillText('BEGINNINGS & CURIOSITY', 84, 194);
+  const side2 = buildPage(
+    'right',
+    1,
+    (ctx) => {
+      if (page1Artwork && page1Artwork.complete && page1Artwork.naturalWidth > 0) {
+        const aspect = page1Artwork.naturalWidth / page1Artwork.naturalHeight;
+        if (page1ArtworkMode === 'sticker') {
+          ctx.fillStyle = '#1c1917';
+          ctx.font = '400 50px "Newsreader", Georgia, serif';
+          ctx.fillText('Chapter I', 84, 140);
+          ctx.fillStyle = '#78716c';
+          ctx.font = '400 22px "Inter", sans-serif';
+          ctx.fillText('BEGINNINGS & CURIOSITY', 84, 180);
 
-    renderTextBlock(ctx, 84, 290, [
-      'Every interface starts on paper.',
-      'A quick sketch in the margins,',
-      'a question about how it feels',
-      'when your hand reaches for it.',
-      '',
-      'This journal captures that tactile',
-      'moment in real-time WebGL2:',
-      '• Soft spine rise & paper curl',
-      '• Sunlight sheen on stickers',
-      '• Spring-physics drag & flick',
-    ]);
+          const sw = 740;
+          const sh = Math.round(sw / aspect);
+          const sx = Math.round((W - sw) / 2);
+          const sy = 232;
+          const pad = 12;
+          const cardW = sw + pad * 2;
+          const cardH = sh + pad * 2;
+          const cardX = sx - pad;
+          const cardY = sy - pad;
 
-    drawNoteCard(
-      ctx,
-      110,
-      740,
-      560,
-      220,
-      [
-        '"Design is not just what it looks',
-        'like, it is how it responds when',
-        'you gently tug the corner."',
-      ],
-      -1.8,
-    );
-  });
+          ctx.save();
+          ctx.translate(cardX + cardW / 2, cardY + cardH / 2);
+          ctx.rotate((-2.0 * Math.PI) / 180);
+          ctx.translate(-cardW / 2, -cardH / 2);
+
+          ctx.shadowColor = 'rgba(28, 25, 23, 0.16)';
+          ctx.shadowBlur = 22;
+          ctx.shadowOffsetY = 9;
+          roundRect(ctx, 0, 0, cardW, cardH, 20);
+          ctx.fillStyle = '#faf9f5';
+          ctx.fill();
+          ctx.shadowColor = 'transparent';
+          ctx.strokeStyle = '#e7e5e4';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+
+          ctx.save();
+          roundRect(ctx, pad, pad, sw, sh, 10);
+          ctx.clip();
+          ctx.drawImage(page1Artwork, pad, pad, sw, sh);
+          ctx.restore();
+          ctx.restore();
+
+          markGlossyStickerRect(ctx, Math.max(0, cardX - 16), Math.max(0, cardY - 16), Math.min(W, cardW + 32), Math.min(H, cardH + 32), 20);
+
+          renderTextBlock(ctx, 84, sy + sh + 90, [
+            'Every interface begins on paper.',
+            'A quick sketch in the margins,',
+            'and a question about how it feels.',
+          ]);
+        } else {
+          // V1: Painted directly into the paper grain using multiply + subtle edge feather
+          const aw = 824;
+          const ah = Math.round(aw / aspect);
+          const ax = Math.round((W - aw) / 2);
+          const ay = 226;
+
+          const [off, offCtx] = makeCanvas(aw, ah);
+          offCtx.drawImage(page1Artwork, 0, 0, aw, ah);
+          // Subtle 2% edge feather so outer paper seam melts cleanly while keeping all text sharp
+          offCtx.globalCompositeOperation = 'destination-in';
+          const maskH = offCtx.createLinearGradient(0, 0, aw, 0);
+          maskH.addColorStop(0, 'rgba(0,0,0,0)');
+          maskH.addColorStop(0.025, 'rgba(0,0,0,1)');
+          maskH.addColorStop(0.975, 'rgba(0,0,0,1)');
+          maskH.addColorStop(1, 'rgba(0,0,0,0)');
+          offCtx.fillStyle = maskH;
+          offCtx.fillRect(0, 0, aw, ah);
+
+          const maskV = offCtx.createLinearGradient(0, 0, 0, ah);
+          maskV.addColorStop(0, 'rgba(0,0,0,0)');
+          maskV.addColorStop(0.03, 'rgba(0,0,0,1)');
+          maskV.addColorStop(0.97, 'rgba(0,0,0,1)');
+          maskV.addColorStop(1, 'rgba(0,0,0,0)');
+          offCtx.fillStyle = maskV;
+          offCtx.fillRect(0, 0, aw, ah);
+
+          ctx.fillStyle = '#1c1917';
+          ctx.font = '400 48px "Newsreader", Georgia, serif';
+          ctx.fillText('Chapter I', 84, 130);
+          ctx.fillStyle = '#78716c';
+          ctx.font = '400 21px "Inter", sans-serif';
+          ctx.fillText('BEGINNINGS & CURIOSITY', 84, 168);
+
+          ctx.save();
+          ctx.globalCompositeOperation = 'multiply';
+          ctx.globalAlpha = 1;
+          ctx.drawImage(off, ax, ay, aw, ah);
+          ctx.restore();
+
+          renderTextBlock(ctx, 84, ay + ah + 84, [
+            'Every interface begins on paper.',
+            'A quick sketch in the margins,',
+            'and a question about how it feels.',
+          ]);
+        }
+        return;
+      }
+
+      ctx.fillStyle = '#1c1917';
+      ctx.font = '400 54px "Newsreader", Georgia, serif';
+      ctx.fillText('Chapter I', 84, 150);
+      ctx.fillStyle = '#78716c';
+      ctx.font = '400 24px "Inter", sans-serif';
+      ctx.fillText('BEGINNINGS & CURIOSITY', 84, 194);
+
+      renderTextBlock(ctx, 84, 300, [
+        'Every interface begins on paper.',
+        'A quick sketch in the margins,',
+        'and a question about how it feels',
+        'when your hand reaches for it.',
+      ]);
+
+      drawNoteCard(
+        ctx,
+        100,
+        700,
+        580,
+        230,
+        [
+          '"Design is how it responds',
+          'when you gently tug the',
+          'corner of the page."',
+        ],
+        -1.8,
+      );
+    },
+    page1Artwork && page1ArtworkMode === 'painted' ? 'blank' : undefined,
+  );
 
   // Spread 2 (pages 2-3)
   const side3 = buildPage('left', 2, (ctx) => {
     drawMountainIllustration(ctx, 84, 110, W - 168, 520);
     ctx.fillStyle = '#57534e';
-    ctx.font = '400 29px "Gochi Hand", cursive';
-    ctx.fillText('Morning Ridge · Sketchbook Study', 96, 690);
-    renderTextBlock(ctx, 84, 770, [
-      'Notice how tilting or turning the page',
-      'catches a subtle specular sheen across',
-      'the glossy illustration sticker above.',
+    ctx.font = '400 36px "Gochi Hand", cursive';
+    ctx.fillText('Morning Ridge · Sketchbook', 96, 695);
+    renderTextBlock(ctx, 84, 785, [
+      'Tilting the page catches light',
+      'across the illustration sticker.',
     ]);
   });
 
   const side4 = buildPage('right', 3, (ctx) => {
-    renderTextBlock(ctx, 84, 140, [
-      'Notes from the studio:',
-      '',
-      '1. Drag any corner horizontally or',
-      '   diagonally to curl the sheet.',
-      '',
-      '2. Press & hold on either side to',
-      '   riffle smoothly through pages.',
-      '',
-      '3. Use Arrow Left / Right or Esc',
-      '   when reading in spread mode.',
+    renderTextBlock(ctx, 84, 160, [
+      '1. Drag any corner to curl.',
+      '2. Hold either side to riffle.',
+      '3. Arrow keys flip spreads.',
     ]);
-    drawBridgeIllustration(ctx, 84, 590, W - 168, 410);
+    drawBridgeIllustration(ctx, 84, 520, W - 168, 430);
   });
 
   // Spread 3 (pages 4-5)
@@ -1271,15 +1394,11 @@ export function generatePlaceholderBookAssets(
     ctx.fillStyle = '#1c1917';
     ctx.font = '400 48px "Newsreader", Georgia, serif';
     ctx.fillText('Interaction Physics', 84, 150);
-    renderTextBlock(ctx, 84, 240, [
-      'Each sheet uses a custom vertex shader',
-      'with 64×32 subdivisions concentrated',
-      'along the spine so paper bends cleanly',
-      'without sharp polygon creases.',
-      '',
-      'Adjacent pages stack with subtle z-depth',
-      'and cast real-time PCF shadows onto',
-      'the pages beneath.',
+    renderTextBlock(ctx, 84, 250, [
+      '64×32 vertex subdivisions keep',
+      'every page bend silky and natural.',
+      'Real-time PCF shadows ground',
+      'each sheet onto the next.',
     ]);
     drawGeometricBadge(ctx, 220, 760, 96, '64×32', '#2563eb');
     drawGeometricBadge(ctx, 440, 760, 96, 'GLSL', '#ea580c');
@@ -1292,36 +1411,29 @@ export function generatePlaceholderBookAssets(
       90,
       120,
       620,
-      260,
+      250,
       [
         'Practice Principles:',
-        '• Clarity before visual ornament',
-        '• Systems tested on real data',
+        '• Clarity before ornament',
         '• Interruptible, physical motion',
         '• Designing directly in code',
       ],
       1.5,
     );
-    renderTextBlock(ctx, 84, 480, [
-      'Across product workflows, audio tools,',
-      'and experimental camera interfaces,',
-      'the craft stays the same:',
-      '',
-      'Reduce friction until the software',
-      'feels quiet, dependable, and alive',
-      'under your fingertips.',
+    renderTextBlock(ctx, 84, 520, [
+      'Reduce friction until software',
+      'feels quiet, dependable, and',
+      'alive under your fingertips.',
     ]);
   });
 
   // Spread 4 (pages 6-7)
   const side7 = buildPage('left', 6, (ctx) => {
     drawBridgeIllustration(ctx, 84, 110, W - 168, 440);
-    renderTextBlock(ctx, 84, 620, [
+    renderTextBlock(ctx, 84, 650, [
       'Bay Crossing · Walking Sketch',
-      '',
-      'Walking photography, industrial design',
-      'monographs, and quiet architectural',
-      'spaces feed back into screen rhythm.',
+      'Quiet spaces and monographs',
+      'feed back into screen rhythm.',
     ]);
   });
 
@@ -1329,16 +1441,11 @@ export function generatePlaceholderBookAssets(
     ctx.fillStyle = '#1c1917';
     ctx.font = '400 48px "Newsreader", Georgia, serif';
     ctx.fillText('Responsive Modes', 84, 150);
-    renderTextBlock(ctx, 84, 240, [
-      'Desktop (> 640px):',
-      'Opens as a full two-page spread with',
-      'gutter glow, spine shadow, and hover',
-      'corner peek.',
-      '',
-      'Mobile (≤ 640px):',
-      'Automatically switches to single-page',
-      'flipbook mode with spine curl & skew',
-      'so every illustration stays legible.',
+    renderTextBlock(ctx, 84, 260, [
+      'Desktop: Two-page spread with',
+      'spine shadow and corner peek.',
+      'Mobile: Single-page flipbook',
+      'so every sketch stays crisp.',
     ]);
   });
 
@@ -1350,11 +1457,11 @@ export function generatePlaceholderBookAssets(
       110,
       680,
       580,
-      240,
+      230,
       [
         'Thanks for flipping through.',
-        'Turn to the last page to test',
-        'interactive clickable hotspots →',
+        'Turn the page to try',
+        'clickable 3D hotspots →',
       ],
       -1.2,
     );
@@ -1364,18 +1471,13 @@ export function generatePlaceholderBookAssets(
     ctx.fillStyle = '#1c1917';
     ctx.font = '400 50px "Newsreader", Georgia, serif';
     ctx.fillText('Get in Touch', 84, 160);
-    renderTextBlock(ctx, 84, 240, [
-      'Hotspots are mapped in normalized',
-      'page coordinates [0..1] and stay',
-      'clickable right on the 3D mesh.',
-      '',
-      'Try clicking any link below:',
+    renderTextBlock(ctx, 84, 260, [
+      'Mapped in page coordinates',
+      'right on the 3D mesh:',
     ]);
 
     const links = [
       { label: `✉  Copy ${email}`, yNorm: 0.48125, wNorm: 0.72 },
-      { label: '↗  View Three.js Docs', yNorm: 0.56, wNorm: 0.72 },
-      { label: '↗  Explore GitHub Profile', yNorm: 0.63875, wNorm: 0.72 },
     ];
     for (const item of links) {
       const rx = W * 0.1;
@@ -1425,8 +1527,6 @@ export function generatePlaceholderBookAssets(
 
   const hotspots: BookHotspot[] = [
     { side: 10, x: 0.1, y: 0.48125, width: 0.72, height: 0.058, action: 'copy-email', label: 'Copy email' },
-    { side: 10, x: 0.1, y: 0.56, width: 0.72, height: 0.058, href: 'https://threejs.org/', label: 'Three.js Docs' },
-    { side: 10, x: 0.1, y: 0.63875, width: 0.72, height: 0.058, href: githubHref, label: 'GitHub' },
   ];
 
   return {
