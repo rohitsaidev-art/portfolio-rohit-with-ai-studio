@@ -30,6 +30,7 @@ export function Navbar({
   onOpenCommandPalette,
 }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [scrollGlassOpacity, setScrollGlassOpacity] = useState(0);
   const [hoveredPath, setHoveredPath] = useState<string | null>(null);
   const [hoverPill, setHoverPill] = useState<HoverPillGeometry>({
     left: 0,
@@ -48,6 +49,17 @@ export function Navbar({
     setHoveredPath(null);
     setHoverPill((prev) => (prev.visible ? { ...prev, visible: false, glide: false } : prev));
   }, [route.page]);
+
+  useEffect(() => {
+    const syncScroll = () => {
+      const t = Math.min(1, Math.max(0, window.scrollY / 88));
+      const eased = 1 - (1 - t) * (1 - t);
+      setScrollGlassOpacity(Number(eased.toFixed(3)));
+    };
+    syncScroll();
+    window.addEventListener('scroll', syncScroll, { passive: true });
+    return () => window.removeEventListener('scroll', syncScroll);
+  }, []);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -146,6 +158,11 @@ export function Navbar({
       data-focus-chrome="true"
       className="editorial-nav-surface sticky top-0 z-40 print:hidden"
     >
+      <div
+        aria-hidden="true"
+        style={{ opacity: scrollGlassOpacity }}
+        className="editorial-nav-glass pointer-events-none absolute inset-0 -z-10"
+      />
       <div className="relative mx-auto flex h-[64px] max-w-[1160px] items-center justify-between gap-8 px-5 sm:px-8">
         {/* Zone 1: Pure Editorial Studio Wordmark */}
         <a

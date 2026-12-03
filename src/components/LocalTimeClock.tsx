@@ -93,6 +93,7 @@ interface LocalTimeClockProps {
   variant?: 'inline' | 'card' | 'squircle-studio';
   dialStyle?: AnalogClockStyleId;
   tooltipStyle?: ClockTooltipStyleId;
+  showHoverStyleSwitcher?: boolean;
 }
 
 export type AnalogClockStyleId =
@@ -395,7 +396,8 @@ function WackyClockTooltip({
 export function LocalTimeClock({
   variant = 'inline',
   dialStyle = 'obsidian-squircle',
-  tooltipStyle = 'warm-vellum',
+  tooltipStyle = 'muted-whisper',
+  showHoverStyleSwitcher = false,
 }: LocalTimeClockProps) {
   const [snapshot, setSnapshot] = useState<HyderabadClockSnapshot>(() =>
     getHyderabadClockSnapshot(),
@@ -447,46 +449,48 @@ export function LocalTimeClock({
           </span>
         </div>
 
-        {/* 5 interactive Gochi Hand hover-state iterations */}
-        <div
-          role="group"
-          aria-label="Hover tooltip style iterations"
-          className="flex flex-wrap items-center gap-1.5"
-        >
-          <span className="mr-1 text-[10.5px] font-medium uppercase tracking-[0.06em] text-[var(--apple-label-tertiary)]">
-            Hover styles:
-          </span>
-          {CLOCK_TOOLTIP_PRESETS.map((preset) => {
-            const selected = selectedHoverStyle === preset.id;
-            const previewing = hoveredPreviewId === preset.id;
-            return (
-              <WackyClockTooltip
-                key={preset.id}
-                status={snapshot.wackyStatus}
-                doodle={snapshot.wackyDoodle}
-                tooltipStyle={preset.id}
-                forceVisible={previewing}
-              >
-                <button
-                  type="button"
-                  aria-pressed={selected}
-                  onMouseEnter={() => setHoveredPreviewId(preset.id)}
-                  onMouseLeave={() => setHoveredPreviewId(null)}
-                  onFocus={() => setHoveredPreviewId(preset.id)}
-                  onBlur={() => setHoveredPreviewId(null)}
-                  onClick={() => setSelectedHoverStyle(preset.id)}
-                  className={`cursor-pointer rounded-full border px-2 py-0.5 text-[10.5px] font-medium transition-colors duration-150 ${
-                    selected
-                      ? 'border-[var(--apple-blue)]/50 bg-[var(--apple-blue)]/10 text-[var(--apple-link)]'
-                      : 'border-[var(--apple-separator-subtle)] bg-[var(--apple-surface-elevated)]/70 text-[var(--apple-label-tertiary)] hover:border-[var(--apple-separator-strong)] hover:text-[var(--apple-label-primary)]'
-                  }`}
+        {/* 5 interactive Gochi Hand hover-state iterations (shown in Component Library) */}
+        {showHoverStyleSwitcher && (
+          <div
+            role="group"
+            aria-label="Hover tooltip style iterations"
+            className="flex flex-wrap items-center gap-1.5"
+          >
+            <span className="mr-1 text-[10.5px] font-medium uppercase tracking-[0.06em] text-[var(--apple-label-tertiary)]">
+              Hover styles:
+            </span>
+            {CLOCK_TOOLTIP_PRESETS.map((preset) => {
+              const selected = selectedHoverStyle === preset.id;
+              const previewing = hoveredPreviewId === preset.id;
+              return (
+                <WackyClockTooltip
+                  key={preset.id}
+                  status={snapshot.wackyStatus}
+                  doodle={snapshot.wackyDoodle}
+                  tooltipStyle={preset.id}
+                  forceVisible={previewing}
                 >
-                  {preset.code} · {preset.label}
-                </button>
-              </WackyClockTooltip>
-            );
-          })}
-        </div>
+                  <button
+                    type="button"
+                    aria-pressed={selected}
+                    onMouseEnter={() => setHoveredPreviewId(preset.id)}
+                    onMouseLeave={() => setHoveredPreviewId(null)}
+                    onFocus={() => setHoveredPreviewId(preset.id)}
+                    onBlur={() => setHoveredPreviewId(null)}
+                    onClick={() => setSelectedHoverStyle(preset.id)}
+                    className={`cursor-pointer rounded-full border px-2 py-0.5 text-[10.5px] font-medium transition-colors duration-150 ${
+                      selected
+                        ? 'border-[var(--apple-blue)]/50 bg-[var(--apple-blue)]/10 text-[var(--apple-link)]'
+                        : 'border-[var(--apple-separator-subtle)] bg-[var(--apple-surface-elevated)]/70 text-[var(--apple-label-tertiary)] hover:border-[var(--apple-separator-strong)] hover:text-[var(--apple-label-primary)]'
+                    }`}
+                  >
+                    {preset.code} · {preset.label}
+                  </button>
+                </WackyClockTooltip>
+              );
+            })}
+          </div>
+        )}
       </div>
     );
   }

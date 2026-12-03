@@ -35,18 +35,18 @@ export interface HaloConfig {
 }
 
 export const DEFAULT_HALO_CONFIG: HaloConfig = {
-  duration: 960,
+  duration: 1120,
   width: 220,
   flareMode: 'chromatic',
   flareColor: '#f5e35a',
-  tint: 0.36,
+  tint: 0.40,
   bend: {
-    on: false,
-    push: 16,
-    split: 0.30,
-    bevel: 26,
-    edgeLight: 0.42,
-    res: 12,
+    on: true,
+    push: 20,
+    split: 0.32,
+    bevel: 28,
+    edgeLight: 0.48,
+    res: 16,
   },
   focus: {
     in: 1.5,
@@ -349,7 +349,7 @@ export function createHaloBendController(
   (document.body ?? document.documentElement).appendChild(svg);
   const feImage = svg.querySelector('feImage');
 
-  const res = Math.max(dpr > 1 ? 14 : 10, Math.round(config.bend.res));
+  const res = Math.max(dpr > 1 ? 18 : 14, Math.round(config.bend.res));
   const mapW = Math.ceil(w / res);
   const mapH = Math.ceil(h / res);
   const stride = (3 * mapW + 3) & -4;
@@ -378,7 +378,7 @@ export function createHaloBendController(
     update(radiusPx: number, intensity: number) {
       if (destroyed || !feImage || decoding) return;
       const now = performance.now();
-      if (intensity > 0.015 && now - lastUpdateMs < 28) return;
+      if (intensity > 0.015 && now - lastUpdateMs < 36) return;
       lastUpdateMs = now;
 
       if (intensity <= 0.015) {

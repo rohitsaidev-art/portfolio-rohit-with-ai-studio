@@ -1385,7 +1385,7 @@ function ArchitectureDiagramsSpecimen() {
 function LocalTimeClockSpecimen() {
   const [variant, setVariant] = useState<'card' | 'inline' | 'squircle-studio'>('squircle-studio');
   const [dialStyle, setDialStyle] = useState<AnalogClockStyleId>('obsidian-squircle');
-  const [tooltipStyle, setTooltipStyle] = useState<ClockTooltipStyleId>('warm-vellum');
+  const [tooltipStyle, setTooltipStyle] = useState<ClockTooltipStyleId>('muted-whisper');
   const [snapshot, setSnapshot] = useState(() => getHyderabadClockSnapshot());
 
   useEffect(() => {
@@ -1415,6 +1415,7 @@ function LocalTimeClockSpecimen() {
             variant={variant}
             dialStyle={dialStyle}
             tooltipStyle={tooltipStyle}
+            showHoverStyleSwitcher
           />
         </div>
         <p className="mt-3 text-[11px] text-[var(--apple-label-tertiary)]">

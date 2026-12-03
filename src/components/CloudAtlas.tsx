@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
 import * as THREE from 'three';
+import { isHaloTransitionActive } from '../transition/haloTransition';
 import {
   DEFAULT_CLOUD_ATLAS_CONFIG,
   hexToNormalizedRgb,
@@ -489,7 +490,7 @@ export function CloudAtlas({
 
     const tick = (now: number) => {
       rafId = window.requestAnimationFrame(tick);
-      if (document.hidden || !isInViewport) {
+      if (document.hidden || !isInViewport || isHaloTransitionActive()) {
         lastNow = now;
         return;
       }

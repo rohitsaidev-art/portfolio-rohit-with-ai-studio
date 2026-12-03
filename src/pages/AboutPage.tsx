@@ -14,6 +14,7 @@ import {
 import { LocalTimeClock } from '../components/LocalTimeClock';
 import { AboutJournalBook } from '../components/AboutJournalBook';
 import { DesignerPortrait } from '../components/DesignerPortrait';
+import { LifeMomentsMarquee } from '../components/LifeMomentsMarquee';
 import { AnimatedMapPinIcon } from '../components/icons/AnimatedLucide';
 import { WarpTextHeading } from '../components/WarpText';
 import { ArrowLeft, ArrowRight, Printer, SlidersHorizontal } from 'lucide-react';
@@ -648,6 +649,9 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
           </div>
         </div>
       </section>
+
+      {/* Dual opposite-moving life, travel & community moments marquee */}
+      <LifeMomentsMarquee />
     </div>
   );
 }

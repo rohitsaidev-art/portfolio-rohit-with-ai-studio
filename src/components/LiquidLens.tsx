@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { isHaloTransitionActive } from '../transition/haloTransition';
 
 export type LiquidLensAxis = 'auto' | 'horizontal' | 'vertical';
 
@@ -794,7 +795,12 @@ export function LiquidLens({
       if (disposed) return;
       rafId = window.requestAnimationFrame(renderFrame);
 
-      if (document.hidden || !isInViewport || stepAsideRef.current) {
+      if (
+        document.hidden ||
+        !isInViewport ||
+        stepAsideRef.current ||
+        isHaloTransitionActive()
+      ) {
         return;
       }
 
