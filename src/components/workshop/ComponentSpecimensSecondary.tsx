@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import { PROJECTS, type PrototypeKind } from '../../data/projects';
 import { EXPERIMENTS } from '../../data/site';
@@ -48,13 +48,22 @@ import { CrumpledPaperSpecimen } from './CrumpledPaperSpecimen';
 import { DeskCopierSpecimen } from './DeskCopierSpecimen';
 import { TopMeshGradientSpecimen } from './TopMeshGradientSpecimen';
 import { ArchitecturalTransitionSpecimen } from './ArchitecturalTransitionSpecimen';
+import { CloudAtlasSpecimen } from './CloudAtlasSpecimen';
 import { HaloTransitionSpecimen } from './HaloTransitionSpecimen';
 import { PreloaderPlaygroundSpecimen } from './PreloaderPlaygroundSpecimen';
 import { WarpTextSpecimen } from './WarpTextSpecimen';
 import { ColophonDrawer } from '../ColophonDrawer';
 import { CursorFollowScope } from '../CursorFollowScope';
 import { Lightbox, type LightboxImage } from '../Lightbox';
-import { LocalTimeClock } from '../LocalTimeClock';
+import {
+  ANALOG_CLOCK_VARIATIONS,
+  CLOCK_TOOLTIP_PRESETS,
+  LiveAnalogClockIcon,
+  LocalTimeClock,
+  type AnalogClockStyleId,
+  type ClockTooltipStyleId,
+} from '../LocalTimeClock';
+import { getHyderabadClockSnapshot } from '../../utils/localTime';
 import { ReaderComfortPopover } from '../ReaderComfortPopover';
 import {
   AlertTriangle,
@@ -1374,24 +1383,119 @@ function ArchitectureDiagramsSpecimen() {
    G5. Local Time Clock Specimen (Real Production Component)
    ========================================================================== */
 function LocalTimeClockSpecimen() {
-  const [variant, setVariant] = useState<'card' | 'inline'>('card');
+  const [variant, setVariant] = useState<'card' | 'inline' | 'squircle-studio'>('squircle-studio');
+  const [dialStyle, setDialStyle] = useState<AnalogClockStyleId>('obsidian-squircle');
+  const [tooltipStyle, setTooltipStyle] = useState<ClockTooltipStyleId>('warm-vellum');
+  const [snapshot, setSnapshot] = useState(() => getHyderabadClockSnapshot());
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setSnapshot(getHyderabadClockSnapshot(new Date()));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, []);
 
   return (
-    <div>
+    <div className="space-y-5">
       <ControlBar>
         <MiniChoiceGroup
           ariaLabel="LocalTimeClock variant"
           value={variant}
           onChange={setVariant}
           options={[
+            { id: 'squircle-studio', label: 'Squircle Studio (AboutPage)' },
+            { id: 'inline', label: 'Inline' },
             { id: 'card', label: 'Card (ContactPage)' },
-            { id: 'inline', label: 'Inline (AboutPage)' },
           ]}
         />
       </ControlBar>
-      <div className="max-w-[440px] rounded-[20px] bg-[var(--apple-surface-elevated)] p-6 shadow-[var(--shadow-apple-subtle)]">
+      <div className="max-w-[560px] rounded-[20px] bg-[var(--apple-surface-elevated)] p-6 shadow-[var(--shadow-apple-subtle)]">
         <div className={variant === 'card' ? '[&>div]:!mt-0' : ''}>
-          <LocalTimeClock variant={variant} />
+          <LocalTimeClock
+            variant={variant}
+            dialStyle={dialStyle}
+            tooltipStyle={tooltipStyle}
+          />
+        </div>
+        <p className="mt-3 text-[11px] text-[var(--apple-label-tertiary)]">
+          Hover the upscaled 30px clock or any T1–T5 chip to preview Gochi Hand contrast, kerning &amp; hand-drawn doodle icons.
+        </p>
+      </div>
+
+      {/* All 9 Live Analog Dial Variants preserved in the Component Library */}
+      <div className="rounded-[18px] border border-[var(--apple-separator)] bg-[var(--apple-surface-elevated)] p-4">
+        <p className="mb-3 text-[11.5px] font-medium uppercase tracking-[0.06em] text-[var(--apple-label-tertiary)]">
+          9 Live IST Analog Dial Variants · Click any dial to preview
+        </p>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {ANALOG_CLOCK_VARIATIONS.map((item) => {
+            const selected = dialStyle === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => {
+                  playTick();
+                  setDialStyle(item.id);
+                  if (variant === 'squircle-studio') {
+                    setVariant('inline');
+                  }
+                }}
+                className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-[12px] border px-3 py-2 transition-colors duration-[220ms] ${
+                  selected
+                    ? 'border-[var(--apple-blue)] bg-[var(--apple-blue)]/8'
+                    : 'border-[var(--apple-separator-subtle)] bg-[var(--apple-bg-secondary)]/55 hover:border-[var(--apple-separator-strong)]'
+                }`}
+              >
+                <LiveAnalogClockIcon
+                  hourDeg={snapshot.hourDeg}
+                  minuteDeg={snapshot.minuteDeg}
+                  secondDeg={snapshot.secondDeg}
+                  size={24}
+                  styleVariant={item.id}
+                />
+                <span className="font-mono text-[10.5px] leading-none tabular-nums text-[var(--apple-label-secondary)]">
+                  {item.code} · {item.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* All 5 Handwritten Gochi Hand Tooltip Presets */}
+      <div className="rounded-[18px] border border-[var(--apple-separator)] bg-[var(--apple-surface-elevated)] p-4">
+        <p className="mb-3 text-[11.5px] font-medium uppercase tracking-[0.06em] text-[var(--apple-label-tertiary)]">
+          5 Gochi Hand Hover Tooltip Styles (Kerning, Size &amp; Contrast)
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {CLOCK_TOOLTIP_PRESETS.map((preset) => {
+            const selected = tooltipStyle === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => {
+                  playTick();
+                  setTooltipStyle(preset.id);
+                }}
+                className={`cursor-pointer rounded-[12px] border px-3 py-2 text-left transition-colors duration-200 ${
+                  selected
+                    ? 'border-[var(--apple-blue)] bg-[var(--apple-blue)]/8'
+                    : 'border-[var(--apple-separator-subtle)] bg-[var(--apple-bg-secondary)]/55 hover:border-[var(--apple-separator-strong)]'
+                }`}
+              >
+                <p className="text-[11.5px] font-semibold text-[var(--apple-label-primary)]">
+                  {preset.code} · {preset.label}
+                </p>
+                <p className="text-[10.5px] text-[var(--apple-label-tertiary)]">
+                  {preset.note}
+                </p>
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>
@@ -2116,6 +2220,8 @@ export function renderSecondarySpecimen({
       return <ReadAloudTranscriptSpecimen />;
     case 'top-mesh-gradient':
       return <TopMeshGradientSpecimen />;
+    case 'cloud-atlas':
+      return <CloudAtlasSpecimen />;
     case 'architectural-page-transition':
       return <ArchitecturalTransitionSpecimen />;
     case 'halo-page-transition':

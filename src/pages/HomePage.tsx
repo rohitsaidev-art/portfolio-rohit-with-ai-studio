@@ -2,11 +2,16 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { PROJECTS } from '../data/projects';
 import { SITE_CONFIG } from '../data/site';
+import { CloudAtlas } from '../components/CloudAtlas';
 import { FeaturedWorkRail } from '../components/FeaturedWorkRail';
 import { StickyTestimonialsWall } from '../components/StickyTestimonialsWall';
 import { DesignerPortrait } from '../components/DesignerPortrait';
 import { WarpTextHeading } from '../components/WarpText';
 import { isHaloTransitionActive } from '../transition/haloTransition';
+import {
+  DEFAULT_CLOUD_ATLAS_CONFIG,
+  type CloudAtlasConfig,
+} from '../utils/cloudAtlasConfig';
 import { ChevronRight } from 'lucide-react';
 import { EASE_APPLE, VIEWPORT_REVEAL } from '../utils/motion';
 
@@ -35,8 +40,40 @@ export function HomePage({ onNavigate }: HomePageProps) {
     Boolean(prefersReducedMotion),
   );
   const [bookVisible, setBookVisible] = useState(false);
+  const [isDocDark, setIsDocDark] = useState<boolean>(() =>
+    typeof document !== 'undefined'
+      ? document.documentElement.classList.contains('dark')
+      : false,
+  );
   const bookTriggerRef = useRef<HTMLDivElement | null>(null);
   const heroVideoRef = useRef<HTMLVideoElement | null>(null);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const sync = () => setIsDocDark(document.documentElement.classList.contains('dark'));
+    sync();
+    const obs = new MutationObserver(sync);
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    return () => obs.disconnect();
+  }, []);
+
+  const activeCloudConfig = useMemo<CloudAtlasConfig>(() => {
+    if (isDocDark) {
+      return {
+        ...DEFAULT_CLOUD_ATLAS_CONFIG,
+        colors: ['#546380', '#242B3A'],
+        skyTopColor: '#1B2434',
+        skyBottomColor: '#11100E',
+        skyStrength: 0.42,
+        opacity: 0.72,
+        interactive: false,
+      };
+    }
+    return {
+      ...DEFAULT_CLOUD_ATLAS_CONFIG,
+      interactive: false,
+    };
+  }, [isDocDark]);
 
   useEffect(() => {
     const el = bookTriggerRef.current;
@@ -76,10 +113,44 @@ export function HomePage({ onNavigate }: HomePageProps) {
 
   return (
     <div className="relative bg-transparent">
+      {/* Hero Cloud Atlas Backdrop — spans transparent navbar & hero breathing space, tapering cleanly above Featured Work */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 -top-[64px] z-0 h-[400px] overflow-hidden sm:h-[440px]"
+      >
+        <CloudAtlas
+          presetId={activeCloudConfig.presetId}
+          colors={activeCloudConfig.colors}
+          backgroundColor={activeCloudConfig.backgroundColor}
+          skyTopColor={activeCloudConfig.skyTopColor}
+          skyBottomColor={activeCloudConfig.skyBottomColor}
+          skyStrength={activeCloudConfig.skyStrength}
+          fadeToPage={activeCloudConfig.fadeToPage}
+          fadeStrength={activeCloudConfig.fadeStrength}
+          anchor={activeCloudConfig.anchor}
+          height={activeCloudConfig.height}
+          coverage={activeCloudConfig.coverage}
+          density={activeCloudConfig.density}
+          scale={activeCloudConfig.scale}
+          towers={activeCloudConfig.towers}
+          opacity={activeCloudConfig.opacity}
+          wind={activeCloudConfig.wind}
+          billow={activeCloudConfig.billow}
+          speed={activeCloudConfig.speed}
+          resolution={activeCloudConfig.resolution}
+          interactive={activeCloudConfig.interactive}
+          cursorStrength={activeCloudConfig.cursorStrength}
+          cursorRadius={activeCloudConfig.cursorRadius}
+          seed={activeCloudConfig.seed}
+          paused={activeCloudConfig.paused}
+          className="h-full w-full"
+        />
+      </div>
+
       {/* Hero Section — Compact Left-Aligned Designer Intro */}
       <section className="relative z-10">
-        <div className="mx-auto max-w-[1160px] px-5 pb-6 pt-8 text-left sm:px-8 sm:pb-8 sm:pt-10">
-          <h1 className="type-display max-w-[23ch] !font-medium">
+        <div className="mx-auto max-w-[1160px] px-5 pb-16 pt-10 text-left sm:px-8 sm:pb-24 sm:pt-14">
+          <h1 className="type-display max-w-[23ch] !font-medium !text-[#0A0A0B] dark:!text-[#FAF8F6]">
             <WarpTextHeading
               as="span"
               text="Designing thoughtful"
@@ -129,7 +200,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 delay: prefersReducedMotion || enteredViaHalo ? 0 : 0.14,
                 ease: EASE_APPLE,
               }}
-              className="type-lead max-w-none"
+              className="type-lead max-w-none !text-[#141416] dark:!text-[#ECE8E0]"
             >
               {SITE_CONFIG.hero.intro}
             </motion.p>
@@ -138,7 +209,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
             <div
               role="group"
               aria-label="Hero video shape preview"
-              className="inline-flex items-center gap-2 text-[11px] tracking-[-0.005em] text-[var(--apple-label-tertiary)] opacity-60 transition-opacity duration-200 hover:opacity-100"
+              className="inline-flex items-center gap-2 text-[11px] tracking-[-0.005em] text-[#141416]/65 transition-opacity duration-200 hover:opacity-100 dark:text-[#ECE8E0]/70"
             >
               <button
                 type="button"
@@ -146,8 +217,8 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 aria-pressed={heroVideoShape === 'rect'}
                 className={`cursor-pointer transition-colors duration-150 ${
                   heroVideoShape === 'rect'
-                    ? 'font-medium text-[var(--apple-label-primary)] underline underline-offset-4'
-                    : 'hover:text-[var(--apple-label-primary)]'
+                    ? 'font-medium text-[#0A0A0B] underline underline-offset-4 dark:text-[#FAF8F6]'
+                    : 'hover:text-[#0A0A0B] dark:hover:text-[#FAF8F6]'
                 }`}
               >
                 Rect
@@ -161,8 +232,8 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 aria-pressed={heroVideoShape === 'pill'}
                 className={`cursor-pointer transition-colors duration-150 ${
                   heroVideoShape === 'pill'
-                    ? 'font-medium text-[var(--apple-label-primary)] underline underline-offset-4'
-                    : 'hover:text-[var(--apple-label-primary)]'
+                    ? 'font-medium text-[#0A0A0B] underline underline-offset-4 dark:text-[#FAF8F6]'
+                    : 'hover:text-[#0A0A0B] dark:hover:text-[#FAF8F6]'
                 }`}
               >
                 Pill

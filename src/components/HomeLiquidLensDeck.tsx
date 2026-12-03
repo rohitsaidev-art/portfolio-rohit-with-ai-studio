@@ -31,7 +31,7 @@ export interface HomeLiquidLensDeckProps {
  * Exact calibrated Liquid Lens (v2) homepage configuration.
  */
 const HOME_LIQUID_LENS_OPTICAL: LiquidLensOpticalConfig = {
-  stripSize: 0.08,
+  stripSize: 0.052,
   refraction: 1,
   dispersion: 0.8,
   meltBlur: 12,

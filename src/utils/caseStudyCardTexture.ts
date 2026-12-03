@@ -527,37 +527,37 @@ export async function renderCaseStudyCardTexture(
 
   // 2. Calibrated atmospheric gradient scrims tailored to layout geometry
   if (isEditorialSplit) {
-    // Smooth editorial top scrim behind top-left heading & byline
-    const topScrim = ctx.createLinearGradient(0, 0, 0, height * 0.50);
-    topScrim.addColorStop(0, 'rgba(9, 9, 11, 0.72)');
-    topScrim.addColorStop(0.42, 'rgba(9, 9, 11, 0.42)');
-    topScrim.addColorStop(0.76, 'rgba(9, 9, 11, 0.12)');
-    topScrim.addColorStop(1, 'rgba(9, 9, 11, 0)');
-    ctx.fillStyle = topScrim;
-    ctx.fillRect(0, 0, width, height * 0.50);
+    // Single unclipped full-height gradient (top readability + transparent midpoint + bottom anchor readability)
+    // Eliminates all intermediate fillRect clip seams / horizontal lines across photographs.
+    const fullVerticalScrim = ctx.createLinearGradient(0, 0, 0, height);
+    fullVerticalScrim.addColorStop(0.0, 'rgba(9, 9, 11, 0.66)');
+    fullVerticalScrim.addColorStop(0.14, 'rgba(9, 9, 11, 0.44)');
+    fullVerticalScrim.addColorStop(0.28, 'rgba(9, 9, 11, 0.18)');
+    fullVerticalScrim.addColorStop(0.40, 'rgba(9, 9, 11, 0.04)');
+    fullVerticalScrim.addColorStop(0.48, 'rgba(9, 9, 11, 0)');
+    fullVerticalScrim.addColorStop(0.58, 'rgba(9, 9, 11, 0)');
+    fullVerticalScrim.addColorStop(0.70, 'rgba(9, 9, 11, 0.06)');
+    fullVerticalScrim.addColorStop(0.82, 'rgba(9, 9, 11, 0.24)');
+    fullVerticalScrim.addColorStop(0.92, 'rgba(9, 9, 11, 0.52)');
+    fullVerticalScrim.addColorStop(1.0, 'rgba(9, 9, 11, 0.72)');
+    ctx.fillStyle = fullVerticalScrim;
+    ctx.fillRect(0, 0, width, height);
 
-    // Subtle radial top-left lift so light artwork stays legible behind Regular display type
+    // Unclipped full-canvas soft top-left radial lift behind heading & summary (reaches 0 cleanly inside bounds)
     const topLeftHalo = ctx.createRadialGradient(
-      width * 0.14,
-      height * 0.12,
-      40,
-      width * 0.24,
-      height * 0.18,
-      width * 0.62,
+      width * 0.16,
+      height * 0.14,
+      0,
+      width * 0.22,
+      height * 0.16,
+      width * 0.48,
     );
-    topLeftHalo.addColorStop(0, 'rgba(8, 8, 10, 0.34)');
-    topLeftHalo.addColorStop(1, 'rgba(8, 8, 10, 0)');
+    topLeftHalo.addColorStop(0.0, 'rgba(8, 8, 10, 0.24)');
+    topLeftHalo.addColorStop(0.45, 'rgba(8, 8, 10, 0.09)');
+    topLeftHalo.addColorStop(0.8, 'rgba(8, 8, 10, 0.015)');
+    topLeftHalo.addColorStop(1.0, 'rgba(8, 8, 10, 0)');
     ctx.fillStyle = topLeftHalo;
-    ctx.fillRect(0, 0, width, height * 0.6);
-
-    // Quiet bottom scrim anchoring white-outlined chips & smoked-glass testimonial
-    const bottomScrim = ctx.createLinearGradient(0, height * 0.48, 0, height);
-    bottomScrim.addColorStop(0, 'rgba(9, 9, 11, 0)');
-    bottomScrim.addColorStop(0.45, 'rgba(9, 9, 11, 0.38)');
-    bottomScrim.addColorStop(0.82, 'rgba(9, 9, 11, 0.74)');
-    bottomScrim.addColorStop(1, 'rgba(9, 9, 11, 0.86)');
-    ctx.fillStyle = bottomScrim;
-    ctx.fillRect(0, height * 0.48, width, height * 0.52);
+    ctx.fillRect(0, 0, width, height);
   } else {
     // Seamless 10-stop eased cubic bottom-to-top fade across the full canvas (zero Mach-band contour lines on bright/white visuals)
     const bottomScrim = ctx.createLinearGradient(0, 0, 0, height);
@@ -592,13 +592,13 @@ export async function renderCaseStudyCardTexture(
     ctx.fillRect(0, 0, width, height);
   }
 
-  // Generous safe insets so 1.08x parallax bleed (~4% per side) never clips content
-  const safeX = Math.round(width * (isWidescreen ? 0.072 : 0.088));
-  const safeTop = Math.round(height * (isWidescreen ? 0.086 : 0.085));
-  const safeBottom = Math.round(height * 0.084);
+  // Generous safe insets & airy internal padding so 1.08x parallax bleed never crowds content
+  const safeX = Math.round(width * (isWidescreen ? 0.088 : 0.098));
+  const safeTop = Math.round(height * (isWidescreen ? 0.105 : 0.10));
+  const safeBottom = Math.round(height * 0.10);
 
-  const quoteCardW = isWidescreen ? 736 : 0;
-  const columnGap = isWidescreen ? 64 : 0;
+  const quoteCardW = isWidescreen ? 720 : 0;
+  const columnGap = isWidescreen ? 60 : 0;
   const bottomLeftMaxW = isWidescreen
     ? width - safeX * 2 - quoteCardW - columnGap
     : width - safeX * 2;
@@ -637,9 +637,9 @@ export async function renderCaseStudyCardTexture(
     return chipHeight;
   };
 
-  // Reference-calibrated editorial hierarchy: crisp Regular 400 display title + tight Regular 400 byline
-  const baseTitleSize = isWidescreen ? 72 : aspect === 'landscape' ? 68 : 60;
-  const summaryFontSize = isWidescreen ? 30 : aspect === 'landscape' ? 27 : 25;
+  // Reference-calibrated editorial hierarchy: larger Regular 400 display title + crisp Regular 400 byline
+  const baseTitleSize = isWidescreen ? 84 : aspect === 'landscape' ? 76 : 66;
+  const summaryFontSize = isWidescreen ? 31 : aspect === 'landscape' ? 28 : 26;
   const summaryLineH = Math.round(summaryFontSize * 1.36);
 
   ctx.font = `400 ${baseTitleSize}px -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif`;
@@ -648,7 +648,7 @@ export async function renderCaseStudyCardTexture(
   const titleFontSize = fitsSingleLine
     ? baseTitleSize
     : isWidescreen
-      ? 64
+      ? 72
       : baseTitleSize - 8;
   const titleTracking = fitsSingleLine ? -1.6 : -1.4;
   const titleLineH = Math.round(titleFontSize * 1.07);
@@ -666,7 +666,7 @@ export async function renderCaseStudyCardTexture(
   const summaryLines = wrapBalancedTextLines(ctx, project.cardSummary, topLeftMaxW, 2);
 
   // Consistent optical lockup matching Work page cards: cleanly clears descenders without drifting wide
-  const headingToBylineVisualGap = isWidescreen ? 21 : 18;
+  const headingToBylineVisualGap = isWidescreen ? 24 : 20;
   const headingToBylineBaselineGap = Math.round(
     summaryFontSize * 0.72 + headingToBylineVisualGap,
   );

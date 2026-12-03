@@ -176,16 +176,12 @@ export function HeaderSettingsMenu({
       aria-haspopup="dialog"
       aria-controls={popoverId}
       aria-label="Display, theme, and sound settings"
-      className={`nav-icon-btn inline-flex ${sizeClass} shrink-0 cursor-pointer items-center justify-center rounded-full border transition-[background-color,border-color,color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] ${
+      className={`nav-icon-btn inline-flex ${sizeClass} shrink-0 cursor-pointer items-center justify-center rounded-full border-0 transition-[background-color,color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] ${
         floatingGlass ? 'editorial-floating-btn ' : ''
       }${
         open
-          ? floatingGlass
-            ? 'border-[var(--apple-separator-strong)] text-[var(--apple-label-primary)]'
-            : 'border-[var(--apple-separator-strong)] bg-[var(--apple-control-hover)] text-[var(--apple-label-primary)]'
-          : floatingGlass
-            ? 'border-[var(--apple-separator)] text-[var(--apple-label-primary)] hover:border-[var(--apple-separator-strong)]'
-            : 'border-[var(--apple-separator)] bg-transparent text-[var(--apple-label-primary)] hover:border-[var(--apple-separator-strong)]'
+          ? 'bg-[var(--apple-control-hover)] text-[var(--apple-label-primary)]'
+          : 'bg-transparent text-[var(--apple-label-primary)] hover:bg-[var(--apple-control-hover)]'
       }`}
     >
       <AnimatedSettingsIcon

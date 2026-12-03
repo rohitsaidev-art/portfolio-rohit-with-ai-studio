@@ -23,7 +23,14 @@ export type BookCoverColorId =
   | 'raw-linen'
   | 'custom';
 
-export type BookCoverTexture = 'leatherette' | 'suede' | 'linen' | 'smooth';
+export type BookCoverTexture =
+  | 'leatherette'
+  | 'pebble-leather'
+  | 'saffiano'
+  | 'suede'
+  | 'pull-up'
+  | 'linen'
+  | 'smooth';
 export type BookFoilStyle = 'auto' | 'gold' | 'copper' | 'silver' | 'blind';
 export type BookCoverFrame = 'none' | 'debossed-rule' | 'corner-ornaments';
 export type BookPaperTone = 'warm-cream' | 'aged-vellum' | 'crisp-ivory';
@@ -121,6 +128,9 @@ export interface BookCustomizationConfig {
   coverColor: BookCoverColorId;
   customCoverHex: string;
   coverTexture: BookCoverTexture;
+  textureIntensity: number;
+  textureScale: number;
+  saddleStitch: boolean;
   foilStyle: BookFoilStyle;
   coverFrame: BookCoverFrame;
   paperTone: BookPaperTone;
@@ -138,6 +148,9 @@ export const DEFAULT_BOOK_CUSTOMIZATION: BookCustomizationConfig = {
   coverColor: 'espresso-brown',
   customCoverHex: '#3b2418',
   coverTexture: 'leatherette',
+  textureIntensity: 78,
+  textureScale: 1,
+  saddleStitch: false,
   foilStyle: 'auto',
   coverFrame: 'none',
   paperTone: 'crisp-ivory',
@@ -349,6 +362,245 @@ function drawPaperBase(
   }
 }
 
+function fractHash(n: number): number {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+  return x - Math.floor(x);
+}
+
+/**
+ * Generates a seamless bump-mapped Voronoi cellular / cross-hatch / suede tile
+ * so 3D book covers show genuine tactile pebble relief, pore shadows, and crown sheen.
+ */
+function buildSeamlessTextureTile(
+  texture: BookCoverTexture,
+  isLight: boolean,
+  intensity01: number,
+): HTMLCanvasElement | null {
+  if (texture === 'smooth' || intensity01 <= 0.01) return null;
+
+  const TILE = 160;
+  const [tileCanvas, tCtx] = makeCanvas(TILE, TILE);
+  const imgData = tCtx.createImageData(TILE, TILE);
+  const data = imgData.data;
+
+  if (texture === 'linen') {
+    const height = new Float32Array(TILE * TILE);
+    for (let y = 0; y < TILE; y++) {
+      for (let x = 0; x < TILE; x++) {
+        const warp = Math.sin((x / 5) * Math.PI * 2);
+        const weft = Math.sin((y / 5) * Math.PI * 2);
+        const over = ((Math.floor(x / 5) + Math.floor(y / 5)) & 1) === 0 ? warp : weft;
+        const slub = (fractHash(y * 13.7) - 0.5) * 0.22;
+        height[y * TILE + x] = 0.5 + 0.34 * over + slub;
+      }
+    }
+    for (let y = 0; y < TILE; y++) {
+      const ym = (y - 1 + TILE) % TILE;
+      const yp = (y + 1) % TILE;
+      for (let x = 0; x < TILE; x++) {
+        const xm = (x - 1 + TILE) % TILE;
+        const xp = (x + 1) % TILE;
+        const idx = y * TILE + x;
+        const gx = height[y * TILE + xm] - height[y * TILE + xp];
+        const gy = height[ym * TILE + x] - height[yp * TILE + x];
+        const bump = (gx + gy) * 0.72;
+        const pore = Math.max(0, 0.55 - height[idx]);
+        const p = idx * 4;
+        if (bump >= 0) {
+          data[p] = 255;
+          data[p + 1] = 250;
+          data[p + 2] = 242;
+          data[p + 3] = clampByte(bump * 115 * intensity01 * (isLight ? 1.15 : 0.7));
+        } else {
+          data[p] = 16;
+          data[p + 1] = 10;
+          data[p + 2] = 6;
+          data[p + 3] = clampByte((-bump * 105 + pore * 55) * intensity01 * (isLight ? 0.85 : 1.1));
+        }
+      }
+    }
+    tCtx.putImageData(imgData, 0, 0);
+    return tileCanvas;
+  }
+
+  if (texture === 'suede') {
+    const height = new Float32Array(TILE * TILE);
+    for (let y = 0; y < TILE; y++) {
+      for (let x = 0; x < TILE; x++) {
+        const coarse =
+          Math.sin(x * 0.14 + Math.cos(y * 0.11) * 1.6) * 0.25 +
+          Math.cos(y * 0.16 - Math.sin(x * 0.09) * 1.4) * 0.25;
+        const micro = fractHash(x * 19.3 + y * 91.7) * 0.55;
+        height[y * TILE + x] = 0.5 + coarse * 0.35 + (micro - 0.275);
+      }
+    }
+    for (let y = 0; y < TILE; y++) {
+      const ym = (y - 1 + TILE) % TILE;
+      const yp = (y + 1) % TILE;
+      for (let x = 0; x < TILE; x++) {
+        const xm = (x - 1 + TILE) % TILE;
+        const xp = (x + 1) % TILE;
+        const idx = y * TILE + x;
+        const bump = (height[y * TILE + xm] - height[y * TILE + xp]) * 0.65 +
+          (height[ym * TILE + x] - height[yp * TILE + x]) * 0.55;
+        const p = idx * 4;
+        if (bump >= 0) {
+          data[p] = 255;
+          data[p + 1] = 246;
+          data[p + 2] = 234;
+          data[p + 3] = clampByte(bump * 85 * intensity01 * (isLight ? 1.1 : 0.72));
+        } else {
+          data[p] = 14;
+          data[p + 1] = 7;
+          data[p + 2] = 4;
+          data[p + 3] = clampByte(-bump * 95 * intensity01 * (isLight ? 0.75 : 1.1));
+        }
+      }
+    }
+    tCtx.putImageData(imgData, 0, 0);
+    // Crisp brushed velvety nap micro-strokes across tile
+    for (let i = 0; i < 1600; i++) {
+      const sx = fractHash(i * 3.17) * TILE;
+      const sy = fractHash(i * 7.91) * TILE;
+      const angle = (fractHash(i * 11.3) - 0.5) * 0.75;
+      const len = 2.2 + fractHash(i * 5.4) * 3.8;
+      tCtx.strokeStyle =
+        i % 2 === 0
+          ? `rgba(255, 245, 232, ${(0.075 * intensity01).toFixed(3)})`
+          : `rgba(12, 6, 3, ${(0.1 * intensity01).toFixed(3)})`;
+      tCtx.lineWidth = 0.85;
+      tCtx.beginPath();
+      tCtx.moveTo(sx, sy);
+      tCtx.lineTo(sx + Math.cos(angle) * len, sy + Math.sin(angle) * len);
+      tCtx.stroke();
+    }
+    return tileCanvas;
+  }
+
+  // Cellular Voronoi hides: leatherette (tight PU), pebble-leather (rich natural),
+  // saffiano (diagonal cross-hatch over micro-PU), pull-up (broad organic distressed hide)
+  const cellsPerSide =
+    texture === 'pebble-leather'
+      ? 11
+      : texture === 'pull-up'
+        ? 9
+        : texture === 'saffiano'
+          ? 20
+          : 17; // leatherette
+
+  const seedsX = new Float32Array(cellsPerSide * cellsPerSide);
+  const seedsY = new Float32Array(cellsPerSide * cellsPerSide);
+  const jitterRange = texture === 'saffiano' ? 0.35 : 0.72;
+  const jitterOffset = (1 - jitterRange) * 0.5;
+
+  for (let cy = 0; cy < cellsPerSide; cy++) {
+    for (let cx = 0; cx < cellsPerSide; cx++) {
+      const i = cy * cellsPerSide + cx;
+      seedsX[i] = cx + jitterOffset + fractHash(i * 17.3 + 1.9) * jitterRange;
+      seedsY[i] = cy + jitterOffset + fractHash(i * 31.7 + 5.3) * jitterRange;
+    }
+  }
+
+  const height = new Float32Array(TILE * TILE);
+  const fissureMap = new Float32Array(TILE * TILE);
+
+  for (let y = 0; y < TILE; y++) {
+    const gy = (y / TILE) * cellsPerSide;
+    const baseCy = Math.floor(gy);
+    for (let x = 0; x < TILE; x++) {
+      const gx = (x / TILE) * cellsPerSide;
+      const baseCx = Math.floor(gx);
+
+      let d1Sq = 99;
+      let d2Sq = 99;
+
+      for (let oy = -1; oy <= 1; oy++) {
+        const ncy = (baseCy + oy + cellsPerSide) % cellsPerSide;
+        for (let ox = -1; ox <= 1; ox++) {
+          const ncx = (baseCx + ox + cellsPerSide) % cellsPerSide;
+          const idxCell = ncy * cellsPerSide + ncx;
+          let dx = seedsX[idxCell] - gx;
+          let dy = seedsY[idxCell] - gy;
+          if (dx > cellsPerSide * 0.5) dx -= cellsPerSide;
+          if (dx < -cellsPerSide * 0.5) dx += cellsPerSide;
+          if (dy > cellsPerSide * 0.5) dy -= cellsPerSide;
+          if (dy < -cellsPerSide * 0.5) dy += cellsPerSide;
+          const distSq = dx * dx + dy * dy;
+          if (distSq < d1Sq) {
+            d2Sq = d1Sq;
+            d1Sq = distSq;
+          } else if (distSq < d2Sq) {
+            d2Sq = distSq;
+          }
+        }
+      }
+
+      const d1 = Math.sqrt(d1Sq);
+      const d2 = Math.sqrt(d2Sq);
+      const crevice = Math.min(1, (d2 - d1) * (texture === 'leatherette' ? 4.6 : 3.6));
+      const dome = Math.pow(Math.max(0, 1 - d1 * 1.05), texture === 'pebble-leather' ? 0.58 : 0.68);
+      const fineNoise = (fractHash(x * 13.1 + y * 57.7) - 0.5) * 0.08;
+
+      let hVal = dome * (0.28 + 0.72 * crevice) + fineNoise;
+
+      if (texture === 'saffiano') {
+        const u = (x * 0.74 + y * 0.67) / TILE;
+        const v = (x * 0.67 - y * 0.74) / TILE;
+        const hatchA = Math.pow(Math.abs(Math.sin(u * Math.PI * 18)), 0.42);
+        const hatchB = Math.pow(Math.abs(Math.sin(v * Math.PI * 18)), 0.42);
+        hVal = hVal * 0.32 + (hatchA * 0.5 + hatchB * 0.5) * 0.68;
+      }
+
+      const pIdx = y * TILE + x;
+      height[pIdx] = hVal;
+      fissureMap[pIdx] = 1 - crevice;
+    }
+  }
+
+  const reliefStrength =
+    texture === 'pebble-leather'
+      ? 1.28
+      : texture === 'pull-up'
+        ? 1.18
+        : texture === 'saffiano'
+          ? 1.12
+          : 1.08;
+
+  for (let y = 0; y < TILE; y++) {
+    const ym = (y - 1 + TILE) % TILE;
+    const yp = (y + 1) % TILE;
+    for (let x = 0; x < TILE; x++) {
+      const xm = (x - 1 + TILE) % TILE;
+      const xp = (x + 1) % TILE;
+      const idx = y * TILE + x;
+      const gx = height[y * TILE + xm] - height[y * TILE + xp];
+      const gy = height[ym * TILE + x] - height[yp * TILE + x];
+      const bump = (gx + gy) * 0.85 * reliefStrength;
+      const pore = fissureMap[idx];
+      const p = idx * 4;
+
+      if (bump >= 0) {
+        // Upper-left pebbled crown catching studio light
+        const specAlpha = bump * (isLight ? 185 : 138) * intensity01;
+        data[p] = 255;
+        data[p + 1] = 238;
+        data[p + 2] = 218;
+        data[p + 3] = clampByte(specAlpha);
+      } else {
+        // Crevices & downward pebble slope cast rich warm pore shadow
+        const shadowAlpha = (-bump * 180 + pore * 72) * intensity01 * (isLight ? 0.82 : 1.15);
+        data[p] = 10;
+        data[p + 1] = 4;
+        data[p + 2] = 2;
+        data[p + 3] = clampByte(shadowAlpha);
+      }
+    }
+  }
+
+  tCtx.putImageData(imgData, 0, 0);
+  return tileCanvas;
+}
+
 function drawCoverBase(
   ctx: CanvasRenderingContext2D,
   isBack: boolean,
@@ -356,6 +608,8 @@ function drawCoverBase(
 ) {
   const { stops, isLight } = resolveCoverPalette(cfg.coverColor, cfg.customCoverHex);
   const foil = resolveFoilColors(cfg.foilStyle, isLight);
+  const intensity01 = Math.max(0, Math.min(1, (cfg.textureIntensity ?? 78) / 100));
+  const texScale = Math.max(0.6, Math.min(1.8, cfg.textureScale ?? 1));
 
   // Directional bookbinding board gradient
   const grad = ctx.createLinearGradient(0, 0, W, H);
@@ -365,7 +619,26 @@ function drawCoverBase(
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, W, H);
 
-  // Subtle ambient warm sheen across upper-left
+  // Pull-up hide rich amber undertone in flex & center zones
+  if (cfg.coverTexture === 'pull-up' && intensity01 > 0.05) {
+    const pullGlow = ctx.createRadialGradient(W * 0.46, H * 0.48, 30, W * 0.46, H * 0.48, W * 0.72);
+    pullGlow.addColorStop(0, `rgba(178, 102, 48, ${(0.24 * intensity01).toFixed(3)})`);
+    pullGlow.addColorStop(0.6, `rgba(130, 68, 28, ${(0.1 * intensity01).toFixed(3)})`);
+    pullGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = pullGlow;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // Suede broad directional velvet clouding
+  if (cfg.coverTexture === 'suede' && intensity01 > 0.05) {
+    const velvetCloud = ctx.createRadialGradient(W * 0.62, H * 0.34, 40, W * 0.56, H * 0.38, W * 0.75);
+    velvetCloud.addColorStop(0, isLight ? `rgba(255,250,240,${(0.16 * intensity01).toFixed(3)})` : `rgba(255,236,214,${(0.08 * intensity01).toFixed(3)})`);
+    velvetCloud.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = velvetCloud;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // Subtle ambient warm studio sheen across upper-left
   const sheen = ctx.createRadialGradient(
     W * 0.28,
     H * 0.22,
@@ -374,60 +647,62 @@ function drawCoverBase(
     H * 0.28,
     W * 0.9,
   );
-  sheen.addColorStop(0, isLight ? 'rgba(255,255,255,0.14)' : 'rgba(255,248,238,0.06)');
+  sheen.addColorStop(0, isLight ? 'rgba(255,255,255,0.16)' : 'rgba(255,246,232,0.08)');
   sheen.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = sheen;
   ctx.fillRect(0, 0, W, H);
 
-  // Material surface texture
-  if (cfg.coverTexture === 'leatherette') {
-    for (let i = 0; i < 950; i++) {
-      const x = (Math.sin(i * 12.9898) * 0.5 + 0.5) * W;
-      const y = (Math.cos(i * 78.233) * 0.5 + 0.5) * H;
-      ctx.fillStyle =
-        i % 2 === 0
-          ? isLight
-            ? 'rgba(255,255,255,0.08)'
-            : 'rgba(255,255,255,0.022)'
-          : isLight
-            ? 'rgba(60,38,18,0.055)'
-            : 'rgba(0,0,0,0.09)';
-      ctx.fillRect(x, y, 3, 3);
-    }
-  } else if (cfg.coverTexture === 'suede') {
-    // Velvety micro-nap grain ideal for Deep Brown & Fawn
-    for (let i = 0; i < 2400; i++) {
-      const x = (Math.sin(i * 19.317) * 0.5 + 0.5) * W;
-      const y = (Math.cos(i * 61.711) * 0.5 + 0.5) * H;
-      const r = 1.2 + (i % 3) * 0.8;
-      ctx.fillStyle =
-        i % 3 === 0
-          ? isLight
-            ? 'rgba(255,250,244,0.065)'
-            : 'rgba(255,244,230,0.025)'
-          : isLight
-            ? 'rgba(72,46,24,0.04)'
-            : 'rgba(0,0,0,0.065)';
-      ctx.fillRect(x, y, r, r);
-    }
-  } else if (cfg.coverTexture === 'linen') {
-    // Archival woven cloth cross-hatch
-    ctx.strokeStyle = isLight ? 'rgba(65, 48, 30, 0.045)' : 'rgba(255, 255, 255, 0.028)';
-    ctx.lineWidth = 1;
-    for (let x = 0; x < W; x += 6) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, H);
-      ctx.stroke();
-    }
-    ctx.strokeStyle = isLight ? 'rgba(255, 255, 255, 0.09)' : 'rgba(0, 0, 0, 0.07)';
-    for (let y = 0; y < H; y += 6) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(W, y);
-      ctx.stroke();
+  // Seamless procedural bump-mapped material pattern
+  const tileCanvas = buildSeamlessTextureTile(cfg.coverTexture, isLight, intensity01);
+  if (tileCanvas) {
+    const pattern = ctx.createPattern(tileCanvas, 'repeat');
+    if (pattern) {
+      if (typeof DOMMatrix !== 'undefined' && typeof pattern.setTransform === 'function') {
+        pattern.setTransform(new DOMMatrix().scale(texScale, texScale));
+      }
+      ctx.fillStyle = pattern;
+      ctx.fillRect(0, 0, W, H);
     }
   }
+
+  // Macro organic hide creases & perimeter burnish so pattern never looks uniform/flat
+  if (
+    intensity01 > 0.05 &&
+    (cfg.coverTexture === 'leatherette' ||
+      cfg.coverTexture === 'pebble-leather' ||
+      cfg.coverTexture === 'pull-up')
+  ) {
+    ctx.save();
+    const creaseCount = cfg.coverTexture === 'pull-up' ? 18 : 10;
+    for (let i = 0; i < creaseCount; i++) {
+      const startX = fractHash(i * 19.7 + 2) * W;
+      const startY = fractHash(i * 41.3 + 5) * H;
+      const spanX = (fractHash(i * 7.1) - 0.5) * 260;
+      const spanY = 90 + fractHash(i * 23.9) * 220;
+      ctx.strokeStyle =
+        i % 3 === 0 && cfg.coverTexture === 'pull-up'
+          ? `rgba(196, 124, 66, ${(0.09 * intensity01).toFixed(3)})`
+          : `rgba(8, 3, 1, ${(0.085 * intensity01).toFixed(3)})`;
+      ctx.lineWidth = cfg.coverTexture === 'pull-up' ? 2.2 : 1.4;
+      ctx.beginPath();
+      ctx.moveTo(startX, startY);
+      ctx.quadraticCurveTo(
+        startX + spanX * 0.4,
+        startY + spanY * 0.55,
+        startX + spanX,
+        startY + spanY,
+      );
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Edge burnish patina along cover borders
+  const edgeVig = ctx.createRadialGradient(W * 0.52, H * 0.5, W * 0.36, W * 0.52, H * 0.5, W * 0.88);
+  edgeVig.addColorStop(0, 'rgba(0,0,0,0)');
+  edgeVig.addColorStop(1, isLight ? 'rgba(65, 42, 22, 0.12)' : 'rgba(0, 0, 0, 0.28)');
+  ctx.fillStyle = edgeVig;
+  ctx.fillRect(0, 0, W, H);
 
   // Spine indentation groove along binding edge
   const spineX = isBack ? W - 40 : 0;
@@ -445,6 +720,28 @@ function drawCoverBase(
   }
   ctx.fillStyle = spineGrad;
   ctx.fillRect(spineX, 0, 40, H);
+
+  // Optional waxed linen perimeter saddle stitch
+  if (cfg.saddleStitch) {
+    const sl = isBack ? 24 : 58;
+    const sr = isBack ? W - 58 : W - 24;
+    const sy = 26;
+    const sw = sr - sl;
+    const sh = H - sy * 2;
+    ctx.save();
+    ctx.strokeStyle = isLight ? 'rgba(60, 42, 24, 0.22)' : 'rgba(0, 0, 0, 0.42)';
+    ctx.lineWidth = 3;
+    roundRect(ctx, sl, sy, sw, sh, 20);
+    ctx.stroke();
+
+    ctx.strokeStyle = isLight ? 'rgba(92, 68, 44, 0.55)' : 'rgba(232, 214, 186, 0.45)';
+    ctx.lineWidth = 2.1;
+    ctx.lineCap = 'round';
+    ctx.setLineDash([9, 8]);
+    roundRect(ctx, sl, sy, sw, sh, 20);
+    ctx.stroke();
+    ctx.restore();
+  }
 
   // Optional debossed border rule / corner frame on front cover
   if (!isBack && cfg.coverFrame !== 'none') {

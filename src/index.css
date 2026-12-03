@@ -1426,7 +1426,7 @@ html.lenis-smooth {
 
 /* Progressive-enhancement translucent surfaces with opaque baseline fallback */
 .editorial-nav-surface {
-  background-color: var(--apple-bg);
+  background-color: transparent;
 }
 
 .editorial-floating-btn {
@@ -1445,9 +1445,9 @@ html.lenis-smooth {
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .editorial-nav-surface {
-    background-color: var(--apple-surface-glass);
-    -webkit-backdrop-filter: saturate(165%) blur(20px);
-    backdrop-filter: saturate(165%) blur(20px);
+    background-color: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 
   .editorial-floating-btn {

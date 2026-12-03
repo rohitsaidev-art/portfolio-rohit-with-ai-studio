@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  computeGreetingSlotStyle,
+  computeGreetingWheelState,
   computePreloaderFrameState,
   DEFAULT_PRELOADER_CONFIG,
+  GREETING_WHEEL_WORDS,
   startPreloaderWarmup,
   type PreloaderConfig,
   type PreloaderFrameState,
@@ -138,11 +141,10 @@ export function ApplePreloader({
 
       if (!snap.settled) {
         const enterFraction = Math.min(
-          0.985,
+          0.996,
           (now - enterStartedAt) / Math.max(1, scaledMinMs),
         );
-        const combined = Math.max(enterFraction, snap.progress * 0.98);
-        setLiveRatio(Math.min(localSplit * 0.995, combined * localSplit));
+        setLiveRatio(enterFraction * localSplit);
         rafId = window.requestAnimationFrame(tick);
         return;
       }
@@ -152,7 +154,8 @@ export function ApplePreloader({
       }
       const exitElapsed = now - exitStartedAt;
       const exitT = Math.min(1, exitElapsed / Math.max(1, scaledExitMs));
-      const nextRatio = localSplit + (1 - localSplit) * exitT;
+      const exitOrigin = localSplit * 0.996;
+      const nextRatio = exitOrigin + (1 - exitOrigin) * exitT;
       setLiveRatio(nextRatio);
 
       if (exitT < 1) {
@@ -269,6 +272,99 @@ export function ApplePreloader({
   );
 }
 
+function useResolvedDarkAppearance(appearance: PreloaderConfig['appearance']): boolean {
+  const [docDark, setDocDark] = useState<boolean>(() =>
+    typeof document !== 'undefined'
+      ? document.documentElement.classList.contains('dark')
+      : false,
+  );
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const sync = () => {
+      setDocDark(document.documentElement.classList.contains('dark'));
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class'],
+    });
+    return () => observer.disconnect();
+  }, []);
+
+  if (appearance === 'dark') return true;
+  if (appearance === 'light') return false;
+  return docDark;
+}
+
+function GreetingBilingualCaption({
+  subtext,
+  isDark,
+  mode,
+}: {
+  subtext: string;
+  isDark: boolean;
+  mode: 'contained' | 'portal';
+}) {
+  const parts = subtext
+    .split('·')
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const textSize =
+    mode === 'portal' ? 'text-[13px] sm:text-[14px]' : 'text-[11px] sm:text-[12px]';
+  const primaryInk = isDark ? 'rgba(255, 237, 235, 0.72)' : 'rgba(24, 23, 21, 0.68)';
+  const secondaryInk = isDark ? 'rgba(255, 237, 235, 0.56)' : 'rgba(24, 23, 21, 0.52)';
+  const dotInk = isDark ? 'rgba(255, 194, 188, 0.45)' : 'rgba(156, 74, 43, 0.58)';
+
+  if (parts.length >= 2) {
+    return (
+      <div className={`flex items-center justify-center gap-2 whitespace-nowrap ${textSize}`}>
+        <span
+          style={{
+            fontFamily:
+              "'Noto Sans Telugu', 'Kohinoor Telugu', 'SF Pro Text', 'Inter', sans-serif",
+            fontWeight: 400,
+            letterSpacing: '0.01em',
+            color: primaryInk,
+          }}
+        >
+          {parts[0]}
+        </span>
+        <span aria-hidden="true" style={{ color: dotInk }}>
+          ·
+        </span>
+        <span
+          style={{
+            fontFamily: "'Fragment Mono', 'SF Mono', ui-monospace, monospace",
+            fontSize: mode === 'portal' ? '11px' : '9.5px',
+            fontWeight: 500,
+            letterSpacing: '0.16em',
+            color: secondaryInk,
+          }}
+        >
+          {parts.slice(1).join(' · ')}
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <span
+      className={`whitespace-nowrap ${textSize}`}
+      style={{
+        fontFamily:
+          "'Noto Sans Telugu', 'Kohinoor Telugu', 'SF Pro Text', 'Inter', sans-serif",
+        fontWeight: 400,
+        letterSpacing: '0.02em',
+        color: primaryInk,
+      }}
+    >
+      {subtext}
+    </span>
+  );
+}
+
 function PreloaderVeil({
   mode,
   config,
@@ -284,10 +380,199 @@ function PreloaderVeil({
   reducedMotion: boolean;
   onDismissPortal?: () => void;
 }) {
+  const isGreetingDark = useResolvedDarkAppearance(config.appearance);
   const positionClass =
     mode === 'portal'
       ? 'fixed inset-0 z-[120]'
       : 'absolute inset-0 z-20';
+
+  if (config.variant === 'greeting-wheel') {
+    const splitRatio =
+      config.minDurationMs / Math.max(1, config.minDurationMs + config.exitDurationMs);
+    const wheel = computeGreetingWheelState(
+      frame.timelineProgress,
+      splitRatio,
+      reducedMotion,
+    );
+    const isLight = !isGreetingDark;
+    const slotHeightRem = mode === 'portal' ? 7.4 : 4.2;
+    const fontSize =
+      mode === 'portal'
+        ? 'clamp(2.6rem, 5.8vw, 4.25rem)'
+        : 'clamp(1.85rem, 4vw, 2.55rem)';
+    const exitDriftRem = mode === 'portal' ? wheel.exitDriftVh * 0.56 : wheel.exitDriftVh * 0.28;
+    const exitMix = wheel.exitBlurPx / 11;
+    const finaleIndex = GREETING_WHEEL_WORDS.length - 1;
+    const fontFamily =
+      "'SF Pro Display', 'Inter', 'Noto Sans Devanagari', 'Kohinoor Devanagari', 'Noto Sans Telugu', 'Kohinoor Telugu', -apple-system, BlinkMacSystemFont, sans-serif";
+    const bgColor = isLight ? '#FAF8F6' : '#000000';
+    const studioGlow = isLight
+      ? 'radial-gradient(ellipse 72% 60% at 88% 12%, rgba(210, 180, 152, 0.24) 0%, rgba(226, 206, 186, 0.08) 46%, transparent 74%), radial-gradient(ellipse 66% 58% at 12% 88%, rgba(176, 192, 218, 0.2) 0%, rgba(196, 208, 226, 0.06) 46%, transparent 74%)'
+      : 'radial-gradient(ellipse 68% 58% at 88% 12%, rgba(138, 22, 36, 0.26) 0%, rgba(74, 10, 18, 0.09) 46%, transparent 74%), radial-gradient(ellipse 64% 56% at 12% 88%, rgba(104, 15, 26, 0.24) 0%, rgba(60, 8, 15, 0.07) 46%, transparent 74%)';
+    const grainImage = isLight
+      ? 'radial-gradient(rgba(24, 23, 21, 0.05) 0.7px, transparent 0.7px)'
+      : 'radial-gradient(rgba(255, 237, 235, 0.065) 0.75px, transparent 0.75px)';
+    const vignetteBg = isLight
+      ? 'linear-gradient(to bottom, #FAF8F6 0%, rgba(250, 248, 246, 0.65) 12%, transparent 28%, transparent 72%, rgba(250, 248, 246, 0.65) 88%, #FAF8F6 100%)'
+      : 'linear-gradient(to bottom, #000000 0%, rgba(0, 0, 0, 0.65) 12%, transparent 26%, transparent 74%, rgba(0, 0, 0, 0.65) 88%, #000000 100%)';
+    const inkColor = isLight ? 'rgba(24, 23, 21, 0.96)' : 'rgba(255, 237, 235, 0.94)';
+
+    return (
+      <div
+        aria-hidden={mode === 'contained' ? 'true' : undefined}
+        aria-label={mode === 'portal' ? 'Loading portfolio preview' : undefined}
+        className={`${positionClass} flex items-center justify-center overflow-hidden rounded-none select-none`}
+        style={{
+          backgroundColor: bgColor,
+          opacity: frame.overlayOpacity,
+          willChange: 'opacity',
+        }}
+      >
+        {/* Studio corner ambient illumination */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{ background: studioGlow }}
+        />
+        {/* Micro archival grain / halftone dither */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            backgroundImage: grainImage,
+            backgroundSize: '3px 3px',
+            opacity: isLight ? 0.34 : 0.52,
+          }}
+        />
+        {/* Optical top/bottom vignette */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{ background: vignetteBg }}
+        />
+
+        {/* Single-pass GPU optical greeting drum (zero nested double-blur) */}
+        <div className="pointer-events-none relative z-10 flex h-full w-full items-center justify-center">
+          {GREETING_WHEEL_WORDS.map((word, slotIndex) => {
+            const offsetSlots = slotIndex - wheel.scrollSlot;
+            if (Math.abs(offsetSlots) > 2.48) return null;
+
+            const slotStyle = computeGreetingSlotStyle(offsetSlots, isLight);
+            const isFinale = slotIndex === finaleIndex;
+            const effectiveBlurPx = reducedMotion
+              ? 0
+              : Number(
+                  (
+                    slotStyle.blurPx +
+                    (11 - slotStyle.blurPx) * exitMix
+                  ).toFixed(2),
+                );
+            const rowOpacity = reducedMotion
+              ? isFinale
+                ? 0.94
+                : 0
+              : Number((slotStyle.opacity * wheel.wheelOpacity).toFixed(4));
+            if (rowOpacity <= 0.002) return null;
+
+            const yRem = Number((offsetSlots * slotHeightRem + exitDriftRem).toFixed(4));
+            const combinedScale = reducedMotion
+              ? 1
+              : Number((slotStyle.scale * wheel.exitScale).toFixed(4));
+
+            return (
+              <div
+                key={word}
+                className="absolute inset-x-0 flex items-center justify-center"
+                style={{
+                  height: `${slotHeightRem}rem`,
+                  transform: `translate3d(0, ${yRem}rem, 0) scale(${combinedScale})`,
+                  opacity: rowOpacity,
+                  filter: effectiveBlurPx > 0.04 ? `blur(${effectiveBlurPx}px)` : undefined,
+                  willChange: 'transform, opacity, filter',
+                }}
+              >
+                <div className="relative flex flex-col items-center justify-center">
+                  <div className="relative flex items-center justify-center">
+                    <p
+                      className="px-4 py-1 text-center whitespace-nowrap"
+                      style={{
+                        fontFamily,
+                        fontSize,
+                        fontWeight: 400,
+                        lineHeight: 1.18,
+                        letterSpacing: '-0.026em',
+                        fontOpticalSizing: 'auto',
+                        WebkitFontSmoothing: 'antialiased',
+                        color: inkColor,
+                        textShadow: isLight ? '0 1px 0 rgba(255, 255, 255, 0.7)' : undefined,
+                        mixBlendMode: 'normal',
+                      }}
+                    >
+                      {word}
+                    </p>
+                    {!isLight && (
+                      <p
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 flex items-center justify-center px-4 py-1 text-center whitespace-nowrap"
+                        style={{
+                          fontFamily,
+                          fontSize,
+                          fontWeight: 400,
+                          lineHeight: 1.18,
+                          letterSpacing: '-0.026em',
+                          color: 'rgba(255, 237, 235, 0.85)',
+                          mixBlendMode: 'soft-light',
+                        }}
+                      >
+                        {word}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Bilingual subtext directly beneath Shubhodayam */}
+                  {isFinale && wheel.subtextOpacity > 0.004 && (
+                    <div
+                      className="pointer-events-none absolute top-full mt-0.5 flex items-center justify-center"
+                      style={{
+                        opacity: wheel.subtextOpacity,
+                        transform: `translate3d(0, ${wheel.subtextTranslateYPx}px, 0)`,
+                        filter:
+                          wheel.subtextBlurPx > 0.04
+                            ? `blur(${wheel.subtextBlurPx}px)`
+                            : undefined,
+                        willChange: 'transform, opacity, filter',
+                      }}
+                    >
+                      <GreetingBilingualCaption
+                        subtext={config.greetingSubtext || 'శుభోదయం · IYKYK'}
+                        isDark={isGreetingDark}
+                        mode={mode}
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {config.showProgressReadout && (
+          <div
+            className="pointer-events-none absolute bottom-5 left-1/2 z-20 -translate-x-1/2 font-mono text-[10.5px] tabular-nums tracking-[0.08em]"
+            style={{
+              color: isLight ? 'rgba(24, 23, 21, 0.42)' : 'rgba(255, 237, 235, 0.42)',
+            }}
+          >
+            {String(displayPercent).padStart(2, '0')}%
+          </div>
+        )}
+
+        {mode === 'portal' && onDismissPortal && (
+          <PortalDismissHint onDismiss={onDismissPortal} />
+        )}
+      </div>
+    );
+  }
 
   const centerContent = (
     <div

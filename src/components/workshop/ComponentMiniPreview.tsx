@@ -1168,6 +1168,31 @@ function renderTileSpecimen(
         </div>
       );
 
+    case 'cloud-atlas':
+      return (
+        <div
+          className="relative flex h-[98px] w-full max-w-[244px] flex-col justify-between overflow-hidden rounded-[14px] border border-[var(--apple-separator)] bg-[#0a0a0a] p-3 text-left shadow-2xs"
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              backgroundImage:
+                'radial-gradient(ellipse 46% 85% at 44% 72%, rgba(109,91,192,0.85), rgba(58,46,122,0.45) 48%, transparent 78%), radial-gradient(ellipse 52% 60% at 18% 92%, rgba(58,46,122,0.82), transparent 72%), radial-gradient(ellipse 58% 66% at 84% 88%, rgba(109,91,192,0.72), rgba(58,46,122,0.35) 52%, transparent 78%)',
+              filter: 'blur(4px)',
+            }}
+          />
+          <div className="relative z-10 flex items-center justify-between text-[9.5px] font-medium text-[#FAF8F6]/75">
+            <span className="font-semibold text-[#FAF8F6]">Cloud Atlas</span>
+            <span>Three.js</span>
+          </div>
+          <div className="relative z-10 space-y-1">
+            <div className="h-2 w-24 rounded-full bg-white/80" />
+            <div className="h-1.5 w-32 rounded-full bg-white/35" />
+          </div>
+        </div>
+      );
+
     case 'warp-text':
       return (
         <div className="relative flex h-[92px] w-[144px] items-center justify-center overflow-hidden rounded-[12px] border border-[var(--apple-separator)] bg-[var(--apple-surface-elevated)] shadow-2xs">

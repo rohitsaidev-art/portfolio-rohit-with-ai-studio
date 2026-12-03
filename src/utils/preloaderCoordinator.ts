@@ -5,11 +5,14 @@ export type PreloaderVariantId =
   | 'typographic-aperture'
   | 'horizon-silk'
   | 'squircle-morph'
-  | 'atmospheric-wash';
+  | 'atmospheric-wash'
+  | 'greeting-wheel';
 
 export type PreloaderEasingId = 'apple-decel' | 'expo-silk' | 'drawer-soft';
 
 export type PreloaderNetworkSim = 'cached' | 'typical' | 'slow-3g';
+
+export type PreloaderAppearanceMode = 'auto' | 'light' | 'dark';
 
 export interface PreloaderConfig {
   variant: PreloaderVariantId;
@@ -22,6 +25,8 @@ export interface PreloaderConfig {
   warmupHeroMedia: boolean;
   wordmarkText: string;
   subtitleText: string;
+  appearance: PreloaderAppearanceMode;
+  greetingSubtext: string;
 }
 
 export interface PreloaderVariantMeta {
@@ -112,6 +117,16 @@ export const PRELOADER_VARIANTS: readonly PreloaderVariantMeta[] = [
     recommendedExitMs: 560,
     recommendedEasing: 'expo-silk',
   },
+  {
+    id: 'greeting-wheel',
+    name: 'Multilingual Greeting Wheel',
+    tagline: 'Bilingual Optical Drum',
+    philosophy:
+      'Glides Hindi, Telugu, and English greetings across an optical focus drum before settling onto Shubhodayam with its bilingual wink — tailored for both Porcelain Light and Obsidian Dark studios.',
+    recommendedFloorMs: 2800,
+    recommendedExitMs: 1100,
+    recommendedEasing: 'expo-silk',
+  },
 ] as const;
 
 export const PRELOADER_EASINGS: readonly PreloaderEasingMeta[] = [
@@ -149,6 +164,8 @@ export const DEFAULT_PRELOADER_CONFIG: PreloaderConfig = {
   warmupHeroMedia: true,
   wordmarkText: 'Rohit Sai',
   subtitleText: 'UX & Product Design',
+  appearance: 'auto',
+  greetingSubtext: 'శుభోదయం · IYKYK',
 };
 
 const VALID_VARIANT_IDS = new Set<PreloaderVariantId>(
@@ -157,6 +174,11 @@ const VALID_VARIANT_IDS = new Set<PreloaderVariantId>(
 const VALID_EASING_IDS = new Set<PreloaderEasingId>(
   PRELOADER_EASINGS.map((e) => e.id),
 );
+const VALID_APPEARANCE_MODES = new Set<PreloaderAppearanceMode>([
+  'auto',
+  'light',
+  'dark',
+]);
 
 function clampNumber(value: unknown, min: number, max: number, fallback: number): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
@@ -177,22 +199,25 @@ export function normalizePreloaderConfig(
   const easing = VALID_EASING_IDS.has(input.easing as PreloaderEasingId)
     ? (input.easing as PreloaderEasingId)
     : DEFAULT_PRELOADER_CONFIG.easing;
+  const appearance = VALID_APPEARANCE_MODES.has(input.appearance as PreloaderAppearanceMode)
+    ? (input.appearance as PreloaderAppearanceMode)
+    : DEFAULT_PRELOADER_CONFIG.appearance;
   const minDurationMs = clampNumber(
     input.minDurationMs,
     400,
-    2200,
+    3600,
     DEFAULT_PRELOADER_CONFIG.minDurationMs,
   );
   const exitDurationMs = clampNumber(
     input.exitDurationMs,
     220,
-    900,
+    1400,
     DEFAULT_PRELOADER_CONFIG.exitDurationMs,
   );
   const maxTimeoutMs = clampNumber(
     input.maxTimeoutMs,
     Math.max(1200, minDurationMs + 300),
-    5000,
+    6500,
     DEFAULT_PRELOADER_CONFIG.maxTimeoutMs,
   );
 
@@ -222,6 +247,11 @@ export function normalizePreloaderConfig(
       typeof input.subtitleText === 'string'
         ? input.subtitleText.trim().slice(0, 48)
         : DEFAULT_PRELOADER_CONFIG.subtitleText,
+    appearance,
+    greetingSubtext:
+      typeof input.greetingSubtext === 'string' && input.greetingSubtext.trim().length > 0
+        ? input.greetingSubtext.trim().slice(0, 48)
+        : DEFAULT_PRELOADER_CONFIG.greetingSubtext,
   };
 }
 
@@ -494,7 +524,171 @@ export function computePreloaderFrameState(params: {
         completed: clampedRatio >= 0.999,
       };
     }
+
+    case 'greeting-wheel': {
+      const wheel = computeGreetingWheelState(clampedRatio, safeSplit, false);
+      return {
+        timelineProgress: clampedRatio,
+        warmupProgress,
+        overlayOpacity: wheel.overlayOpacity,
+        backdropBlurPx: 0,
+        underlayScale: Number((0.988 + 0.012 * (1 - wheel.overlayOpacity)).toFixed(4)),
+        underlayTranslateYPx: 0,
+        underlayOpacity: Number((0.85 + 0.15 * (1 - wheel.overlayOpacity)).toFixed(4)),
+        markOpacity: wheel.wheelOpacity,
+        markTranslateYPx: Number((wheel.exitDriftVh * 4).toFixed(2)),
+        markScale: 1,
+        markTrackingEm: -0.02,
+        markClipBottomPct: 0,
+        hairlineScaleX: 1,
+        curtainClipBottomPct: 0,
+        splitPlaneOffsetPct: 0,
+        washTranslateYPct: 0,
+        completed: clampedRatio >= 0.999,
+      };
+    }
   }
+}
+
+export const GREETING_WHEEL_WORDS = [
+  'नमस्ते',
+  'నమస్కారం',
+  'Hello',
+  'Shubhodayam',
+] as const;
+
+export interface GreetingWheelState {
+  scrollSlot: number;
+  subtextOpacity: number;
+  subtextTranslateYPx: number;
+  subtextBlurPx: number;
+  wheelOpacity: number;
+  exitDriftVh: number;
+  exitBlurPx: number;
+  exitScale: number;
+  overlayOpacity: number;
+}
+
+/** Smooth Apple Silk In-Out curve: whisper launch, liquid glide, long 40% landing feather */
+const GREETING_WHEEL_SILK_INOUT: readonly [number, number, number, number] = [0.72, 0, 0.14, 1];
+const GREETING_WHEEL_EXIT_DRIFT: readonly [number, number, number, number] = [0.55, 0, 0.22, 1];
+const GREETING_WHEEL_EXIT_CURVE: readonly [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+/**
+ * C1-smooth optical depth-of-field falloff so words glide through center focus
+ * without any linear derivative kink at distance = 0.
+ */
+export function computeGreetingSlotStyle(
+  distanceFromCenter: number,
+  isLight = false,
+): {
+  blurPx: number;
+  opacity: number;
+  scale: number;
+} {
+  const d = Math.abs(distanceFromCenter);
+  const maxD = 2.45;
+  if (d >= maxD) {
+    return { blurPx: 6.2, opacity: 0, scale: 0.955 };
+  }
+
+  const windowFalloff = 1 - Math.pow(d / maxD, 3);
+  const opticalBell = (1 / (1 + 2.0 * d * d)) * windowFalloff;
+  const peakOpacity = isLight ? 0.94 : 0.88;
+  const blurRatio = 1 - 1 / (1 + 0.95 * d * d);
+
+  return {
+    blurPx: Number((6.2 * blurRatio).toFixed(2)),
+    opacity: Number((peakOpacity * opticalBell).toFixed(4)),
+    scale: Number((0.955 + 0.045 * (1 / (1 + 1.4 * d * d)) * windowFalloff).toFixed(4)),
+  };
+}
+
+export function computeGreetingWheelState(
+  timelineRatio: number,
+  splitRatio: number,
+  reducedMotion = false,
+): GreetingWheelState {
+  const t = Math.max(0, Math.min(1, timelineRatio));
+  const safeSplit = Math.max(0.1, Math.min(0.95, splitRatio));
+
+  if (reducedMotion) {
+    const exitP = t >= safeSplit ? (t - safeSplit) / Math.max(0.001, 1 - safeSplit) : 0;
+    const clampedExit = Math.max(0, Math.min(1, exitP));
+    return {
+      scrollSlot: GREETING_WHEEL_WORDS.length - 1,
+      subtextOpacity: 1,
+      subtextTranslateYPx: 0,
+      subtextBlurPx: 0,
+      wheelOpacity: 1,
+      exitDriftVh: 0,
+      exitBlurPx: 0,
+      exitScale: 1,
+      overlayOpacity: Number((1 - clampedExit).toFixed(4)),
+    };
+  }
+
+  // 1. Calm opening poise on नमस्ते (0), then liquid S-curve glide to Shubhodayam (3)
+  const holdEnd = 0.08;
+  const scrollEnd = 0.64;
+  const maxSlot = GREETING_WHEEL_WORDS.length - 1;
+  let scrollSlot = 0;
+  if (t > holdEnd && t < scrollEnd) {
+    const scrollP = (t - holdEnd) / (scrollEnd - holdEnd);
+    scrollSlot = maxSlot * evaluateCubicBezier(scrollP, GREETING_WHEEL_SILK_INOUT);
+  } else if (t >= scrollEnd) {
+    scrollSlot = maxSlot;
+  }
+
+  // 2. Bilingual subtext fades & de-blurs into place as Shubhodayam feathers onto center
+  const subStart = 0.5;
+  const subEnd = 0.7;
+  let subtextEnterOpacity = 0;
+  let subtextTranslateYPx = 6;
+  let subtextBlurPx = 3.5;
+  if (t > subStart) {
+    const subP = Math.min(1, (t - subStart) / (subEnd - subStart));
+    const easedSub = evaluateCubicBezier(subP, GREETING_WHEEL_EXIT_CURVE);
+    subtextEnterOpacity = easedSub;
+    subtextTranslateYPx = Number((6 * (1 - easedSub)).toFixed(2));
+    subtextBlurPx = Number((3.5 * (1 - easedSub)).toFixed(2));
+  }
+
+  // 3. Calm editorial dwell (0.64 -> 0.76), then optical drift upward & soft dissolve
+  const driftStart = 0.76;
+  const driftEnd = 0.94;
+  let exitDriftVh = 0;
+  let exitBlurPx = 0;
+  let exitScale = 1;
+  let wheelOpacity = 1;
+  if (t > driftStart) {
+    const driftP = Math.min(1, (t - driftStart) / (driftEnd - driftStart));
+    const easedDrift = evaluateCubicBezier(driftP, GREETING_WHEEL_EXIT_DRIFT);
+    exitDriftVh = Number((-7 * easedDrift).toFixed(3));
+    exitBlurPx = Number((11 * easedDrift).toFixed(2));
+    exitScale = Number((1 - 0.015 * easedDrift).toFixed(4));
+    wheelOpacity = Number((1 - easedDrift).toFixed(4));
+  }
+
+  // 4. Backdrop veil crossfades cleanly into settled portfolio underneath
+  const fadeStart = 0.85;
+  let overlayOpacity = 1;
+  if (t > fadeStart) {
+    const fadeP = Math.min(1, (t - fadeStart) / (1 - fadeStart));
+    overlayOpacity = Number((1 - evaluateCubicBezier(fadeP, GREETING_WHEEL_EXIT_CURVE)).toFixed(4));
+  }
+
+  return {
+    scrollSlot: Number(scrollSlot.toFixed(4)),
+    subtextOpacity: Number((subtextEnterOpacity * wheelOpacity).toFixed(4)),
+    subtextTranslateYPx,
+    subtextBlurPx,
+    wheelOpacity,
+    exitDriftVh,
+    exitBlurPx,
+    exitScale,
+    overlayOpacity,
+  };
 }
 
 // Registered lazy-route preloaders from App.tsx so preloading a site wakes real JS chunks.

@@ -19,9 +19,12 @@ import { showToast } from '../../utils/toast';
 type StageBackdrop = 'auto' | 'light' | 'dark';
 
 const TEXTURE_OPTIONS: readonly { id: BookCoverTexture; label: string }[] = [
-  { id: 'leatherette', label: 'Leatherette' },
-  { id: 'suede', label: 'Suede' },
-  { id: 'linen', label: 'Linen' },
+  { id: 'leatherette', label: 'PU Leatherette' },
+  { id: 'pebble-leather', label: 'Pebble Hide' },
+  { id: 'saffiano', label: 'Saffiano PU' },
+  { id: 'suede', label: 'Brushed Suede' },
+  { id: 'pull-up', label: 'Pull-Up Hide' },
+  { id: 'linen', label: 'Woven Linen' },
   { id: 'smooth', label: 'Smooth' },
 ];
 
@@ -305,12 +308,30 @@ export function InteractiveBookSpecimen() {
               </div>
             </div>
 
-            {/* 2. Material Grain + Foil Stamping */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {/* 2. Material Grain + Texture Depth/Scale/Stitching + Foil Stamping */}
+            <div className="space-y-3 rounded-[14px] border border-[var(--apple-separator-subtle)] bg-[var(--apple-bg-secondary)]/50 p-3">
               <div>
-                <p className="mb-1.5 text-[11.5px] font-semibold text-[var(--apple-label-primary)]">
-                  Cover Material
-                </p>
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <p className="text-[11.5px] font-semibold text-[var(--apple-label-primary)]">
+                    Cover Material &amp; Leather Pattern
+                  </p>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={config.saddleStitch}
+                    onClick={() => {
+                      playTick();
+                      updateField('saddleStitch', !config.saddleStitch);
+                    }}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10.5px] font-medium transition-colors ${
+                      config.saddleStitch
+                        ? 'border-[var(--apple-blue)] bg-[var(--apple-blue)]/10 text-[var(--apple-link)]'
+                        : 'border-[var(--apple-separator)] text-[var(--apple-label-secondary)]'
+                    }`}
+                  >
+                    <span>Saddle Stitch</span>
+                  </button>
+                </div>
                 <SegmentedRow
                   ariaLabel="Cover material grain"
                   value={config.coverTexture}
@@ -319,17 +340,61 @@ export function InteractiveBookSpecimen() {
                 />
               </div>
 
-              <div>
-                <p className="mb-1.5 text-[11.5px] font-semibold text-[var(--apple-label-primary)]">
-                  Foil &amp; Deboss Ink
-                </p>
-                <SegmentedRow
-                  ariaLabel="Cover foil style"
-                  value={config.foilStyle}
-                  options={FOIL_OPTIONS}
-                  onChange={(next) => updateField('foilStyle', next)}
-                />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <div className="mb-1 flex items-center justify-between text-[11px]">
+                    <label htmlFor="book-texture-depth" className="font-medium text-[var(--apple-label-secondary)]">
+                      Leather Texture Depth
+                    </label>
+                    <span className="font-mono tabular-nums text-[var(--apple-link)]">
+                      {config.textureIntensity}%
+                    </span>
+                  </div>
+                  <input
+                    id="book-texture-depth"
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={2}
+                    value={config.textureIntensity}
+                    onChange={(e) => updateField('textureIntensity', Number(e.target.value))}
+                    className="h-1.5 w-full cursor-pointer accent-[var(--apple-blue)]"
+                  />
+                </div>
+
+                <div>
+                  <div className="mb-1 flex items-center justify-between text-[11px]">
+                    <label htmlFor="book-texture-scale" className="font-medium text-[var(--apple-label-secondary)]">
+                      Grain Scale
+                    </label>
+                    <span className="font-mono tabular-nums text-[var(--apple-link)]">
+                      {config.textureScale.toFixed(2)}×
+                    </span>
+                  </div>
+                  <input
+                    id="book-texture-scale"
+                    type="range"
+                    min={0.65}
+                    max={1.65}
+                    step={0.05}
+                    value={config.textureScale}
+                    onChange={(e) => updateField('textureScale', Number(e.target.value))}
+                    className="h-1.5 w-full cursor-pointer accent-[var(--apple-blue)]"
+                  />
+                </div>
               </div>
+            </div>
+
+            <div>
+              <p className="mb-1.5 text-[11.5px] font-semibold text-[var(--apple-label-primary)]">
+                Foil &amp; Deboss Ink
+              </p>
+              <SegmentedRow
+                ariaLabel="Cover foil style"
+                value={config.foilStyle}
+                options={FOIL_OPTIONS}
+                onChange={(next) => updateField('foilStyle', next)}
+              />
             </div>
 
             {/* 3. Cover Frame + Size */}

@@ -53,8 +53,11 @@ import {
 } from './architecturalTransition';
 import {
   DEFAULT_PRELOADER_CONFIG,
+  GREETING_WHEEL_WORDS,
   PRELOADER_EASINGS,
   PRELOADER_VARIANTS,
+  computeGreetingSlotStyle,
+  computeGreetingWheelState,
   computePreloaderFrameState,
   evaluateCubicBezier,
   normalizePreloaderConfig,
@@ -156,6 +159,13 @@ import {
   normalizeTopMeshConfig,
 } from './topMeshConfig';
 import {
+  CLOUD_ATLAS_PRESETS,
+  DEFAULT_CLOUD_ATLAS_CONFIG,
+  getCloudAtlasPresetConfig,
+  hexToNormalizedRgb,
+  normalizeCloudAtlasConfig,
+} from './cloudAtlasConfig';
+import {
   isSoundEnabled,
   resetSoundStateForTest,
   setSoundEnabled,
@@ -206,7 +216,10 @@ import {
 } from './readerPreferences';
 import {
   formatHyderabadTime,
+  getHyderabadClockAngles,
   getHyderabadClockSnapshot,
+  getHyderabadWackyDetails,
+  getHyderabadWackyStatus,
 } from './localTime';
 import { auditThemeContrast, contrastRatio } from './a11yContrast';
 import { resolveRouteSeo } from './seo';
@@ -1050,6 +1063,18 @@ test('P2.10: Hyderabad IST local time utility formats Asia/Kolkata UTC+5:30 accu
   assert.equal(snapshot.timezoneLabel, 'IST · UTC+5:30');
   assert.equal(snapshot.partOfDay, 'Evening');
   assert.ok(snapshot.dateString.includes('15'));
+
+  // 2026-12-03T03:15:00.000Z === 08:45:00 AM IST -> minute hand at 270°, hour hand at 262.5°
+  const morningIst = getHyderabadClockAngles(new Date('2026-12-03T03:15:00.000Z'));
+  assert.equal(morningIst.hour24, 8);
+  assert.equal(morningIst.minute, 45);
+  assert.equal(morningIst.minuteDeg, 270);
+  assert.equal(morningIst.hourDeg, 262.5);
+  assert.equal(getHyderabadWackyDetails(8).text, 'Might be walking Kaju');
+  assert.equal(getHyderabadWackyDetails(8).doodle, 'paw');
+  assert.equal(getHyderabadWackyStatus(13), 'Might be chomping');
+  assert.equal(getHyderabadWackyStatus(15), 'Thinking of saving the future');
+  assert.equal(snapshot.wackyStatus, getHyderabadWackyStatus(17));
 });
 
 test('P3.1: WCAG 2.2 AA contrast audit passes >= 4.5:1 across all 100 Cool/Warm and Light/Dark token pairs (including semantic status tokens)', () => {
@@ -1624,8 +1649,8 @@ test('Cycle 2 Stage 3: Component Library catalog covers all 8 categories, comple
   const experimentalItems = COMPONENT_LIBRARY_ITEMS.filter(
     (item) => item.status === 'experimental',
   );
-  assert.equal(COMPONENT_LIBRARY_ITEMS.length, 58);
-  assert.equal(productionItems.length, 57);
+  assert.equal(COMPONENT_LIBRARY_ITEMS.length, 59);
+  assert.equal(productionItems.length, 58);
   assert.equal(experimentalItems.length, 1);
   assert.equal(EXCLUDED_COMPONENTS.length, 5);
 
@@ -2278,9 +2303,9 @@ test('ReadAloud parts segments and timeline sentence windows stay 1:1 and monoto
   }
 });
 
-test('Apple Preloader Playground: 5 variants, config normalization, pure-easing math & warmup coordinator fail-safe', async () => {
-  // 1. All 5 variants and 3 easing curves exist cleanly
-  assert.equal(PRELOADER_VARIANTS.length, 5);
+test('Apple Preloader Playground: 6 variants, config normalization, pure-easing math & warmup coordinator fail-safe', async () => {
+  // 1. All 6 variants and 3 easing curves exist cleanly
+  assert.equal(PRELOADER_VARIANTS.length, 6);
   assert.equal(PRELOADER_EASINGS.length, 3);
   assert.deepEqual(
     PRELOADER_VARIANTS.map((v) => v.id),
@@ -2290,24 +2315,61 @@ test('Apple Preloader Playground: 5 variants, config normalization, pure-easing 
       'horizon-silk',
       'squircle-morph',
       'atmospheric-wash',
+      'greeting-wheel',
     ],
   );
+
+  // 1b. Multilingual Greeting Wheel state, Light/Dark C1 optical falloff & bilingual subtext
+  assert.deepEqual(GREETING_WHEEL_WORDS, [
+    'नमस्ते',
+    'నమస్కారం',
+    'Hello',
+    'Shubhodayam',
+  ]);
+  const wheelStart = computeGreetingWheelState(0, 0.72, false);
+  const wheelMid = computeGreetingWheelState(0.36, 0.72, false);
+  const wheelLanded = computeGreetingWheelState(0.68, 0.72, false);
+  const wheelExit = computeGreetingWheelState(1, 0.72, false);
+  const wheelReduced = computeGreetingWheelState(0.4, 0.72, true);
+  assert.equal(wheelStart.scrollSlot, 0); // starts on नमस्ते
+  assert.equal(wheelStart.subtextOpacity, 0);
+  assert.ok(wheelMid.scrollSlot > 0 && wheelMid.scrollSlot < 3);
+  assert.equal(wheelLanded.scrollSlot, 3); // lands on Shubhodayam
+  assert.ok(wheelLanded.subtextOpacity > 0.9);
+  assert.equal(wheelExit.overlayOpacity, 0);
+  assert.ok(wheelExit.exitDriftVh < 0 && wheelExit.exitBlurPx > 0);
+  assert.equal(wheelReduced.scrollSlot, 3); // stationary Shubhodayam finale
+  assert.equal(wheelReduced.subtextOpacity, 1);
+
+  const centerDark = computeGreetingSlotStyle(0, false);
+  const centerLight = computeGreetingSlotStyle(0, true);
+  const nearStyle = computeGreetingSlotStyle(1, false);
+  const farStyle = computeGreetingSlotStyle(2.5, false);
+  assert.equal(centerDark.blurPx, 0);
+  assert.equal(centerDark.scale, 1);
+  assert.ok(centerLight.opacity > centerDark.opacity);
+  assert.ok(nearStyle.blurPx > 0 && nearStyle.opacity < centerDark.opacity && nearStyle.scale < 1);
+  assert.equal(farStyle.opacity, 0);
 
   // 2. normalizePreloaderConfig clamps unsafe values and falls back on unknown IDs
   const sanitized = normalizePreloaderConfig({
     variant: 'unknown-variant' as never,
     easing: 'bad-easing' as never,
+    appearance: 'neon-pink' as never,
     minDurationMs: 120,
-    exitDurationMs: 1500,
+    exitDurationMs: 1800,
     maxTimeoutMs: 500,
     wordmarkText: '   ',
+    greetingSubtext: '   ',
   });
   assert.equal(sanitized.variant, DEFAULT_PRELOADER_CONFIG.variant);
   assert.equal(sanitized.easing, DEFAULT_PRELOADER_CONFIG.easing);
+  assert.equal(sanitized.appearance, 'auto');
   assert.equal(sanitized.minDurationMs, 400);
-  assert.equal(sanitized.exitDurationMs, 900);
+  assert.equal(sanitized.exitDurationMs, 1400);
   assert.ok(sanitized.maxTimeoutMs >= sanitized.minDurationMs + 300);
   assert.equal(sanitized.wordmarkText, DEFAULT_PRELOADER_CONFIG.wordmarkText);
+  assert.equal(sanitized.greetingSubtext, 'శుభోదయం · IYKYK');
 
   // 3. Cubic-bezier evaluator stays bounded and monotonic from 0 -> 1
   const appleTuple = PRELOADER_EASINGS[0].tuple;
@@ -2401,6 +2463,85 @@ test('Apple Preloader Playground: 5 variants, config normalization, pure-easing 
   });
   assert.equal(timeoutSnap.settled, true);
   assert.equal(timeoutSnap.timedOut, true);
+});
+
+test('Cloud Atlas: 8 presets (incl. Portfolio Default), 21+ prop bounds clamping, sky gradient & normalized RGB', () => {
+  assert.equal(CLOUD_ATLAS_PRESETS.length, 8);
+  assert.deepEqual(
+    CLOUD_ATLAS_PRESETS.map((p) => p.id),
+    ['portfolio-hero', 'dusk', 'daylight', 'night', 'lavender', 'blush', 'sunset', 'storm'],
+  );
+
+  // Portfolio Default matches the exact hero configuration + soft UI fade
+  assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.presetId, 'portfolio-hero');
+  assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.height, 0.8);
+  assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.coverage, 0.63);
+  assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.density, 0.3);
+  assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.scale, 1.35);
+  assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.towers, 1.05);
+  assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.wind, -2);
+  assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.billow, 2.75);
+  assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.speed, 0.15);
+  assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.resolution, 1);
+  assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.cursorStrength, 0.05);
+  assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.cursorRadius, 0.3);
+  assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.seed, 4);
+  assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.fadeToPage, true);
+  assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.fadeStrength, 1);
+
+  // Dusk & Storm presets carry their specific signatures
+  const dusk = getCloudAtlasPresetConfig('dusk');
+  assert.deepEqual(dusk.colors, ['#6D5BC0', '#3A2E7A']);
+  assert.equal(dusk.backgroundColor, '#0a0a0a');
+  const storm = getCloudAtlasPresetConfig('storm');
+  assert.equal(storm.height, 1.1);
+  assert.equal(storm.coverage, 0.6);
+  assert.equal(storm.opacity, 0.75);
+
+  // Out-of-bounds sliders and malformed hex inputs normalize cleanly
+  const clamped = normalizeCloudAtlasConfig({
+    presetId: 'unknown' as never,
+    colors: ['#fff', 'bad-hex'],
+    backgroundColor: '  transparent ',
+    skyStrength: 2.5,
+    fadeStrength: -0.4,
+    height: 9.9,
+    coverage: -1,
+    density: 5,
+    scale: 0.01,
+    towers: 99,
+    opacity: 4,
+    wind: -10,
+    billow: 9,
+    speed: 10,
+    resolution: 0.02,
+    cursorStrength: 10,
+    cursorRadius: 2,
+    seed: -5,
+  });
+  assert.equal(clamped.colors[0], '#FFFFFF');
+  assert.equal(clamped.colors[1], DEFAULT_CLOUD_ATLAS_CONFIG.colors[1]);
+  assert.equal(clamped.backgroundColor, 'transparent');
+  assert.equal(clamped.skyStrength, 1);
+  assert.equal(clamped.fadeStrength, 0);
+  assert.equal(clamped.height, 1.4);
+  assert.equal(clamped.coverage, 0);
+  assert.equal(clamped.density, 0.9);
+  assert.equal(clamped.scale, 0.4);
+  assert.equal(clamped.towers, 2.5);
+  assert.equal(clamped.opacity, 1);
+  assert.equal(clamped.wind, -2);
+  assert.equal(clamped.billow, 3);
+  assert.equal(clamped.speed, 3);
+  assert.equal(clamped.resolution, 0.15);
+  assert.equal(clamped.cursorStrength, 3);
+  assert.equal(clamped.cursorRadius, 0.4);
+  assert.equal(clamped.seed, 0);
+
+  const [r, g, b] = hexToNormalizedRgb('#6D5BC0');
+  assert.ok(r > 0.42 && r < 0.44);
+  assert.ok(g > 0.35 && g < 0.37);
+  assert.ok(b > 0.74 && b < 0.76);
 });
 
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowLeft, Menu, Search, X } from 'lucide-react';
+import { ArrowLeft, Menu, X } from 'lucide-react';
 import { SITE_CONFIG } from '../data/site';
 import { EASE_APPLE } from '../utils/motion';
 import type { RouteMatch } from '../utils/portfolio';
@@ -228,21 +228,8 @@ export function Navbar({
           <HeaderSettingsMenu size="desktop" />
         </div>
 
-        {/* Mobile controls: Search + Unified Settings + Menu trigger (44px touch targets) */}
+        {/* Mobile controls: Unified Settings + Menu trigger (44px touch targets) */}
         <div className="flex items-center gap-0.5 md:hidden">
-          <button
-            type="button"
-            onClick={() => {
-              playTick();
-              setMobileOpen(false);
-              onOpenCommandPalette();
-            }}
-            aria-label="Open command palette"
-            className="apple-btn-icon h-11 w-11 text-[var(--apple-label-primary)]"
-          >
-            <Search size={17} strokeWidth={1.75} aria-hidden="true" />
-          </button>
-
           <HeaderSettingsMenu size="mobile" onOpen={() => setMobileOpen(false)} />
 
           <button

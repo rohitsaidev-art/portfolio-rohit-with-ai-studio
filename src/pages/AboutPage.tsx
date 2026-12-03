@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ABOUT_CONTENT,
@@ -6,14 +6,27 @@ import {
   COLLABORATION_CONTEXTS,
   SITE_CONFIG,
 } from '../data/site';
+import {
+  DEFAULT_BOOK_CUSTOMIZATION,
+  type BookCoverTexture,
+  type BookCustomizationConfig,
+} from '../book/placeholderAssets';
 import { LocalTimeClock } from '../components/LocalTimeClock';
 import { AboutJournalBook } from '../components/AboutJournalBook';
 import { DesignerPortrait } from '../components/DesignerPortrait';
 import { AnimatedMapPinIcon } from '../components/icons/AnimatedLucide';
 import { WarpTextHeading } from '../components/WarpText';
-import { ArrowLeft, ArrowRight, Printer } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Printer, SlidersHorizontal } from 'lucide-react';
 import { EASE_APPLE } from '../utils/motion';
 import { playTick } from '../utils/soundEngine';
+
+const LEATHER_STUDIO_TEXTURES: readonly { id: BookCoverTexture; label: string }[] = [
+  { id: 'leatherette', label: 'PU Leatherette' },
+  { id: 'pebble-leather', label: 'Pebble Hide' },
+  { id: 'saffiano', label: 'Saffiano PU' },
+  { id: 'suede', label: 'Suede' },
+  { id: 'pull-up', label: 'Pull-Up' },
+];
 
 interface AboutPageProps {
   onNavigate: (path: string) => void;
@@ -23,8 +36,21 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
   const prefersReducedMotion = useReducedMotion();
   const [activePrincipleIdx, setActivePrincipleIdx] = useState(0);
   const [portraitHovered, setPortraitHovered] = useState(false);
+  const [showLeatherStudio, setShowLeatherStudio] = useState(false);
+  const [bookConfig, setBookConfig] = useState<BookCustomizationConfig>(() => ({
+    ...DEFAULT_BOOK_CUSTOMIZATION,
+  }));
+  const [debouncedBookConfig, setDebouncedBookConfig] =
+    useState<BookCustomizationConfig>(bookConfig);
   const principles = ABOUT_CONTENT.philosophy;
   const activePrinciple = principles[activePrincipleIdx] ?? principles[0];
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedBookConfig(bookConfig);
+    }, 140);
+    return () => window.clearTimeout(timer);
+  }, [bookConfig]);
 
   const handlePrintResume = () => {
     playTick();
@@ -100,12 +126,149 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
 
             {/* Live Local Time */}
             <div className="mt-5 print:hidden">
-              <LocalTimeClock variant="inline" />
+              <LocalTimeClock variant="squircle-studio" />
             </div>
           </div>
 
-          <div className="flex justify-center pt-2 lg:col-span-5 lg:justify-center lg:pt-0 print:hidden">
-            <AboutJournalBook />
+          <div className="flex flex-col items-center justify-center pt-2 lg:col-span-5 lg:pt-0 print:hidden">
+            <AboutJournalBook customization={debouncedBookConfig} />
+
+            {/* Compact interactive Leatherette / Suede / PU texture tuner right on /about */}
+            <div className="mt-2 flex flex-col items-center">
+              <button
+                type="button"
+                aria-expanded={showLeatherStudio}
+                onClick={() => {
+                  playTick();
+                  setShowLeatherStudio((v) => !v);
+                }}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--apple-separator-subtle)] bg-[var(--apple-surface-elevated)]/85 px-3 py-1 text-[11px] font-medium text-[var(--apple-label-secondary)] shadow-2xs transition-colors hover:border-[var(--apple-separator-strong)] hover:text-[var(--apple-label-primary)]"
+              >
+                <SlidersHorizontal size={11.5} strokeWidth={1.85} aria-hidden="true" />
+                <span>
+                  Leather Studio ·{' '}
+                  {LEATHER_STUDIO_TEXTURES.find((t) => t.id === bookConfig.coverTexture)?.label ??
+                    bookConfig.coverTexture}{' '}
+                  ({bookConfig.textureIntensity}%)
+                </span>
+              </button>
+
+              {showLeatherStudio && (
+                <div className="mt-2.5 w-full max-w-[330px] space-y-2.5 rounded-[16px] border border-[var(--apple-separator)] bg-[var(--apple-surface-elevated)]/95 p-3 shadow-[var(--shadow-apple-subtle)] backdrop-blur-md">
+                  <div className="flex flex-wrap gap-1">
+                    {LEATHER_STUDIO_TEXTURES.map((tex) => {
+                      const active = bookConfig.coverTexture === tex.id;
+                      return (
+                        <button
+                          key={tex.id}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => {
+                            playTick();
+                            setBookConfig((prev) => ({
+                              ...prev,
+                              coverTexture: tex.id,
+                            }));
+                          }}
+                          className={`cursor-pointer rounded-[8px] px-2 py-1 text-[10.5px] font-medium transition-colors ${
+                            active
+                              ? 'bg-[var(--apple-blue)]/12 text-[var(--apple-link)]'
+                              : 'bg-[var(--apple-bg-secondary)]/70 text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)]'
+                          }`}
+                        >
+                          {tex.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <div className="mb-1 flex justify-between text-[10.5px]">
+                        <label htmlFor="about-leather-depth" className="text-[var(--apple-label-secondary)]">
+                          Texture Depth
+                        </label>
+                        <span className="font-mono tabular-nums text-[var(--apple-link)]">
+                          {bookConfig.textureIntensity}%
+                        </span>
+                      </div>
+                      <input
+                        id="about-leather-depth"
+                        type="range"
+                        min={0}
+                        max={100}
+                        step={2}
+                        value={bookConfig.textureIntensity}
+                        onChange={(e) =>
+                          setBookConfig((prev) => ({
+                            ...prev,
+                            textureIntensity: Number(e.target.value),
+                          }))
+                        }
+                        className="h-1.5 w-full cursor-pointer accent-[var(--apple-blue)]"
+                      />
+                    </div>
+
+                    <div>
+                      <div className="mb-1 flex justify-between text-[10.5px]">
+                        <label htmlFor="about-leather-scale" className="text-[var(--apple-label-secondary)]">
+                          Grain Scale
+                        </label>
+                        <span className="font-mono tabular-nums text-[var(--apple-link)]">
+                          {bookConfig.textureScale.toFixed(2)}×
+                        </span>
+                      </div>
+                      <input
+                        id="about-leather-scale"
+                        type="range"
+                        min={0.65}
+                        max={1.65}
+                        step={0.05}
+                        value={bookConfig.textureScale}
+                        onChange={(e) =>
+                          setBookConfig((prev) => ({
+                            ...prev,
+                            textureScale: Number(e.target.value),
+                          }))
+                        }
+                        className="h-1.5 w-full cursor-pointer accent-[var(--apple-blue)]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-0.5 text-[10.5px]">
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={bookConfig.saddleStitch}
+                      onClick={() => {
+                        playTick();
+                        setBookConfig((prev) => ({
+                          ...prev,
+                          saddleStitch: !prev.saddleStitch,
+                        }));
+                      }}
+                      className={`cursor-pointer rounded-full border px-2.5 py-0.5 font-medium transition-colors ${
+                        bookConfig.saddleStitch
+                          ? 'border-[var(--apple-blue)] bg-[var(--apple-blue)]/10 text-[var(--apple-link)]'
+                          : 'border-[var(--apple-separator)] text-[var(--apple-label-secondary)]'
+                      }`}
+                    >
+                      {bookConfig.saddleStitch ? 'Saddle Stitch: On' : 'Add Saddle Stitch'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onNavigate('/design-system/components?component=interactive-book')
+                      }
+                      className="cursor-pointer font-medium text-[var(--apple-link)] hover:underline"
+                    >
+                      Open full studio →
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </section>

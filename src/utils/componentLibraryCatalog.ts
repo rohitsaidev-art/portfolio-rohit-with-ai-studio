@@ -2248,11 +2248,11 @@ export const COMPONENT_LIBRARY_ITEMS: readonly ComponentLibraryItem[] = [
   {
     id: 'apple-preloader',
     categoryId: 'feedback-status',
-    name: 'Apple Preloader Playground (5 Variations & Warmup Coordinator)',
+    name: 'Apple Preloader Playground (6 Variations & Warmup Coordinator)',
     shortTitle: 'Preloader Playground',
     status: 'production',
     purpose:
-      'Fluid Apple-esque opening reveal system pairing five pure-easing preloader variations (Optical Lens Focus, Typographic Aperture, Horizon Silk Hairline, Squircle Continuity, Luminous Wash) with a live backend warmup coordinator for fonts, hero media, lazy route chunks, and GPU shader settle.',
+      'Fluid Apple-esque opening reveal system pairing six pure-easing preloader variations (Optical Lens Focus, Typographic Aperture, Horizon Silk Hairline, Squircle Continuity, Luminous Wash, Multilingual Greeting Wheel) with a live backend warmup coordinator for fonts, hero media, lazy route chunks, and GPU shader settle.',
     anatomy: [
       'Full-stage GPU-composited reveal veil supporting Optical Frost, Clip-Path Curtain, Split Datum Planes, Squircle Seal, and Tonal Stage Wash',
       'Synchronized warmup coordinator (startPreloaderWarmup) warming webfonts, hero video metadata, flagship cover decode, and lazy route bundles',
@@ -2279,6 +2279,10 @@ export const COMPONENT_LIBRARY_ITEMS: readonly ComponentLibraryItem[] = [
       {
         name: 'Luminous Wash (atmospheric-wash)',
         usage: 'Tonal gallery wash harmonized with Cool/Warm tokens and GradientASCII/SoftAurora headers.',
+      },
+      {
+        name: 'Multilingual Greeting Wheel (greeting-wheel)',
+        usage: 'Glides Hindi (नमस्ते), Telugu (నమస్కారం), and English (Hello) greetings across a C1 optical depth drum to land on Shubhodayam (శుభోదయం · IYKYK) in both Porcelain Light and Obsidian Dark modes.',
       },
     ],
     interactionStates: [
@@ -2669,7 +2673,7 @@ export const COMPONENT_LIBRARY_ITEMS: readonly ComponentLibraryItem[] = [
       'Real-time WebGL2 3D interactive notebook with physical spine curl, shadow-casting stacked pages, hover tilt, clickable page hotspots, and a full bookbinding customizer (Deep Brown, Fawn, Saddle Tan, cloth/suede textures, foil stamping, paper stocks, and sticker styling).',
     anatomy: [
       'Procedural Three.js WebGL2 book mesh with 64×32 spine-weighted sheet subdivisions for realistic paper bending and corner curl',
-      'Customizable bookbinding cover supporting curated shades (Deep Rich Brown, Fawn, Saddle Tan, Charcoal, Oxblood, Forest, Navy, Raw Linen, plus Custom Hex), tactile textures (Leatherette, Suede, Woven Linen, Smooth), foil ink, and debossed frames',
+      'Customizable bookbinding cover supporting curated shades (Deep Rich Brown, Fawn, Saddle Tan, Charcoal, Oxblood, Forest, Navy, Raw Linen, plus Custom Hex), Voronoi bump-mapped tactile finishes (PU Leatherette, Pebble Hide, Saffiano Cross, Brushed Suede, Pull-Up Hide, Woven Linen, Smooth), continuous Texture Depth (0–100%), Grain Scale, perimeter Saddle Stitch, foil ink, and debossed frames',
       'Optional peel-and-stick cover name sticker with customizable badge ink, tilt angle, and pure embossed-cover toggle',
       'Customizable interior paper stock (Warm Cream, Aged Vellum, Crisp Ivory) and ruling (Dot Grid, Ruled Lines, Blank) with clickable normalized hotspots and responsive single-page mobile mode',
     ],
@@ -3234,12 +3238,13 @@ export const COMPONENT_LIBRARY_ITEMS: readonly ComponentLibraryItem[] = [
     purpose:
       'Live Hyderabad local clock (Asia/Kolkata, IST · UTC+5:30) helping international collaborators gauge timezone overlap on About and Contact pages.',
     anatomy: [
-      'Lucide Clock icon tinted --apple-link',
-      'Location / date / timezone label (IST · UTC+5:30)',
-      '1-second updating time readout formatted with tabular-nums + part-of-day label',
+      'Upscaled 30px Obsidian Squircle live IST analog watch dial (9 dial variants preserved in studio including Obsidian Round & Obsidian Squircle with red second hand)',
+      'Time-of-day handwritten Gochi Hand hover/focus tooltip with hand-drawn doodle icons & 5 kerning/contrast/color presets (T1–T5)',
+      'Location / date / timezone label (IST · UTC+5:30) and 1-second tabular-nums digital readout',
     ],
     variants: [
-      { name: 'Inline (variant="inline")', usage: 'Single-line editorial readout in AboutPage hero.' },
+      { name: 'Squircle Studio (variant="squircle-studio")', usage: 'AboutPage hero displaying the upscaled 30px Obsidian Squircle + interactive T1–T5 Gochi Hand tooltip variations.' },
+      { name: 'Inline (variant="inline")', usage: 'Single-line editorial readout with selectable dialStyle & tooltipStyle.' },
       { name: 'Card (variant="card")', usage: 'Quiet inset --apple-bg-secondary card inside ContactPage availability panel.' },
     ],
     interactionStates: [
@@ -3663,6 +3668,65 @@ export const COMPONENT_LIBRARY_ITEMS: readonly ComponentLibraryItem[] = [
       {
         doText: 'Fade each radial gradient to its own RGB color at alpha 0 and omit darkening gray noise or backdrop bars on white.',
         dontText: 'Stack desaturated earth midtones across a full-width linear veil or cover the full viewport height.',
+      },
+    ],
+    supportsViewportPreview: true,
+  },
+  {
+    id: 'cloud-atlas',
+    categoryId: 'media-interactive',
+    name: 'Cloud Atlas (Three.js Volumetric Sky)',
+    shortTitle: 'Cloud Atlas',
+    status: 'production',
+    purpose:
+      'Interactive Three.js shader sky rendering billowing volumetric cloud banks that churn smoothly in place and can be pushed around like wind with the cursor, complete with 7 presets and 21 configurable props.',
+    anatomy: [
+      'Orthographic Three.js WebGL shader canvas scaled by resolution (0.15x to 1.0x, default 0.36x) for soft volumetric edges at low GPU cost',
+      '5-octave rotated FBM & domain-warped towering cloud silhouette anchored cleanly to bottom or top edges',
+      'Exponentially damped pointer wind velocity & wake trail advection within cursorRadius and cursorStrength',
+      'Interactive playground supporting 7 presets (Dusk, Daylight, Night, Lavender, Blush, Sunset, Storm), 4 preview overlays (Background, Landing Hero, Card, Mobile), and copyable JSX/JSON',
+    ],
+    variants: [
+      { name: 'Dusk & Night Atmospheres', usage: 'Deep dark backdrops (#0a0a0a / #0E1219) with twilight violet or charcoal mist.' },
+      { name: 'Daylight, Lavender, Blush & Sunset', usage: 'Bright tinted skies (#A7EFFE / #CDBFFF / #FFC9EE / #FF9E7A) with luminous sunlit cumulus edges.' },
+      { name: 'Storm & Transparent Overlay', usage: 'High-coverage storm bank or transparent-sky mode floated directly behind portfolio heroes and cards.' },
+    ],
+    interactionStates: [
+      { state: 'Default', trigger: 'Idle atmosphere loop', treatment: 'Cloud puffs churn gently via billow and optionally drift horizontally with wind and speed.' },
+      { state: 'Hover', trigger: 'Pointer moving over container (interactive=true)', treatment: 'Drags and parts nearby clouds along cursor velocity before settling smoothly back.' },
+    ],
+    behavior:
+      'Normalizes all 21 props via normalizeCloudAtlasConfig, updates Three.js uniforms smoothly without recreating contexts, and disposes geometry, shader, and renderer on unmount.',
+    animation:
+      'Continuous 60fps requestAnimationFrame FBM wind + billow shader; freezes calmly when paused is true or prefers-reduced-motion is enabled.',
+    responsiveBehavior:
+      'Tracks container dimensions with ResizeObserver and scales internal WebGL backing buffer dynamically by resolution (default 0.36x).',
+    accessibility: [
+      'Decorative WebGL canvas marks aria-hidden="true" while children foreground content remains crisp and focusable at z-10.',
+      'Halts cloud drift automatically when OS prefers-reduced-motion is enabled or paused prop is true.',
+    ],
+    tokensUsed: [
+      '--apple-bg-secondary',
+      '--apple-surface-elevated',
+      '--apple-separator',
+      '--apple-label-primary',
+      '--apple-label-secondary',
+      '--apple-blue',
+    ],
+    implementation: {
+      sourcePath: 'src/components/CloudAtlas.tsx',
+      exportName: 'CloudAtlas / CLOUD_ATLAS_PRESETS / normalizeCloudAtlasConfig',
+      cssClasses: [],
+      snippet: `<CloudAtlas colors={['#6D5BC0', '#3A2E7A']} backgroundColor="#0a0a0a" anchor="bottom" height={0.9} coverage={0.45} density={0.55} />`,
+    },
+    usageGuidance: [
+      'Keep resolution around 0.30–0.45 for soft cotton-edged volumetric silhouettes and minimal GPU overhead.',
+      'Pass backgroundColor="transparent" when floating CloudAtlas over existing Warm Alabaster or Obsidian surface bands.',
+    ],
+    doDonts: [
+      {
+        doText: 'Pair high contrast foreground typography with opacity <= 0.75 or soft twilight/daylight palettes.',
+        dontText: 'Stack multiple high-resolution 1.0x WebGL cloud canvases inside tight scrolling lists.',
       },
     ],
     supportsViewportPreview: true,

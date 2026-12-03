@@ -261,7 +261,7 @@ void main() {
   float primary = uVertical == 1 ? vUv.y : vUv.x;
   float crossCoord = uVertical == 1 ? vUv.x : vUv.y;
 
-  float strip = clamp(uStripSize, 0.05, 0.44);
+  float strip = clamp(uStripSize, 0.035, 0.44);
   float dStart = clamp((strip - primary) / strip, 0.0, 1.0);
   float dEnd = clamp((primary - (1.0 - strip)) / strip, 0.0, 1.0);
   float rawD = max(dStart, dEnd);

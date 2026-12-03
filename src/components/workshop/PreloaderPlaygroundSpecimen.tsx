@@ -21,6 +21,7 @@ import {
   normalizePreloaderConfig,
   PRELOADER_EASINGS,
   PRELOADER_VARIANTS,
+  type PreloaderAppearanceMode,
   type PreloaderConfig,
   type PreloaderEasingId,
   type PreloaderNetworkSim,
@@ -89,6 +90,25 @@ function renderVariantMotif(id: PreloaderVariantId, isActive: boolean) {
           }}
         >
           <span className="h-1.5 w-5 rounded-full" style={{ backgroundColor: stroke }} />
+        </div>
+      );
+    case 'greeting-wheel':
+      return (
+        <div
+          className="relative flex h-9 w-12 flex-col items-center justify-center gap-[1.5px] overflow-hidden rounded-[10px] border border-[var(--apple-separator)]"
+          style={{
+            background:
+              'linear-gradient(135deg, #FAF8F6 0%, #FAF8F6 46%, #14080A 54%, #000000 100%)',
+          }}
+        >
+          <span className="h-[2px] w-4 rounded-full bg-[var(--apple-label-tertiary)]/30 blur-[0.4px]" />
+          <span
+            className="rounded-[3px] px-1 text-[7.5px] font-medium leading-tight tracking-[-0.02em]"
+            style={{ color: isActive ? 'var(--apple-blue)' : 'var(--apple-label-primary)' }}
+          >
+            नमस्ते
+          </span>
+          <span className="h-[2px] w-4 rounded-full bg-[#FFEDEB]/35 blur-[0.4px]" />
         </div>
       );
   }
@@ -226,12 +246,12 @@ export function PreloaderPlaygroundSpecimen() {
 
   return (
     <div className="space-y-6">
-      {/* 1. Five Apple-Esque Preloader Variation Cards */}
+      {/* 1. Six Apple-Esque Preloader Variation Cards */}
       <div>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="text-[12px] font-medium uppercase tracking-[0.06em] text-[var(--apple-label-tertiary)]">
-              5 Iterations &amp; Variations · Click any card to replay
+              6 Iterations &amp; Variations · Click any card to replay
             </p>
           </div>
           <label className="inline-flex cursor-pointer items-center gap-2 text-[12px] text-[var(--apple-label-secondary)]">
@@ -251,7 +271,7 @@ export function PreloaderPlaygroundSpecimen() {
         <div
           role="radiogroup"
           aria-label="Preloader animation variations"
-          className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5"
+          className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"
         >
           {PRELOADER_VARIANTS.map((variant) => {
             const selected = config.variant === variant.id;
@@ -415,6 +435,48 @@ export function PreloaderPlaygroundSpecimen() {
                 </button>
               ))}
             </div>
+
+            {config.variant === 'greeting-wheel' && (
+              <div
+                role="group"
+                aria-label="Greeting wheel studio surface"
+                className="apple-segmented !p-0.5"
+              >
+                {(
+                  [
+                    { id: 'auto', label: 'Auto' },
+                    { id: 'light', label: 'Light' },
+                    { id: 'dark', label: 'Dark' },
+                  ] as const
+                ).map((modeOption) => (
+                  <button
+                    key={modeOption.id}
+                    type="button"
+                    aria-pressed={config.appearance === modeOption.id}
+                    onClick={() => {
+                      playTick();
+                      setConfig((prev) =>
+                        normalizePreloaderConfig({
+                          ...prev,
+                          appearance: modeOption.id as PreloaderAppearanceMode,
+                        }),
+                      );
+                      if (!stageActive && scrubRatio === null) {
+                        setStageActive(true);
+                        setStageRunKey((k) => k + 1);
+                      }
+                    }}
+                    className={`apple-segmented-item !min-h-[28px] px-2.5 text-[11.5px] ${
+                      config.appearance === modeOption.id
+                        ? 'apple-pill-shadow bg-[var(--apple-control-thumb)] text-[var(--apple-label-primary)]'
+                        : 'text-[var(--apple-label-secondary)]'
+                    }`}
+                  >
+                    {modeOption.label}
+                  </button>
+                ))}
+              </div>
+            )}
 
             <button
               type="button"
@@ -688,7 +750,7 @@ export function PreloaderPlaygroundSpecimen() {
                 id="preloader-floor-range"
                 type="range"
                 min={450}
-                max={2000}
+                max={3400}
                 step={20}
                 value={config.minDurationMs}
                 onChange={(e) =>
@@ -716,7 +778,7 @@ export function PreloaderPlaygroundSpecimen() {
                 id="preloader-exit-range"
                 type="range"
                 min={240}
-                max={860}
+                max={1300}
                 step={20}
                 value={config.exitDurationMs}
                 onChange={(e) =>
@@ -744,7 +806,7 @@ export function PreloaderPlaygroundSpecimen() {
                 id="preloader-timeout-range"
                 type="range"
                 min={1400}
-                max={4500}
+                max={6000}
                 step={100}
                 value={config.maxTimeoutMs}
                 onChange={(e) =>
@@ -759,49 +821,118 @@ export function PreloaderPlaygroundSpecimen() {
               />
             </div>
 
-            <div>
-              <label
-                htmlFor="preloader-wordmark-input"
-                className="block text-[12px] font-medium text-[var(--apple-label-primary)]"
-              >
-                Wordmark Text
-              </label>
-              <input
-                id="preloader-wordmark-input"
-                type="text"
-                value={config.wordmarkText}
-                maxLength={32}
-                onChange={(e) =>
-                  setConfig((prev) => ({
-                    ...prev,
-                    wordmarkText: e.target.value || 'Rohit Sai',
-                  }))
-                }
-                className="apple-input mt-1.5 w-full rounded-[10px] px-3 py-1.5 text-[12.5px]"
-              />
-            </div>
+            {config.variant === 'greeting-wheel' ? (
+              <>
+                <div>
+                  <label
+                    htmlFor="preloader-greeting-subtext-input"
+                    className="block text-[12px] font-medium text-[var(--apple-label-primary)]"
+                  >
+                    Bilingual Subtext (under Shubhodayam)
+                  </label>
+                  <input
+                    id="preloader-greeting-subtext-input"
+                    type="text"
+                    value={config.greetingSubtext}
+                    maxLength={48}
+                    onChange={(e) =>
+                      setConfig((prev) => ({
+                        ...prev,
+                        greetingSubtext: e.target.value,
+                      }))
+                    }
+                    className="apple-input mt-1.5 w-full rounded-[10px] px-3 py-1.5 text-[12.5px]"
+                  />
+                </div>
 
-            <div>
-              <label
-                htmlFor="preloader-subtitle-input"
-                className="block text-[12px] font-medium text-[var(--apple-label-primary)]"
-              >
-                Subtitle Caption
-              </label>
-              <input
-                id="preloader-subtitle-input"
-                type="text"
-                value={config.subtitleText}
-                maxLength={44}
-                onChange={(e) =>
-                  setConfig((prev) => ({
-                    ...prev,
-                    subtitleText: e.target.value,
-                  }))
-                }
-                className="apple-input mt-1.5 w-full rounded-[10px] px-3 py-1.5 text-[12.5px]"
-              />
-            </div>
+                <div>
+                  <span className="block text-[12px] font-medium text-[var(--apple-label-primary)]">
+                    Greeting Studio Surface
+                  </span>
+                  <div
+                    role="group"
+                    aria-label="Greeting studio surface selector"
+                    className="apple-segmented mt-1.5 w-full !p-0.5"
+                  >
+                    {(
+                      [
+                        { id: 'auto', label: 'Auto (Site)' },
+                        { id: 'light', label: 'Light Studio' },
+                        { id: 'dark', label: 'Dark Obsidian' },
+                      ] as const
+                    ).map((modeOption) => (
+                      <button
+                        key={modeOption.id}
+                        type="button"
+                        aria-pressed={config.appearance === modeOption.id}
+                        onClick={() => {
+                          playTick();
+                          setConfig((prev) =>
+                            normalizePreloaderConfig({
+                              ...prev,
+                              appearance: modeOption.id as PreloaderAppearanceMode,
+                            }),
+                          );
+                        }}
+                        className={`apple-segmented-item flex-1 !min-h-[28px] px-2 text-[11.5px] ${
+                          config.appearance === modeOption.id
+                            ? 'apple-pill-shadow bg-[var(--apple-control-thumb)] text-[var(--apple-label-primary)]'
+                            : 'text-[var(--apple-label-secondary)]'
+                        }`}
+                      >
+                        {modeOption.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                <div>
+                  <label
+                    htmlFor="preloader-wordmark-input"
+                    className="block text-[12px] font-medium text-[var(--apple-label-primary)]"
+                  >
+                    Wordmark Text
+                  </label>
+                  <input
+                    id="preloader-wordmark-input"
+                    type="text"
+                    value={config.wordmarkText}
+                    maxLength={32}
+                    onChange={(e) =>
+                      setConfig((prev) => ({
+                        ...prev,
+                        wordmarkText: e.target.value || 'Rohit Sai',
+                      }))
+                    }
+                    className="apple-input mt-1.5 w-full rounded-[10px] px-3 py-1.5 text-[12.5px]"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="preloader-subtitle-input"
+                    className="block text-[12px] font-medium text-[var(--apple-label-primary)]"
+                  >
+                    Subtitle Caption
+                  </label>
+                  <input
+                    id="preloader-subtitle-input"
+                    type="text"
+                    value={config.subtitleText}
+                    maxLength={44}
+                    onChange={(e) =>
+                      setConfig((prev) => ({
+                        ...prev,
+                        subtitleText: e.target.value,
+                      }))
+                    }
+                    className="apple-input mt-1.5 w-full rounded-[10px] px-3 py-1.5 text-[12.5px]"
+                  />
+                </div>
+              </>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2 border-t border-[var(--apple-separator-subtle)] pt-3.5">
