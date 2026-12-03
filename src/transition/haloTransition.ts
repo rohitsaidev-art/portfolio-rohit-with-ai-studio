@@ -35,13 +35,13 @@ export interface HaloConfig {
 }
 
 export const DEFAULT_HALO_CONFIG: HaloConfig = {
-  duration: 1550,
+  duration: 960,
   width: 220,
   flareMode: 'chromatic',
   flareColor: '#f5e35a',
   tint: 0.36,
   bend: {
-    on: true,
+    on: false,
     push: 16,
     split: 0.30,
     bevel: 26,

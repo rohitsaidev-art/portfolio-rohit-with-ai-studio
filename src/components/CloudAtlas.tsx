@@ -68,7 +68,7 @@ const FRAGMENT_SHADER = /* glsl */ `
   float fbm(vec2 p, float churn) {
     float val = 0.0;
     float amp = 0.5;
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < 4; i++) {
       val += amp * vnoise(p + vec2(churn * 0.22 * float(i + 1), -churn * 0.14 * float(i)));
       p = ROT * p * 2.04 + vec2(13.7, 9.1);
       amp *= 0.5;
@@ -319,8 +319,9 @@ export function CloudAtlas({
     const renderer = rendererRef.current;
     if (el && renderer) {
       const rect = el.getBoundingClientRect();
-      const w = Math.max(4, Math.round(rect.width * cfg.resolution));
-      const h = Math.max(4, Math.round(rect.height * cfg.resolution));
+      const effectiveScale = Math.min(cfg.resolution, 0.55);
+      const w = Math.max(4, Math.round(rect.width * effectiveScale));
+      const h = Math.max(4, Math.round(rect.height * effectiveScale));
       renderer.setSize(w, h, false);
       u.uResolution.value.set(Math.max(1, rect.width), Math.max(1, rect.height));
     }
@@ -403,13 +404,25 @@ export function CloudAtlas({
 
     const syncSize = () => {
       const rect = container.getBoundingClientRect();
-      const scaleFactor = cfgRef.current.resolution;
+      const scaleFactor = Math.min(cfgRef.current.resolution, 0.55);
       const bufW = Math.max(4, Math.round(rect.width * scaleFactor));
       const bufH = Math.max(4, Math.round(rect.height * scaleFactor));
       renderer.setSize(bufW, bufH, false);
       uniforms.uResolution.value.set(Math.max(1, rect.width), Math.max(1, rect.height));
     };
     syncSize();
+
+    let isInViewport = true;
+    const io =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              isInViewport = entries.some((entry) => entry.isIntersecting);
+            },
+            { threshold: 0.01 },
+          )
+        : null;
+    io?.observe(container);
 
     const resizeObserver =
       typeof ResizeObserver !== 'undefined'
@@ -475,6 +488,12 @@ export function CloudAtlas({
     let lastNow = performance.now();
 
     const tick = (now: number) => {
+      rafId = window.requestAnimationFrame(tick);
+      if (document.hidden || !isInViewport) {
+        lastNow = now;
+        return;
+      }
+
       const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
       lastNow = now;
 
@@ -503,13 +522,13 @@ export function CloudAtlas({
       uniforms.uCursorTrailVel.value.set(trailVelX, trailVelY);
 
       renderer.render(scene, camera);
-      rafId = window.requestAnimationFrame(tick);
     };
 
     rafId = window.requestAnimationFrame(tick);
 
     return () => {
       window.cancelAnimationFrame(rafId);
+      io?.disconnect();
       resizeObserver?.disconnect();
       window.removeEventListener('pointermove', handlePointerMove);
       document.removeEventListener('mouseleave', handlePointerLeave);

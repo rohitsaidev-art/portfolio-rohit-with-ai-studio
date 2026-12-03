@@ -116,7 +116,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
       {/* Hero Cloud Atlas Backdrop — spans transparent navbar & hero breathing space, tapering cleanly above Featured Work */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 -top-[64px] z-0 h-[400px] overflow-hidden sm:h-[440px]"
+        className="pointer-events-none absolute inset-x-0 -top-[64px] z-0 h-[440px] overflow-hidden sm:h-[520px]"
       >
         <CloudAtlas
           presetId={activeCloudConfig.presetId}

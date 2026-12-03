@@ -525,35 +525,40 @@ export default function App() {
       });
     };
 
-    skipRouteMotionRef.current = true;
-    const updateDom = isRouteChunkLoaded(nextRoute)
-      ? () => {
-          try {
-            commitRoute();
-          } finally {
-            if (navigationTokenRef.current === navToken) {
-              skipRouteMotionRef.current = false;
-            }
+    const startSyncHaloTransition = () => {
+      if (navigationTokenRef.current !== navToken) return;
+      skipRouteMotionRef.current = true;
+      const updateDom = () => {
+        try {
+          commitRoute();
+        } finally {
+          if (navigationTokenRef.current === navToken) {
+            skipRouteMotionRef.current = false;
           }
         }
-      : async () => {
-          try {
-            await preloadRouteChunk(nextRoute);
-            commitRoute();
-          } finally {
-            if (navigationTokenRef.current === navToken) {
-              skipRouteMotionRef.current = false;
-            }
-          }
-        };
+      };
 
-    const started = runFullPageHaloTransition(
-      origin,
-      updateDom,
-      DEFAULT_HALO_CONFIG,
-    );
-    if (!started && navigationTokenRef.current === navToken) {
-      skipRouteMotionRef.current = false;
+      const started = runFullPageHaloTransition(
+        origin,
+        updateDom,
+        DEFAULT_HALO_CONFIG,
+      );
+      if (!started && navigationTokenRef.current === navToken) {
+        skipRouteMotionRef.current = false;
+      }
+    };
+
+    // Never await network chunk fetches inside document.startViewTransition(),
+    // which freezes the entire Chromium viewport until the promise resolves.
+    // Preload the lazy chunk first while the UI stays live, then sweep cleanly.
+    if (isRouteChunkLoaded(nextRoute)) {
+      startSyncHaloTransition();
+    } else {
+      void preloadRouteChunk(nextRoute)
+        .catch(() => undefined)
+        .then(() => {
+          startSyncHaloTransition();
+        });
     }
   }, []);
 

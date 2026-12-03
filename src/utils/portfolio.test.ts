@@ -2475,17 +2475,17 @@ test('Cloud Atlas: 8 presets (incl. Portfolio Default), 21+ prop bounds clamping
   // Portfolio Default matches the exact hero configuration + soft UI fade
   assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.presetId, 'portfolio-hero');
   assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.height, 0.8);
-  assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.coverage, 0.63);
-  assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.density, 0.3);
-  assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.scale, 1.35);
-  assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.towers, 1.05);
+  assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.coverage, 0.5);
+  assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.density, 0.36);
+  assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.scale, 0.75);
+  assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.towers, 0);
   assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.wind, -2);
-  assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.billow, 2.75);
-  assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.speed, 0.15);
+  assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.billow, 3);
+  assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.speed, 0.35);
   assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.resolution, 1);
-  assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.cursorStrength, 0.05);
-  assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.cursorRadius, 0.3);
-  assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.seed, 4);
+  assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.cursorStrength, 0.2);
+  assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.cursorRadius, 0.07);
+  assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.seed, 2);
   assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.fadeToPage, true);
   assert.equal(DEFAULT_CLOUD_ATLAS_CONFIG.fadeStrength, 1);
 
