@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { Monitor, MoonStar, Sun } from 'lucide-react';
+import { Monitor, MoonStar, SlidersHorizontal, Sun } from 'lucide-react';
 import { setAppearanceMode, type AppearanceMode } from '../utils/appearance';
 import { useAppearanceMode, useResolvedTheme } from '../utils/useAppearance';
 import { setColorTheme, type ColorTheme } from '../utils/colorTheme';
@@ -8,7 +8,6 @@ import { useColorTheme } from '../utils/useColorTheme';
 import { playTick, setSoundEnabled } from '../utils/soundEngine';
 import { useSoundEnabled } from '../utils/useSoundEnabled';
 import { AppleTooltip } from './AppleTooltip';
-import { AnimatedSettingsIcon } from './icons/AnimatedLucide';
 import { AnimatedMuteIcon } from './icons/MuteToggle';
 
 type PaletteChoice = ColorTheme | 'black';
@@ -184,10 +183,13 @@ export function HeaderSettingsMenu({
           : 'bg-transparent text-[var(--apple-label-primary)] hover:bg-[var(--apple-control-hover)]'
       }`}
     >
-      <AnimatedSettingsIcon
-        size={size === 'mobile' ? 19 : 18}
+      <SlidersHorizontal
+        size={size === 'mobile' ? 18 : 17}
         strokeWidth={1.75}
-        animate={open || hovered}
+        aria-hidden="true"
+        className={`transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          open || hovered ? 'rotate-90' : ''
+        }`}
       />
     </button>
   );
@@ -195,7 +197,7 @@ export function HeaderSettingsMenu({
   return (
     <div ref={containerRef} className="relative inline-flex items-center print:hidden">
       {size === 'desktop' ? (
-        <AppleTooltip label="Settings" placement="bottom" disabled={open}>
+        <AppleTooltip label="Preferences" placement="bottom" disabled={open}>
           {triggerButton}
         </AppleTooltip>
       ) : (

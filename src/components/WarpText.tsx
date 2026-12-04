@@ -7,6 +7,7 @@ import {
 } from 'react';
 import { Mesh, Program, Renderer, Texture, Triangle } from 'ogl';
 import { prefersReducedMotion } from '../utils/scroll';
+import { isHaloTransitionActive } from '../transition/haloTransition';
 import { TechTextHeading, type TechTextHeadingProps } from './TechTextHeading';
 
 export type WarpTextLensMode = 'bulge' | 'pinch' | 'swirl';
@@ -1121,7 +1122,9 @@ export function WarpTextHeading({
   }>({ heading: null, textSpan: null });
   const mountRef = useRef<HTMLDivElement>(null);
 
-  const [appearDone, setAppearDone] = useState<boolean>(() => prefersReducedMotion());
+  const [appearDone, setAppearDone] = useState<boolean>(
+    () => prefersReducedMotion() || isHaloTransitionActive(),
+  );
   const [warpVisible, setWarpVisible] = useState(false);
   const [boxStyle, setBoxStyle] = useState<{
     bleedX: number;

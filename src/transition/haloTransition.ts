@@ -22,7 +22,7 @@ export interface HaloConfig {
     bevel: number;
     /** Viewport border edge shimmer light intensity (0..1) */
     edgeLight: number;
-    /** Displacement BMP pixel stride (lower = finer mesh, higher = faster) */
+    /** Displacement resolution divisor (kept for API/config parity) */
     res: number;
   };
   /** Mask edge & initial focus blur */
@@ -35,18 +35,18 @@ export interface HaloConfig {
 }
 
 export const DEFAULT_HALO_CONFIG: HaloConfig = {
-  duration: 1120,
-  width: 220,
+  duration: 1080,
+  width: 180,
   flareMode: 'chromatic',
   flareColor: '#f5e35a',
-  tint: 0.40,
+  tint: 0.44,
   bend: {
     on: true,
-    push: 20,
+    push: 24,
     split: 0.32,
     bevel: 28,
     edgeLight: 0.48,
-    res: 16,
+    res: 12,
   },
   focus: {
     in: 1.5,
@@ -62,55 +62,55 @@ export const YELLOW_FLARE_PRESET: HaloConfig = {
   tint: 0.6,
   bend: {
     on: true,
-    push: 7,
+    push: 16,
     split: 0.08,
     bevel: 22,
     edgeLight: 0.6,
     res: 8,
   },
   focus: {
-    in: 3,
-    feather: 60,
+    in: 2.5,
+    feather: 68,
   },
 };
 
 export const CHROMATIC_LENS_PRESET: HaloConfig = {
   duration: 1050,
-  width: 125,
+  width: 135,
   flareMode: 'chromatic',
   flareColor: '#f5e35a',
-  tint: 0.58,
+  tint: 0.56,
   bend: {
     on: true,
-    push: 12,
+    push: 22,
     split: 0.24,
     bevel: 26,
-    edgeLight: 0.72,
+    edgeLight: 0.68,
     res: 8,
   },
   focus: {
-    in: 3.5,
-    feather: 68,
+    in: 2.5,
+    feather: 84,
   },
 };
 
 export const PRISM_BURST_PRESET: HaloConfig = {
   duration: 1150,
-  width: 140,
+  width: 150,
   flareMode: 'prism',
   flareColor: '#ffd447',
-  tint: 0.68,
+  tint: 0.66,
   bend: {
     on: true,
-    push: 15,
+    push: 28,
     split: 0.36,
     bevel: 30,
-    edgeLight: 0.85,
+    edgeLight: 0.82,
     res: 8,
   },
   focus: {
-    in: 4,
-    feather: 75,
+    in: 3.2,
+    feather: 92,
   },
 };
 
@@ -121,12 +121,12 @@ const YELLOW_STOPS: Array<[number, number, number]> = [
   [255, 250, 156],
 ];
 
-// Subtle yellow-gold core + optical cyan/violet dispersion fringes
+// Optical cyan -> luminous ivory/gold -> violet dispersion fringes
 const CHROMATIC_STOPS: Array<[number, number, number]> = [
-  [92, 184, 255],
-  [252, 232, 118],
-  [255, 248, 184],
-  [214, 132, 255],
+  [82, 178, 255],
+  [255, 242, 168],
+  [255, 252, 232],
+  [208, 124, 255],
 ];
 
 // Full spectral dispersion caustics
@@ -169,13 +169,13 @@ function getPaletteStops(mode: HaloFlareMode, customHex: string): Array<[number,
   return YELLOW_STOPS;
 }
 
-/** Exact portfolios.here exponential wipe radius curve: n * (1 - 2^(-9t)) / 0.998046875 */
+/** Exact exponential wipe radius curve: n * (1 - 2^(-9t)) / 0.998046875 */
 export function haloRadiusAt(t: number, maxRadius: number): number {
   const u = Math.min(1, Math.max(0, t));
   return (maxRadius * (1 - Math.pow(2, -9 * u))) / 0.998046875;
 }
 
-/** Exact portfolios.here envelope fade-in / fade-out curve */
+/** Smooth wavefront intensity envelope fade-in / fade-out */
 export function haloIntensityAt(t: number): number {
   const u = Math.min(1, Math.max(0, t));
   return Math.min(1, u / 0.03) * (1 - Math.pow(u, 2.2));
@@ -183,6 +183,11 @@ export function haloIntensityAt(t: number): number {
 
 function gaussianFalloff(q: number): number {
   return Math.exp(-1.1 * (q / 2) ** 2);
+}
+
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0 || 1)));
+  return t * t * (3 - 2 * t);
 }
 
 function createSampleColorFn(stops: Array<[number, number, number]>) {
@@ -202,29 +207,43 @@ export interface HaloCanvasPainter {
   paint: (radiusPx: number, opacityMul?: number) => void;
 }
 
-/** Creates the 2D canvas flare & viewport edge-light painter */
+/**
+ * Cross-browser 2D canvas optical water-ripple + prismatic caustic wavefront & edge shimmer.
+ * Pairs a crisp specular water meniscus crest with separated chromatic fringes and a
+ * delicate trailing capillary ripple so the liquid wave reads cleanly in Chrome, Arc, Safari & Firefox.
+ */
 export function createHaloCanvasPainter(
   canvas: HTMLCanvasElement,
   w: number,
   h: number,
   ox: number,
   oy: number,
-  config: HaloConfig
+  config: HaloConfig,
 ): HaloCanvasPainter {
-  canvas.width = Math.max(1, Math.ceil(0.5 * w));
-  canvas.height = Math.max(1, Math.ceil(0.5 * h));
+  const scale = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 1.5) : 1;
+  canvas.width = Math.max(1, Math.ceil(w * scale));
+  canvas.height = Math.max(1, Math.ceil(h * scale));
   const ctx = canvas.getContext('2d');
   if (!ctx) return { paint: () => {} };
-  ctx.scale(0.5, 0.5);
+  ctx.scale(scale, scale);
 
   const stops = getPaletteStops(config.flareMode, config.flareColor);
   const sampleColor = createSampleColorFn(stops);
-  const ringWidth = Math.max(12, config.width);
+  const ringWidth = Math.max(16, config.width);
+  const effectiveBand = Math.min(ringWidth, 140);
 
-  const ringSteps = Array.from({ length: 25 }, (_, i) => {
-    const x = -3 + i / 4;
-    const rgb = sampleColor(x).map(Math.round).join(',');
-    const alpha = Math.min(1, gaussianFalloff(x) * config.tint).toFixed(3);
+  // Calibrated spectral + caustic meniscus stops across normalized band [-2.4 .. +2.4]
+  const ringSteps = Array.from({ length: 33 }, (_, i) => {
+    const x = -2.4 + (i * 4.8) / 32;
+    const rgb = sampleColor(x * 0.72).map(Math.round).join(',');
+    // Sharp primary caustic ridge near 0 + subtle secondary capillary ripple near -1.15
+    const mainCrest = Math.exp(-Math.pow(x / 0.42, 2));
+    const secondaryRipple = 0.42 * Math.exp(-Math.pow((x + 1.15) / 0.28, 2));
+    const softHalo = 0.48 * Math.exp(-Math.pow(x / 1.35, 2));
+    const envelope = Math.min(1, mainCrest * 0.85 + secondaryRipple + softHalo);
+    // Feather cleanly to 0 at both edges so no ring edge ever pops
+    const edgeTaper = smoothstep(-2.4, -1.75, x) * smoothstep(2.4, 1.65, x);
+    const alpha = Math.min(1, envelope * edgeTaper * config.tint).toFixed(3);
     return { x, color: `rgba(${rgb},${alpha})` };
   });
 
@@ -233,36 +252,66 @@ export function createHaloCanvasPainter(
       .map((v) => Math.round(v + (255 - v) * 0.45))
       .join(',');
 
-  const edgeStrips = Array.from({ length: 7 }, (_, i) => {
+  const edgeStrips = Array.from({ length: 6 }, (_, i) => {
     const c = 3 * i + 1.5;
     return {
       d: 3 * i,
-      a: c < 7 ? 1 - (0.63 * c) / 7 : 0.37 * (1 - (c - 7) / 14),
+      a: c < 6 ? 1 - (0.63 * c) / 6 : 0.37 * (1 - (c - 6) / 12),
     };
   });
 
   return {
     paint(radiusPx: number, opacityMul = 1) {
       ctx.clearRect(0, 0, w, h);
+      if (opacityMul <= 0.004 || radiusPx <= 0.5) return;
+
       ctx.globalAlpha = opacityMul;
-      const r0 = Math.max(0, radiusPx - 3 * ringWidth);
-      const r1 = Math.max(r0 + 1, radiusPx + 3 * ringWidth);
+      const halfSpan = 2.4 * effectiveBand;
+      const r0 = Math.max(0, radiusPx - halfSpan);
+      const r1 = Math.max(r0 + 1, radiusPx + halfSpan);
       const grad = ctx.createRadialGradient(ox, oy, r0, ox, oy, r1);
       let carry = '';
       for (const step of ringSteps) {
-        const stop = (radiusPx + step.x * ringWidth - r0) / (r1 - r0);
-        if (stop < 0) {
+        const stop = (radiusPx + step.x * effectiveBand - r0) / (r1 - r0);
+        if (stop <= 0) {
           carry = step.color;
         } else {
           if (carry) {
             grad.addColorStop(0, carry);
             carry = '';
           }
-          grad.addColorStop(Math.min(1, stop), step.color);
+          grad.addColorStop(Math.min(1, Math.max(0, stop)), step.color);
         }
       }
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
+
+      // Translucent optical meniscus + frosted caustic crest right along clip-path radius r
+      // so the boundary between old and new pages dissolves smoothly inside the liquid wave
+      if (radiusPx > 10) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(255, 255, 255, ${(0.52 * Math.min(1, config.tint * 1.3) * opacityMul).toFixed(3)})`;
+        ctx.lineWidth = Math.max(4, effectiveBand * 0.14);
+        ctx.beginPath();
+        ctx.arc(ox, oy, radiusPx, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = `rgba(255, 255, 255, ${(0.45 * config.tint * opacityMul).toFixed(3)})`;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(ox, oy, radiusPx, 0, Math.PI * 2);
+        ctx.stroke();
+
+        const secR = radiusPx - 0.72 * effectiveBand;
+        if (secR > 10) {
+          ctx.strokeStyle = `rgba(140, 212, 255, ${(0.28 * config.tint * opacityMul).toFixed(3)})`;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(ox, oy, secR, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
 
       if (config.bend.edgeLight > 0) {
         const edges: Array<[number, number, number, number, number, number]> = [
@@ -301,23 +350,106 @@ export interface HaloBendController {
   destroy: () => void;
 }
 
-/** Creates real-time SVG <feDisplacementMap> + RGB chromatic split controller using dynamic 24-bit BMP maps */
+const RIPPLE_WAVE_PRIMARY_U = 0.72;
+let cachedRippleNormalMapUrl: string | null = null;
+
+/**
+ * Generates and caches a single 512x512 radial water-ripple displacement PNG once.
+ * Encodes radial unit normals * concentric water-wave packet (primary + 2 trailing ripples)
+ * with smooth inner & outer clamping to exact neutral (128, 128) so there are zero
+ * box seams, zero jagged artifacts, and zero per-frame base64 / img.decode() stalls.
+ */
+function getRadialRippleMapUrl(): string | null {
+  if (cachedRippleNormalMapUrl) return cachedRippleNormalMapUrl;
+  if (typeof document === 'undefined') return null;
+
+  const size = 512;
+  const half = size / 2;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  const img = ctx.createImageData(size, size);
+  const d = img.data;
+
+  for (let y = 0; y < size; y++) {
+    const ny = (y + 0.5) / half - 1;
+    for (let x = 0; x < size; x++) {
+      const nx = (x + 0.5) / half - 1;
+      const dist = Math.hypot(nx, ny);
+      const p = (y * size + x) * 4;
+
+      if (dist <= 0.0005 || dist >= 0.98) {
+        d[p] = 128;
+        d[p + 1] = 128;
+        d[p + 2] = 128;
+        d[p + 3] = 255;
+        continue;
+      }
+
+      // Multi-crest liquid water-ripple packet
+      const q0 = (dist - RIPPLE_WAVE_PRIMARY_U) / 0.125;
+      const w0 = -1.78 * q0 * Math.exp(-q0 * q0);
+
+      const q1 = (dist - 0.45) / 0.095;
+      const w1 = -0.82 * q1 * Math.exp(-q1 * q1);
+
+      const q2 = (dist - 0.24) / 0.075;
+      const w2 = -0.36 * q2 * Math.exp(-q2 * q2);
+
+      // Taper smoothly to 0 at both center (avoid pinch) and outer circle (avoid box edge)
+      const taper = smoothstep(0.0, 0.08, dist) * smoothstep(0.98, 0.86, dist);
+      const wave = Math.max(-1, Math.min(1, (w0 + w1 + w2) * taper));
+
+      const ux = nx / dist;
+      const uy = ny / dist;
+
+      d[p] = Math.max(0, Math.min(255, Math.round(128 + 127 * wave * ux)));
+      d[p + 1] = Math.max(0, Math.min(255, Math.round(128 + 127 * wave * uy)));
+      d[p + 2] = 128;
+      d[p + 3] = 255;
+    }
+  }
+
+  ctx.putImageData(img, 0, 0);
+  cachedRippleNormalMapUrl = canvas.toDataURL('image/png');
+  return cachedRippleNormalMapUrl;
+}
+
+/**
+ * Zero-allocation real-time optical water-ripple controller.
+ * Uses a single cached normal map PNG backed by an exact neutral (128,128,128) feFlood
+ * and updates SVG geometry + scale synchronously each animation frame at 60-120 FPS.
+ */
 export function createHaloBendController(
   w: number,
   h: number,
   ox: number,
   oy: number,
   config: HaloConfig,
-  idSuffix = 'full'
+  idSuffix = 'full',
+  yOffset = 0,
 ): HaloBendController | null {
-  const isChromium = typeof navigator !== 'undefined' && /Chrome\//.test(navigator.userAgent);
+  if (typeof navigator === 'undefined' || typeof document === 'undefined') return null;
+  if (!config.bend.on || w <= 0 || h <= 0) return null;
+
+  // Safari WebKit can drop SVG url(#) displacement filters on large GPU layers,
+  // whereas Chromium (Chrome/Arc/Edge) & Gecko (Firefox) accelerate them at 60 FPS on DOM elements.
+  const ua = navigator.userAgent;
+  const isSafariOnly = /Safari\//.test(ua) && !/Chrome\/|Chromium\/|Edg\//.test(ua);
   const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
-  if (!config.bend.on || !isChromium || 2 * w * dpr > 16384 || w <= 0 || h <= 0) {
+  if (isSafariOnly || 2 * w * dpr > 16384) {
     return null;
   }
 
-  const bendId = `halo-bend-${idSuffix}`;
+  const mapUrl = getRadialRippleMapUrl();
+  if (!mapUrl) return null;
 
+  const localOy = oy - yOffset;
+  const filterH = Math.max(h, h + 160);
+  const bendId = `halo-bend-${idSuffix}`;
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('width', '0');
   svg.setAttribute('height', '0');
@@ -325,133 +457,43 @@ export function createHaloBendController(
   svg.style.cssText =
     'position:fixed;top:0;left:0;width:0;height:0;pointer-events:none;overflow:hidden;';
 
-  const fullRect = `x="0" y="0" width="${w}" height="${h}"`;
-  const makeChannelSplit = (scaleMul: number, ch: 0 | 1 | 2) => {
-    const colVec = (idx: number) =>
-      idx === ch ? ['1 0 0 0 0', '0 1 0 0 0', '0 0 1 0 0'][idx] : '0 0 0 0 0';
-    return (
-      `<feDisplacementMap ${fullRect} in="SourceGraphic" in2="map" scale="${64 * scaleMul}" xChannelSelector="R" yChannelSelector="G" result="d${ch}"/>` +
-      `<feColorMatrix ${fullRect} in="d${ch}" type="matrix" values="${colVec(0)} ${colVec(1)} ${colVec(2)} 0 0 0 1 0" result="c${ch}"/>`
-    );
-  };
-
-  const split = config.bend.split;
+  // Fill filter region (with generous 64px horizontal & 80px vertical overscan) with exact
+  // 50% neutral displacement first (feFlood) so ripples never clip near viewport edges.
+  const filterW = w + 128;
   svg.innerHTML =
-    `<filter id="${bendId}" ${fullRect} filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB" primitiveUnits="userSpaceOnUse">` +
-    `<feImage ${fullRect} preserveAspectRatio="none" href="data:image/bmp;base64,Qk06AAAAAAAAADYAAAAoAAAAAQAAAAEAAAABABgAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAgICAAA==" result="rawmap"/>` +
-    `<feGaussianBlur ${fullRect} in="rawmap" stdDeviation="3" result="map"/>` +
-    makeChannelSplit(1 + split, 0) +
-    makeChannelSplit(1, 1) +
-    makeChannelSplit(1 - split, 2) +
-    `<feComposite ${fullRect} in="c0" in2="c1" operator="arithmetic" k2="1" k3="1" result="c01"/>` +
-    `<feComposite ${fullRect} in="c01" in2="c2" operator="arithmetic" k2="1" k3="1"/></filter>`;
+    `<filter id="${bendId}" x="-64" y="-80" width="${filterW}" height="${filterH}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB" primitiveUnits="userSpaceOnUse">` +
+    `<feFlood x="-64" y="-80" width="${filterW}" height="${filterH}" flood-color="rgb(128,128,128)" flood-opacity="1" result="neutral"/>` +
+    `<feImage x="${ox - 1}" y="${localOy - 1}" width="2" height="2" preserveAspectRatio="none" href="${mapUrl}" result="ripple"/>` +
+    `<feComposite in="ripple" in2="neutral" operator="over" result="map"/>` +
+    `<feDisplacementMap x="-64" y="-80" width="${filterW}" height="${filterH}" in="SourceGraphic" in2="map" scale="0" xChannelSelector="R" yChannelSelector="G"/>` +
+    `</filter>`;
 
   (document.body ?? document.documentElement).appendChild(svg);
   const feImage = svg.querySelector('feImage');
+  const feDisp = svg.querySelector('feDisplacementMap');
 
-  const res = Math.max(dpr > 1 ? 18 : 14, Math.round(config.bend.res));
-  const mapW = Math.ceil(w / res);
-  const mapH = Math.ceil(h / res);
-  const stride = (3 * mapW + 3) & -4;
-  const bmp = new Uint8ClampedArray(54 + stride * mapH);
-  bmp.fill(128, 54);
-  const dv = new DataView(bmp.buffer);
-  dv.setUint16(0, 19778, true);
-  dv.setUint32(2, bmp.length, true);
-  dv.setUint32(10, 54, true);
-  dv.setUint32(14, 40, true);
-  dv.setInt32(18, mapW, true);
-  dv.setInt32(22, mapH, true);
-  dv.setUint16(26, 1, true);
-  dv.setUint16(28, 24, true);
-  dv.setUint32(34, stride * mapH, true);
-
-  let decoding = false;
   let destroyed = false;
-  let clearedToNeutral = false;
-  let lastUpdateMs = 0;
-  const ringWidth = Math.max(12, config.width);
-  const bandRadius = 3 * ringWidth;
+  const maxScale = Math.max(16, config.bend.push * 2.45);
 
   return {
     filterCss: `url(#${bendId})`,
     update(radiusPx: number, intensity: number) {
-      if (destroyed || !feImage || decoding) return;
-      const now = performance.now();
-      if (intensity > 0.015 && now - lastUpdateMs < 36) return;
-      lastUpdateMs = now;
-
-      if (intensity <= 0.015) {
-        if (!clearedToNeutral) {
-          clearedToNeutral = true;
-          feImage.setAttribute(
-            'href',
-            'data:image/bmp;base64,Qk06AAAAAAAAADYAAAAoAAAAAQAAAAEAAAABABgAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAgICAAA=='
-          );
-        }
+      if (destroyed || !feImage || !feDisp) return;
+      if (intensity <= 0.008 || radiusPx <= 2) {
+        feDisp.setAttribute('scale', '0');
         return;
       }
-      clearedToNeutral = false;
 
-      const minDist = Math.max(0, radiusPx - bandRadius);
-      const maxDist = radiusPx + bandRadius;
-      const minDistSq = minDist * minDist;
-      const maxDistSq = maxDist * maxDist;
+      const outerR = Math.max(36, radiusPx / RIPPLE_WAVE_PRIMARY_U);
+      const left = ox - outerR;
+      const top = localOy - outerR;
+      const diam = outerR * 2;
 
-      for (let py = 0; py < mapH; py++) {
-        const wy = (py + 0.5) * res;
-        const dy = wy - oy;
-        const dySq = dy * dy;
-        const rowBase = 54 + (mapH - 1 - py) * stride;
-        for (let px = 0; px < mapW; px++) {
-          const wx = (px + 0.5) * res;
-          const dx = wx - ox;
-          const distSq = dx * dx + dySq;
-          const off = rowBase + 3 * px;
-          if (distSq <= minDistSq || distSq >= maxDistSq) {
-            bmp[off] = 128;
-            bmp[off + 1] = 128;
-            bmp[off + 2] = 128;
-            continue;
-          }
-          const dist = Math.sqrt(distSq) || 1;
-          const q = (dist - radiusPx) / ringWidth;
-          const a = 0.75 * q;
-          const edgeFade = Math.max(0, Math.min(1, Math.min(wx, w - wx, h - wy, wy) / 56));
-          const mag = 2.33 * config.bend.push * a * Math.exp(-a * a) * intensity * edgeFade;
-          let sx = (-mag * dx) / dist;
-          let sy = (-mag * dy) / dist;
-          const bevelEnv = intensity * gaussianFalloff(q);
-          const bevel = (d: number) =>
-            d < 60 ? config.bend.bevel * (1 - d / 60) ** 2 * bevelEnv : 0;
-          sx += bevel(wx) - bevel(w - wx);
-          sy -= bevel(h - wy);
-          bmp[off] = 128;
-          bmp[off + 1] = 128 + (sy / 64) * 255;
-          bmp[off + 2] = 128 + (sx / 64) * 255;
-        }
-      }
-
-      const bytes = new Uint8Array(bmp.buffer);
-      let bin = '';
-      for (let i = 0; i < bytes.length; i += 32768) {
-        bin += String.fromCharCode(...bytes.subarray(i, i + 32768));
-      }
-      const dataUrl = 'data:image/bmp;base64,' + btoa(bin);
-      const img = new Image();
-      img.src = dataUrl;
-      decoding = true;
-      img
-        .decode()
-        .then(
-          () => {
-            if (!destroyed) feImage.setAttribute('href', dataUrl);
-          },
-          () => {}
-        )
-        .finally(() => {
-          decoding = false;
-        });
+      feImage.setAttribute('x', left.toFixed(1));
+      feImage.setAttribute('y', top.toFixed(1));
+      feImage.setAttribute('width', diam.toFixed(1));
+      feImage.setAttribute('height', diam.toFixed(1));
+      feDisp.setAttribute('scale', (maxScale * intensity).toFixed(2));
     },
     destroy() {
       destroyed = true;
@@ -492,19 +534,25 @@ function ensureGlobalViewTransitionCss() {
     z-index: 9999;
   }
   :root[data-halo-vt="active"]::view-transition-group(root) { animation: none; }
-  :root[data-halo-vt="active"]::view-transition-image-pair(root) { filter: var(--halo-bend,) blur(var(--halo-blur, 0px)); }
-  :root[data-halo-vt="active"]::view-transition-old(root) { animation: halo-hold var(--halo-dur, 680ms) linear both; }
+  :root[data-halo-vt="active"]::view-transition-image-pair(root) {
+    filter: blur(var(--halo-blur, 0px));
+  }
+  :root[data-halo-vt="active"]::view-transition-old(root) {
+    animation: halo-hold var(--halo-dur, 680ms) linear both;
+    mix-blend-mode: normal;
+  }
   :root[data-halo-vt="active"]::view-transition-new(root) {
     animation: halo-hold var(--halo-dur, 680ms) linear both;
-    -webkit-mask-image: radial-gradient(circle at var(--halo-ox, 0px) var(--halo-oy, 0px), #000 calc(var(--halo-r, 0px) - var(--halo-feather, 60px)), transparent var(--halo-r, 0px));
-    mask-image: radial-gradient(circle at var(--halo-ox, 0px) var(--halo-oy, 0px), #000 calc(var(--halo-r, 0px) - var(--halo-feather, 60px)), transparent var(--halo-r, 0px));
+    mix-blend-mode: normal;
+    -webkit-mask-image: radial-gradient(circle at var(--halo-ox, 0px) var(--halo-oy, 0px), #000 calc(var(--halo-r, 0px) - var(--halo-feather, 120px)), transparent var(--halo-r, 0px));
+    mask-image: radial-gradient(circle at var(--halo-ox, 0px) var(--halo-oy, 0px), #000 calc(var(--halo-r, 0px) - var(--halo-feather, 120px)), transparent var(--halo-r, 0px));
   }
   :root[data-halo-vt="active"]::view-transition-group(halo) { z-index: 9999; animation: none; }
-  :root[data-halo-vt="active"]::view-transition-old(halo),
-  :root[data-halo-vt="active"]::view-transition-new(halo) { animation: none; opacity: 0; }
+  :root[data-halo-vt="active"]::view-transition-old(halo) { display: none; }
+  :root[data-halo-vt="active"]::view-transition-new(halo) { animation: none; opacity: 1; mix-blend-mode: normal; }
   :root[data-halo-vt="active"]::view-transition-group(site-nav) { z-index: 10000; animation: none; }
   :root[data-halo-vt="active"]::view-transition-old(site-nav) { display: none; }
-  :root[data-halo-vt="active"]::view-transition-new(site-nav) { animation: none; }
+  :root[data-halo-vt="active"]::view-transition-new(site-nav) { animation: none; mix-blend-mode: normal; }
 }
 `;
   document.head.appendChild(style);
@@ -528,8 +576,8 @@ export function isHaloTransitionActive(): boolean {
 }
 
 /**
- * Immediately cancels any in-flight Optical Halo View Transition so rapid nav
- * clicks, hovers, or theme switches never block or collide with one another.
+ * Immediately cancels any in-flight Optical Halo View Transition so rapid clicks
+ * or theme switches never block or collide with one another.
  */
 export function cancelActiveHaloTransition(): void {
   const prevVt = activeViewTransition;
@@ -542,19 +590,10 @@ export function cancelActiveHaloTransition(): void {
   }
 }
 
-/**
- * When a user taps/clicks while Chromium's ::view-transition layer is active,
- * the initial pointerdown hits <html>. Even after skipTransition() restores
- * live hit-testing synchronously, Chromium routes the synthesized click to the
- * lowest common ancestor of pointerdown (<html>) and pointerup (<a>), which is
- * <html> — swallowing React's onClick on <a>. This lightweight one-shot bridge
- * forwards that first tap cleanly to the real interactive element underneath
- * without ever double-firing.
- */
 function armInterruptedClickRecovery(
   interactive: HTMLElement,
   downX: number,
-  downY: number
+  downY: number,
 ): void {
   let released = false;
   let handled = false;
@@ -596,8 +635,6 @@ function armInterruptedClickRecovery(
       return;
     }
     released = true;
-    // If Chromium skips emitting a click event altogether after LCA collapse,
-    // still deliver Tap #1 immediately on the next task tick.
     window.clearTimeout(fallbackTimer);
     fallbackTimer = window.setTimeout(() => {
       if (!handled && released) {
@@ -610,14 +647,12 @@ function armInterruptedClickRecovery(
     if (handled) return;
     const target = clickEvent.target;
     if (target instanceof Node && interactive.contains(target)) {
-      // Native click reached the real interactive element directly — do not double-fire.
       handled = true;
       cleanup();
       return;
     }
-    // Chromium sent the click to <html> because pointerdown hit the view-transition layer.
     const within =
-      (clickEvent.clientX === 0 && clickEvent.clientY === 0)
+      clickEvent.clientX === 0 && clickEvent.clientY === 0
         ? isInsideInteractive(downX, downY)
         : isInsideInteractive(clickEvent.clientX, clickEvent.clientY);
     if (!within) {
@@ -636,26 +671,103 @@ function armInterruptedClickRecovery(
 }
 
 /**
- * Triggers a native full-page View Transition matching portfolios.here
- * (window-wide radial mask + chromatic flare + optical lens bend).
- * Returns true when the native View Transition started, false when falling back synchronously.
+ * Fallback non-View-Transition liquid ripple sweep for browsers without startViewTransition
+ * (e.g. legacy Firefox / privacy mode). Renders the full chromatic water-ripple wavefront
+ * alongside a clean soft page fade so navigation never snaps abruptly.
+ */
+function runNonVtFallbackRipple(
+  origin: { x: number; y: number },
+  updateDom: () => void | Promise<void>,
+  config: HaloConfig,
+): void {
+  const root = document.documentElement;
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const ox = origin.x;
+  const oy = origin.y;
+  const cornerDist = Math.max(
+    Math.hypot(ox, h - oy),
+    Math.hypot(w - ox, h - oy),
+    Math.hypot(ox, oy),
+    Math.hypot(w - ox, oy),
+  );
+  const endR = cornerDist + 1.4 * Math.max(12, config.width);
+  const dur = Math.min(720, Math.max(460, config.duration * 0.62));
+
+  const mainEl = document.getElementById('main-content');
+  if (mainEl) {
+    mainEl.style.transition = 'opacity 220ms cubic-bezier(0.22, 1, 0.36, 1)';
+    mainEl.style.opacity = '0.92';
+  }
+  void updateDom();
+  if (mainEl) {
+    requestAnimationFrame(() => {
+      mainEl.style.opacity = '1';
+      window.setTimeout(() => {
+        mainEl.style.transition = '';
+        mainEl.style.opacity = '';
+      }, 260);
+    });
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.style.cssText = `position:fixed;inset:0;width:${w}px;height:${h}px;pointer-events:none;z-index:9999;`;
+  root.appendChild(canvas);
+  const painter = createHaloCanvasPainter(canvas, w, h, ox, oy, config);
+  const t0 = performance.now();
+  let stopped = false;
+  let rafId = 0;
+
+  const cleanup = () => {
+    if (stopped) return;
+    stopped = true;
+    cancelAnimationFrame(rafId);
+    canvas.remove();
+    if (activeHaloCleanup === cleanup) {
+      activeHaloCleanup = null;
+    }
+  };
+  activeHaloCleanup = cleanup;
+
+  const tick = () => {
+    if (stopped) return;
+    const s = Math.min(1, (performance.now() - t0) / dur);
+    const r = endR * (1 - Math.pow(1 - s, 2.25));
+    const inten = Math.min(1, s / 0.08) * (1 - Math.pow(s, 2.1));
+    painter.paint(r, inten);
+    if (s < 1) {
+      rafId = requestAnimationFrame(tick);
+    } else {
+      cleanup();
+    }
+  };
+  rafId = requestAnimationFrame(tick);
+}
+
+/**
+ * Triggers a cross-browser optical water-ripple View Transition
+ * (radial mask + physical lens push + chromatic caustic wavefront + viewport edge bevel).
  */
 export function runFullPageHaloTransition(
   origin: { x: number; y: number },
   updateDom: () => void | Promise<void>,
-  config: HaloConfig = DEFAULT_HALO_CONFIG
+  config: HaloConfig = DEFAULT_HALO_CONFIG,
 ): boolean {
   if (
     typeof document === 'undefined' ||
-    !('startViewTransition' in document) ||
     window.matchMedia('(prefers-reduced-motion: reduce)').matches
   ) {
     void updateDom();
     return false;
   }
 
-  // Cleanly interrupt any previous in-flight transition so rapid clicks respond immediately
   cancelActiveHaloTransition();
+
+  if (!('startViewTransition' in document)) {
+    runNonVtFallbackRipple(origin, updateDom, config);
+    return false;
+  }
+
   ensureGlobalViewTransitionCss();
 
   const root = document.documentElement;
@@ -666,41 +778,35 @@ export function runFullPageHaloTransition(
   const h = window.innerHeight;
   const ox = origin.x;
   const oy = origin.y;
-  const ringW = Math.max(12, config.width);
+  const ringW = Math.max(16, config.width);
   const cornerDist = Math.max(
     Math.hypot(ox, h - oy),
     Math.hypot(w - ox, h - oy),
     Math.hypot(ox, oy),
-    Math.hypot(w - ox, oy)
+    Math.hypot(w - ox, oy),
   );
-  const maxR = cornerDist + 3 * ringW;
-
-  // Calibrate an unhurried, silky sweep up to visualClearR while releasing
-  // hit-testing cleanly as soon as the wavefront clears the screen.
+  const maxR = cornerDist + 2.2 * ringW;
   const visualClearR = Math.min(
     maxR,
-    cornerDist + Math.max(config.focus.feather + 40, 1.85 * ringW)
+    cornerDist + Math.max(config.focus.feather + 48, 1.5 * ringW),
   );
   const targetFrac = Math.min(0.995, visualClearR / maxR);
   const uClear = Math.min(
     1,
-    Math.max(0.45, -Math.log2(Math.max(0.002, 1 - targetFrac * 0.998046875)) / 9)
+    Math.max(0.55, -Math.log2(Math.max(0.002, 1 - targetFrac * 0.998046875)) / 9),
   );
   const effectiveDur = Math.min(
     config.duration,
-    Math.max(760, Math.min(1320, Math.round(config.duration * Math.max(0.62, uClear))))
+    Math.max(760, Math.min(1250, Math.round(config.duration * Math.max(0.68, uClear)))),
   );
 
-  // Smooth decelerating radial curve so the wavefront takes its time across the hero
-  // before feathering out past the far edges.
   const smoothSweepRadius = (s: number, endR: number) =>
-    endR * (1 - Math.pow(1 - Math.min(1, Math.max(0, s)), 2.25));
+    endR * (1 - Math.pow(1 - Math.min(1, Math.max(0, s)), 2.2));
 
-  // Smooth fade-out envelope during the final 30% so the halo settles with zero pop
   const envelopeAt = (s: number): number => {
-    const base = Math.min(1, s / 0.08) * (1 - Math.pow(s, 2.1));
-    if (s <= 0.7) return base;
-    const tail = Math.max(0, 1 - (s - 0.7) / 0.3);
+    const base = Math.min(1, s / 0.07) * (1 - Math.pow(s, 2.15));
+    if (s <= 0.72) return base;
+    const tail = Math.max(0, 1 - (s - 0.72) / 0.28);
     return base * tail * tail;
   };
 
@@ -715,25 +821,32 @@ export function runFullPageHaloTransition(
   painter.paint(0, 0);
 
   haloRunCounter += 1;
-  const bendCtrl = createHaloBendController(w, h, ox, oy, config, `full-${haloRunCounter}`);
-  const pairProps: Record<string, string> = bendCtrl ? { '--halo-bend': bendCtrl.filterCss } : {};
+  const mainContentEl = document.getElementById('main-content');
+  const mainTop = mainContentEl ? mainContentEl.getBoundingClientRect().top : 0;
+  const bendCtrl = createHaloBendController(
+    w,
+    h,
+    ox,
+    oy,
+    config,
+    `full-${haloRunCounter}`,
+    mainTop,
+  );
+  const prevMainFilter = mainContentEl?.style.filter ?? '';
+  const pairProps: Record<string, string> = {};
   const maskProps = {
     '--halo-ox': `${ox}px`,
     '--halo-oy': `${oy}px`,
     '--halo-feather': `${config.focus.feather}px`,
   };
 
-  // Apply base Halo properties on :root BEFORE snapshot & WAAPI keyframes so Chrome 158+
-  // compositor always resolves (ox, oy), feather, and SVG bend filter cleanly from frame 0.
   root.style.setProperty('--halo-ox', maskProps['--halo-ox']);
   root.style.setProperty('--halo-oy', maskProps['--halo-oy']);
   root.style.setProperty('--halo-feather', maskProps['--halo-feather']);
   root.style.setProperty('--halo-r', '0px');
   root.style.setProperty('--halo-blur', '0px');
-  if (bendCtrl) {
-    root.style.setProperty('--halo-bend', bendCtrl.filterCss);
-  } else {
-    root.style.removeProperty('--halo-bend');
+  if (mainContentEl && bendCtrl) {
+    mainContentEl.style.filter = bendCtrl.filterCss;
   }
 
   const docWithVT = document as Document & {
@@ -745,15 +858,12 @@ export function runFullPageHaloTransition(
   let safetyTimer = 0;
   let stopped = false;
   const anims: Animation[] = [];
-  const startedAt = performance.now();
 
   const findInteractiveAtPoint = (x: number, y: number): HTMLElement | null => {
     const directHit = document.elementFromPoint(x, y);
     const matchedDirect = directHit?.closest(INTERACTIVE_SELECTOR) as HTMLElement | null;
     if (matchedDirect) return matchedDirect;
 
-    // Fallback when Chromium defers hit-test cache invalidation right after skipTransition():
-    // match live interactive elements inside the sticky header by viewport bounds.
     const navHeader = document.querySelector('header[data-sticky-nav="true"]');
     if (!navHeader) return null;
     const candidates = navHeader.querySelectorAll<HTMLElement>(INTERACTIVE_SELECTOR);
@@ -776,53 +886,11 @@ export function runFullPageHaloTransition(
   const handleInterruptPointerDown = (event: PointerEvent) => {
     if (stopped) return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
-    // Interrupt immediately so Tap #1 never drops, even mid-sweep.
     cancelActiveHaloTransition();
     const interactive = findInteractiveAtPoint(event.clientX, event.clientY);
     if (interactive) {
       armInterruptedClickRecovery(interactive, event.clientX, event.clientY);
     }
-  };
-
-  const originInteractive = findInteractiveAtPoint(ox, oy);
-
-  const handleInterruptPointerMove = (event: PointerEvent) => {
-    if (stopped) return;
-    if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
-    // Ignore natural post-click cursor drift immediately after starting the transition.
-    if (performance.now() - startedAt < 85) return;
-    const navHeader = document.querySelector('header[data-sticky-nav="true"]');
-    if (!navHeader) return;
-    const navRect = navHeader.getBoundingClientRect();
-    const insideNav =
-      event.clientX >= navRect.left &&
-      event.clientX <= navRect.right &&
-      event.clientY >= navRect.top &&
-      event.clientY <= navRect.bottom;
-    if (!insideNav) return;
-
-    const movedDist = Math.hypot(event.clientX - ox, event.clientY - oy);
-    if (movedDist < 14) return;
-
-    const hoveredInteractive = findInteractiveAtPoint(event.clientX, event.clientY);
-    // Only release early if the user deliberately glided onto a DIFFERENT navbar link/control.
-    if (
-      !hoveredInteractive ||
-      !navHeader.contains(hoveredInteractive) ||
-      hoveredInteractive === originInteractive
-    ) {
-      return;
-    }
-
-    cancelActiveHaloTransition();
-    hoveredInteractive.dispatchEvent(
-      new PointerEvent('pointerover', {
-        bubbles: true,
-        pointerType: event.pointerType,
-        clientX: event.clientX,
-        clientY: event.clientY,
-      })
-    );
   };
 
   const handleInterruptKeyDown = (event: KeyboardEvent) => {
@@ -843,11 +911,13 @@ export function runFullPageHaloTransition(
     window.clearTimeout(preReadyTimer);
     window.clearTimeout(safetyTimer);
     window.removeEventListener('pointerdown', handleInterruptPointerDown, { capture: true });
-    window.removeEventListener('pointermove', handleInterruptPointerMove, { capture: true });
     window.removeEventListener('keydown', handleInterruptKeyDown, { capture: true });
     cancelAnimationFrame(rafId);
     anims.forEach((a) => a.cancel());
     canvas.remove();
+    if (mainContentEl) {
+      mainContentEl.style.filter = prevMainFilter;
+    }
     bendCtrl?.destroy();
     root.style.removeProperty('--halo-dur');
     root.style.removeProperty('--halo-ox');
@@ -855,7 +925,6 @@ export function runFullPageHaloTransition(
     root.style.removeProperty('--halo-feather');
     root.style.removeProperty('--halo-r');
     root.style.removeProperty('--halo-blur');
-    root.style.removeProperty('--halo-bend');
     if (activeHaloCleanup === cleanup) {
       root.removeAttribute('data-halo-vt');
       activeHaloCleanup = null;
@@ -864,17 +933,11 @@ export function runFullPageHaloTransition(
   activeHaloCleanup = cleanup;
 
   window.addEventListener('pointerdown', handleInterruptPointerDown, { capture: true });
-  window.addEventListener('pointermove', handleInterruptPointerMove, {
-    capture: true,
-    passive: true,
-  });
   window.addEventListener('keydown', handleInterruptKeyDown, { capture: true });
 
   const vt = docWithVT.startViewTransition(updateDom);
   activeViewTransition = vt;
 
-  // Pre-ready watchdog only fires if Chromium snapshot / lazy chunk stalls > 3.2s;
-  // once vt.ready resolves, safetyTimer gives the full effectiveDur sweep window!
   preReadyTimer = window.setTimeout(() => {
     if (!stopped && activeViewTransition === vt) {
       cancelActiveHaloTransition();
@@ -890,26 +953,51 @@ export function runFullPageHaloTransition(
           cancelActiveHaloTransition();
         }
       }, effectiveDur + 260);
+
       const addAnim = (pseudo: string, keyframes: Keyframe[], easing = 'linear') => {
-        const anim = root.animate(keyframes, {
-          duration: effectiveDur,
-          fill: 'both',
-          easing,
-          pseudoElement: pseudo,
-        });
-        anims.push(anim);
-        return anim;
+        try {
+          const anim = root.animate(keyframes, {
+            duration: effectiveDur,
+            fill: 'both',
+            easing,
+            pseudoElement: pseudo,
+          });
+          anims.push(anim);
+          return anim;
+        } catch {
+          return null;
+        }
       };
 
       const endR = Math.max(1, visualClearR);
-      const curveStr = `linear(${Array.from({ length: 49 }, (_, i) => (smoothSweepRadius(i / 48, 1)).toFixed(4)).join(',')})`;
-      const maskAnim = addAnim(
+      const maskFrames = Array.from({ length: 25 }, (_, i) => {
+        const s = i / 24;
+        return {
+          ...maskProps,
+          '--halo-r': `${smoothSweepRadius(s, endR).toFixed(2)}px`,
+          offset: s,
+        };
+      });
+      const maskAnim = addAnim('::view-transition-new(root)', maskFrames, 'linear');
+
+      // Subtle universal radial lens breathe on incoming & outgoing layers (works across Chrome, Safari, Firefox)
+      const originCss = `${ox}px ${oy}px`;
+      addAnim(
         '::view-transition-new(root)',
         [
-          { ...maskProps, '--halo-r': '0px' },
-          { ...maskProps, '--halo-r': `${endR}px` },
+          { transformOrigin: originCss, transform: 'scale(1.018)', offset: 0 },
+          { transformOrigin: originCss, transform: 'scale(1.006)', offset: 0.45 },
+          { transformOrigin: originCss, transform: 'scale(1)', offset: 1 },
         ],
-        curveStr
+        'cubic-bezier(0.22, 1, 0.36, 1)',
+      );
+      addAnim(
+        '::view-transition-old(root)',
+        [
+          { transformOrigin: originCss, transform: 'scale(1)', offset: 0 },
+          { transformOrigin: originCss, transform: 'scale(0.992)', offset: 1 },
+        ],
+        'cubic-bezier(0.22, 1, 0.36, 1)',
       );
 
       addAnim(
@@ -917,26 +1005,36 @@ export function runFullPageHaloTransition(
         Array.from({ length: 25 }, (_, i) => ({
           opacity: envelopeAt(i / 24),
           offset: i / 24,
-        }))
+        })),
       );
 
       addAnim(
         '::view-transition-image-pair(root)',
-        [0, 0.06, 0.55, 1].map((offset) => ({
+        [0, 0.08, 0.55, 1].map((offset) => ({
           ...pairProps,
-          '--halo-blur': `${config.focus.in * Math.max(0, Math.min(offset / 0.06, 1 - 1.8 * offset))}px`,
+          '--halo-blur': `${(config.focus.in * Math.max(0, Math.min(offset / 0.08, 1 - 1.8 * offset))).toFixed(2)}px`,
           offset,
-        }))
+        })),
       );
 
+      const animStart = performance.now();
       const loop = () => {
         if (stopped) return;
-        const s = Math.min(1, Math.max(0, Number(maskAnim.currentTime ?? 0) / effectiveDur));
+        const elapsed =
+          maskAnim && maskAnim.currentTime !== null
+            ? Number(maskAnim.currentTime)
+            : performance.now() - animStart;
+        const s = Math.min(1, Math.max(0, elapsed / effectiveDur));
         const r = smoothSweepRadius(s, endR);
         const inten = envelopeAt(s);
-        painter.paint(r, inten);
-        const bendIntensity = r - 1.6 * ringW > cornerDist ? 0 : inten;
-        bendCtrl?.update(r, bendIntensity);
+
+        // Keep root CSS vars in sync so engines that don't interpolate @property inside pseudo WAAPI still wipe cleanly
+        root.style.setProperty('--halo-r', `${r.toFixed(1)}px`);
+        const waveR = Math.max(0, r - config.focus.feather * 0.35);
+        painter.paint(waveR, inten);
+        const bendIntensity = waveR - 1.3 * ringW > cornerDist ? 0 : inten;
+        bendCtrl?.update(waveR, bendIntensity);
+
         if (s < 1) {
           rafId = requestAnimationFrame(loop);
         }

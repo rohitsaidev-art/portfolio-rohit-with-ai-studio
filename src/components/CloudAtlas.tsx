@@ -487,13 +487,15 @@ export function CloudAtlas({
 
     let rafId = 0;
     let lastNow = performance.now();
+    let hasRenderedInitial = false;
 
     const tick = (now: number) => {
       rafId = window.requestAnimationFrame(tick);
-      if (document.hidden || !isInViewport || isHaloTransitionActive()) {
+      if (document.hidden || !isInViewport || (hasRenderedInitial && isHaloTransitionActive())) {
         lastNow = now;
         return;
       }
+      hasRenderedInitial = true;
 
       const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
       lastNow = now;

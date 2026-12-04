@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import { prefersReducedMotion } from '../utils/scroll';
+import { isHaloTransitionActive } from '../transition/haloTransition';
 
 export interface TechTextHeadingProps {
   /** Headline copy rendered inside the semantic <h1> */
@@ -178,7 +179,7 @@ export function TechTextHeading({
   onAppearCompleteRef.current = onAppearComplete;
 
   const [phase, setPhase] = useState<'drafting' | 'handoff' | 'done'>(() =>
-    prefersReducedMotion() ? 'done' : 'drafting',
+    prefersReducedMotion() || isHaloTransitionActive() ? 'done' : 'drafting',
   );
   const [canvasBox, setCanvasBox] = useState<{
     bleedX: number;
@@ -208,7 +209,7 @@ export function TechTextHeading({
   useLayoutEffect(() => {
     if (prevTextRef.current === text) return;
     prevTextRef.current = text;
-    if (prefersReducedMotion()) {
+    if (prefersReducedMotion() || isHaloTransitionActive()) {
       setPhase('done');
       return;
     }
@@ -216,7 +217,7 @@ export function TechTextHeading({
   }, [text]);
 
   useEffect(() => {
-    if (prefersReducedMotion()) {
+    if (prefersReducedMotion() || isHaloTransitionActive()) {
       setPhase('done');
       return;
     }

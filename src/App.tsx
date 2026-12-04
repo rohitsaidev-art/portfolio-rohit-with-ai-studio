@@ -678,6 +678,7 @@ export default function App() {
           onNavigate={navigate}
           onPrefetchRoute={prefetchRouteByPath}
           onOpenCommandPalette={openCommandPalette}
+          onOpenResume={openResume}
         />
 
         <main

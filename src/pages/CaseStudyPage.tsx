@@ -83,7 +83,7 @@ function TocQuickActions({ onNavigate }: { onNavigate: (path: string) => void })
 
   return (
     <div className="mt-5 border-t border-[var(--apple-separator-subtle)] pt-3.5">
-      <div className="flex items-center gap-2 text-[11.5px] tracking-[-0.008em] text-[var(--apple-label-tertiary)]">
+      <div className="flex flex-col gap-1.5">
         <button
           type="button"
           onClick={handleCopyEmail}
@@ -91,22 +91,22 @@ function TocQuickActions({ onNavigate }: { onNavigate: (path: string) => void })
           onMouseLeave={() => setEmailHovered(false)}
           onFocus={() => setEmailHovered(true)}
           onBlur={() => setEmailHovered(false)}
-          className="inline-flex cursor-pointer items-center gap-1.5 transition-colors duration-200 hover:text-[var(--apple-label-primary)]"
+          className="inline-flex w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] border border-[var(--apple-separator-subtle)] bg-[var(--apple-bg-secondary)]/55 px-3 py-1.5 text-[11.5px] font-medium tracking-[-0.008em] text-[var(--apple-label-secondary)] transition-[background-color,border-color,color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[var(--apple-separator-strong)] hover:bg-[var(--apple-bg-secondary)] hover:text-[var(--apple-label-primary)] active:scale-[0.97]"
         >
-          {copied ? (
-            <Check size={12.5} strokeWidth={2.1} className="shrink-0 text-[var(--apple-link)]" aria-hidden="true" />
-          ) : (
-            <AnimatedCopyIcon
-              size={12.5}
-              strokeWidth={1.75}
-              active={emailHovered}
-              className="shrink-0"
-            />
-          )}
-          <span>{copied ? 'Copied!' : 'Copy email'}</span>
+          <span className="inline-flex items-center gap-1.5 truncate">
+            {copied ? (
+              <Check size={12.5} strokeWidth={2.1} className="shrink-0 text-[var(--apple-link)]" aria-hidden="true" />
+            ) : (
+              <AnimatedCopyIcon
+                size={12.5}
+                strokeWidth={1.75}
+                active={emailHovered}
+                className="shrink-0"
+              />
+            )}
+            <span>{copied ? 'Copied!' : 'Copy email'}</span>
+          </span>
         </button>
-
-        <span aria-hidden="true" className="opacity-40">·</span>
 
         <a
           href="/about"
@@ -115,15 +115,17 @@ function TocQuickActions({ onNavigate }: { onNavigate: (path: string) => void })
           onMouseLeave={() => setResumeHovered(false)}
           onFocus={() => setResumeHovered(true)}
           onBlur={() => setResumeHovered(false)}
-          className="inline-flex items-center gap-1.5 transition-colors duration-200 hover:text-[var(--apple-label-primary)]"
+          className="inline-flex w-full items-center justify-between gap-2 rounded-[10px] border border-[var(--apple-separator-subtle)] bg-[var(--apple-bg-secondary)]/55 px-3 py-1.5 text-[11.5px] font-medium tracking-[-0.008em] text-[var(--apple-label-secondary)] transition-[background-color,border-color,color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[var(--apple-separator-strong)] hover:bg-[var(--apple-bg-secondary)] hover:text-[var(--apple-label-primary)] active:scale-[0.97]"
         >
-          <AnimatedFileTextIcon
-            size={12.5}
-            strokeWidth={1.75}
-            active={resumeHovered}
-            className="shrink-0"
-          />
-          <span>Resume</span>
+          <span className="inline-flex items-center gap-1.5">
+            <AnimatedFileTextIcon
+              size={12.5}
+              strokeWidth={1.75}
+              active={resumeHovered}
+              className="shrink-0"
+            />
+            <span>Resume</span>
+          </span>
         </a>
       </div>
     </div>

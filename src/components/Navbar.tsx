@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowLeft, Menu, X } from 'lucide-react';
+import { ArrowLeft, Check, FileDown, Mail, Menu, X } from 'lucide-react';
 import { SITE_CONFIG } from '../data/site';
 import { EASE_APPLE } from '../utils/motion';
 import type { RouteMatch } from '../utils/portfolio';
-import { playTap, playTick } from '../utils/soundEngine';
+import { playSuccessChime, playTap, playTick } from '../utils/soundEngine';
+import { showToast } from '../utils/toast';
 import { getHeaderNavItems } from '../utils/studioNavigation';
 import { AppleTooltip } from './AppleTooltip';
 import { HeaderSettingsMenu } from './HeaderSettingsMenu';
@@ -14,6 +15,7 @@ interface NavbarProps {
   onNavigate: (path: string) => void;
   onPrefetchRoute?: (path: string) => void;
   onOpenCommandPalette: () => void;
+  onOpenResume?: () => void;
 }
 
 interface HoverPillGeometry {
@@ -28,8 +30,11 @@ export function Navbar({
   onNavigate,
   onPrefetchRoute,
   onOpenCommandPalette,
+  onOpenResume,
 }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [emailCopied, setEmailCopied] = useState(false);
+  const [caseStudyReturnPath, setCaseStudyReturnPath] = useState<'/' | '/work'>('/work');
   const [scrollGlassOpacity, setScrollGlassOpacity] = useState(0);
   const [hoveredPath, setHoveredPath] = useState<string | null>(null);
   const [hoverPill, setHoverPill] = useState<HoverPillGeometry>({
@@ -44,6 +49,26 @@ export function Navbar({
   const isCaseStudyRoute = route.page === 'case-study';
   const isNoteDetailRoute = route.page === 'note-detail';
   const isMinimalReadingHeader = isCaseStudyRoute || isNoteDetailRoute;
+
+  useEffect(() => {
+    if (route.page === 'home') {
+      setCaseStudyReturnPath('/');
+    } else if (route.page === 'work') {
+      setCaseStudyReturnPath('/work');
+    }
+  }, [route.page]);
+
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(SITE_CONFIG.email);
+      playSuccessChime();
+      setEmailCopied(true);
+      showToast({ message: `Copied ${SITE_CONFIG.email}`, tone: 'success' });
+      window.setTimeout(() => setEmailCopied(false), 1800);
+    } catch {
+      playTick();
+    }
+  };
 
   useEffect(() => {
     setHoveredPath(null);
@@ -111,8 +136,12 @@ export function Navbar({
   // Distraction-free reading chrome for Case Studies and Note articles:
   // Transparent pass-through strip with individual frosted-glass floating Back & Settings controls.
   if (isMinimalReadingHeader) {
-    const backHref = isCaseStudyRoute ? '/work' : '/play';
-    const backLabel = isCaseStudyRoute ? 'Back to Work' : 'Back to Play';
+    const backHref = isCaseStudyRoute ? caseStudyReturnPath : '/play';
+    const backLabel = isCaseStudyRoute
+      ? caseStudyReturnPath === '/'
+        ? 'Back to Home'
+        : 'Back to Work'
+      : 'Back to Play';
 
     return (
       <header
@@ -163,18 +192,25 @@ export function Navbar({
         style={{ opacity: scrollGlassOpacity }}
         className="editorial-nav-glass pointer-events-none absolute inset-0 -z-10"
       />
-      <div className="relative mx-auto flex h-[64px] max-w-[1160px] items-center justify-between gap-8 px-5 sm:px-8">
-        {/* Zone 1: Pure Editorial Studio Wordmark */}
+      <div className="relative mx-auto flex h-[64px] max-w-[1160px] items-center justify-between gap-4 px-5 sm:px-8">
+        {/* Zone 1: Editorial Studio Wordmark with Avatar */}
         <a
           href="/"
           onClick={(e) => handleLinkClick(e, '/')}
-          className="apple-link font-display shrink-0 cursor-pointer whitespace-nowrap text-[20px] font-semibold tracking-[-0.028em] text-[var(--apple-label-primary)] transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover:opacity-65 active:scale-[0.98] sm:text-[21px]"
+          className="apple-link font-display inline-flex shrink-0 cursor-pointer items-center gap-2.5 whitespace-nowrap text-[20px] font-semibold tracking-[-0.028em] text-[var(--apple-label-primary)] transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover:opacity-75 active:scale-[0.98] sm:text-[21px]"
         >
-          {SITE_CONFIG.name}
+          <img
+            src="/images/rohit-portrait.jpg"
+            alt=""
+            width={28}
+            height={28}
+            className="h-7 w-7 shrink-0 rounded-full object-cover object-[50%_18%] ring-1 ring-black/[0.08] dark:ring-white/[0.14]"
+          />
+          <span>{SITE_CONFIG.name}</span>
         </a>
 
-        {/* Zone 2: Right-aligned Primary Navigation with Fluid Gliding Magnetic Pill + Sibling Focus Dimming */}
-        <div className="hidden shrink-0 items-center md:flex">
+        {/* Zone 2: Centered Primary Navigation with Fluid Gliding Magnetic Pill */}
+        <div className="hidden shrink-0 items-center md:absolute md:left-1/2 md:flex md:-translate-x-1/2">
           <nav
             aria-label="Primary navigation"
             onPointerLeave={handleNavLeave}
@@ -236,10 +272,46 @@ export function Navbar({
               );
             })}
           </nav>
+        </div>
+
+        {/* Zone 3: Right Utility Icons (Email, Resume, Preferences) */}
+        <div className="hidden shrink-0 items-center gap-1 md:flex">
+          <AppleTooltip label={emailCopied ? 'Copied email' : 'Email'} placement="bottom">
+            <button
+              type="button"
+              onClick={handleCopyEmail}
+              aria-label="Copy email address"
+              className="nav-icon-btn inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-[var(--apple-label-primary)] transition-[background-color,color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-[var(--apple-control-hover)] active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)]"
+            >
+              {emailCopied ? (
+                <Check size={16} strokeWidth={2} className="text-[var(--apple-link)]" aria-hidden="true" />
+              ) : (
+                <Mail size={17} strokeWidth={1.75} aria-hidden="true" />
+              )}
+            </button>
+          </AppleTooltip>
+
+          <AppleTooltip label="Resume" placement="bottom">
+            <button
+              type="button"
+              onClick={() => {
+                playTick();
+                if (onOpenResume) {
+                  onOpenResume();
+                } else {
+                  onNavigate('/about');
+                }
+              }}
+              aria-label="Download resume"
+              className="nav-icon-btn inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-[var(--apple-label-primary)] transition-[background-color,color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-[var(--apple-control-hover)] active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)]"
+            >
+              <FileDown size={17} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </AppleTooltip>
 
           <span
             aria-hidden="true"
-            className="mx-3.5 h-4 w-px bg-[var(--apple-separator)]"
+            className="mx-1.5 h-4 w-px bg-[var(--apple-separator)]"
           />
 
           <HeaderSettingsMenu size="desktop" />

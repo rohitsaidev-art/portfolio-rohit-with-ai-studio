@@ -37,7 +37,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
   const prefersReducedMotion = useReducedMotion();
   const [enteredViaHalo] = useState(() => isHaloTransitionActive());
   const [heroAppearDone, setHeroAppearDone] = useState(() =>
-    Boolean(prefersReducedMotion),
+    Boolean(prefersReducedMotion || isHaloTransitionActive()),
   );
   const [bookVisible, setBookVisible] = useState(false);
   const [isDocDark, setIsDocDark] = useState<boolean>(() =>

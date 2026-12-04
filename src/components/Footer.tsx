@@ -104,6 +104,34 @@ function SocialPlatformIcon({ label }: { label: string }) {
     );
   }
 
+  if (key.includes('framer')) {
+    return (
+      <svg
+        width={15}
+        height={15}
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path d="M4 2h16v7h-8zm0 7h8l8 7H4zm0 7h8v6z" />
+      </svg>
+    );
+  }
+
+  if (key.includes('contra')) {
+    return (
+      <svg
+        width={15}
+        height={15}
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path d="M12 2.5c.6 5.1 4.4 8.9 9.5 9.5-5.1.6-8.9 4.4-9.5 9.5-.6-5.1-4.4-8.9-9.5-9.5 5.1-.6 8.9-4.4 9.5-9.5Z" />
+      </svg>
+    );
+  }
+
   // GitHub default
   return (
     <svg
@@ -269,7 +297,6 @@ export function Footer({ onNavigate, onOpenColophon, onOpenResume }: FooterProps
                     <span>Resume</span>
                   </button>
                 </div>
-                <SocialLinksList className="mt-4 flex flex-wrap items-center gap-2" />
               </div>
             </div>
           </div>
@@ -291,10 +318,26 @@ export function Footer({ onNavigate, onOpenColophon, onOpenResume }: FooterProps
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col gap-4 border-t border-[var(--apple-separator)] pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <p className="type-footnote font-normal text-[var(--apple-label-tertiary)]">
-            &copy; {new Date().getFullYear()} {SITE_CONFIG.name}. All rights reserved.
-          </p>
+        <div className="mt-10 flex flex-col gap-4 border-t border-[var(--apple-separator)] pt-6 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex flex-col gap-1">
+            {[
+              `© ${new Date().getFullYear()} ${SITE_CONFIG.name}. Pixels arranged with mild overthinking.`,
+              `© ${new Date().getFullYear()} ${SITE_CONFIG.name}. No templates were harmed (much).`,
+              `© ${new Date().getFullYear()} ${SITE_CONFIG.name}. All rights reserved, except the good ideas—steal gently.`,
+              `© ${new Date().getFullYear()} ${SITE_CONFIG.name}. Designed in Hyderabad, fueled by questionable chai.`,
+            ].map((line, i) => (
+              <p
+                key={line}
+                className={`type-footnote font-normal ${
+                  i === 0
+                    ? 'text-[var(--apple-label-secondary)]'
+                    : 'text-[var(--apple-label-tertiary)]/80'
+                }`}
+              >
+                {line}
+              </p>
+            ))}
+          </div>
           <div className="flex flex-wrap items-center gap-3">
             <SocialLinksList className="flex flex-wrap items-center gap-1" />
             <button
