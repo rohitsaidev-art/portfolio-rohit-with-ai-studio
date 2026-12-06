@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowLeft, Check, FileDown, Mail, Menu, X } from 'lucide-react';
+import { ArrowLeft, Check, Menu, X } from 'lucide-react';
 import { SITE_CONFIG } from '../data/site';
 import { EASE_APPLE } from '../utils/motion';
 import type { RouteMatch } from '../utils/portfolio';
@@ -34,6 +34,9 @@ export function Navbar({
 }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [emailCopied, setEmailCopied] = useState(false);
+  const [avatarShape, setAvatarShape] = useState<'squircle' | 'circle'>('squircle');
+  const [emailHovered, setEmailHovered] = useState(false);
+  const [resumeHovered, setResumeHovered] = useState(false);
   const [caseStudyReturnPath, setCaseStudyReturnPath] = useState<'/' | '/work'>('/work');
   const [scrollGlassOpacity, setScrollGlassOpacity] = useState(0);
   const [hoveredPath, setHoveredPath] = useState<string | null>(null);
@@ -193,125 +196,186 @@ export function Navbar({
         className="editorial-nav-glass pointer-events-none absolute inset-0 -z-10"
       />
       <div className="relative mx-auto flex h-[64px] max-w-[1160px] items-center justify-between gap-4 px-5 sm:px-8">
-        {/* Zone 1: Editorial Studio Wordmark with Avatar */}
-        <a
-          href="/"
-          onClick={(e) => handleLinkClick(e, '/')}
-          className="apple-link font-display inline-flex shrink-0 cursor-pointer items-center gap-2.5 whitespace-nowrap text-[20px] font-semibold tracking-[-0.028em] text-[var(--apple-label-primary)] transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover:opacity-75 active:scale-[0.98] sm:text-[21px]"
-        >
-          <img
-            src="/images/rohit-portrait.jpg"
-            alt=""
-            width={28}
-            height={28}
-            className="h-7 w-7 shrink-0 rounded-full object-cover object-[50%_18%] ring-1 ring-black/[0.08] dark:ring-white/[0.14]"
-          />
-          <span>{SITE_CONFIG.name}</span>
-        </a>
-
-        {/* Zone 2: Centered Primary Navigation with Fluid Gliding Magnetic Pill */}
-        <div className="hidden shrink-0 items-center md:absolute md:left-1/2 md:flex md:-translate-x-1/2">
-          <nav
-            aria-label="Primary navigation"
-            onPointerLeave={handleNavLeave}
-            onBlur={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                handleNavLeave();
-              }
-            }}
-            className="relative flex items-center gap-1"
-          >
-            {/* Single gliding sculptural hover pill — invisible at rest, glides seamlessly between links */}
-            <span
-              aria-hidden="true"
-              style={{
-                width: hoverPill.width,
-                transform: `translate3d(${hoverPill.left}px, -50%, 0) scale(${hoverPill.visible ? 1 : 0.96})`,
-                opacity: hoverPill.visible ? 1 : 0,
-                transition: hoverPill.glide
-                  ? 'transform 300ms cubic-bezier(0.22, 1, 0.36, 1), width 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms cubic-bezier(0.22, 1, 0.36, 1)'
-                  : 'opacity 240ms cubic-bezier(0.22, 1, 0.36, 1), transform 260ms cubic-bezier(0.22, 1, 0.36, 1)',
-              }}
-              className="pointer-events-none absolute left-0 top-1/2 z-0 h-[36px] rounded-full bg-[var(--apple-bg-secondary)] shadow-[var(--shadow-apple-pill)] will-change-transform"
-            />
-
-            {navItems.map((item) => {
-              const isActive = item.match(route);
-              const isHovered = hoveredPath === item.path;
-              const isDimmedSibling = hoveredPath !== null && !isHovered;
-
-              return (
-                <a
-                  key={item.path}
-                  href={item.path}
-                  onPointerEnter={(e) => handleNavItemEnter(e, item.path)}
-                  onPointerMove={(e) => {
-                    if (hoveredPath !== item.path) {
-                      handleNavItemEnter(e, item.path);
-                    }
-                  }}
-                  onFocus={(e) => handleNavItemEnter(e, item.path)}
-                  onClick={(e) => handleLinkClick(e, item.path)}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={`relative z-10 inline-flex h-[36px] shrink-0 cursor-pointer select-none items-center whitespace-nowrap rounded-full px-4 text-[15.5px] tracking-[-0.014em] transition-[color,opacity,transform] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] ${
-                    isActive ? 'font-semibold' : 'font-medium'
-                  } ${
-                    isHovered
-                      ? 'text-[var(--apple-label-primary)] opacity-100'
-                      : isDimmedSibling
-                        ? isActive
-                          ? 'text-[var(--apple-label-primary)] opacity-40'
-                          : 'text-[var(--apple-label-secondary)] opacity-40'
-                        : isActive
-                          ? 'text-[var(--apple-label-primary)] opacity-100'
-                          : 'text-[var(--apple-label-secondary)] opacity-100'
-                  }`}
-                >
-                  {item.label}
-                </a>
-              );
-            })}
-          </nav>
-        </div>
-
-        {/* Zone 3: Right Utility Icons (Email, Resume, Preferences) */}
-        <div className="hidden shrink-0 items-center gap-1 md:flex">
-          <AppleTooltip label={emailCopied ? 'Copied email' : 'Email'} placement="bottom">
-            <button
-              type="button"
-              onClick={handleCopyEmail}
-              aria-label="Copy email address"
-              className="nav-icon-btn inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-[var(--apple-label-primary)] transition-[background-color,color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-[var(--apple-control-hover)] active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)]"
+        {/* Left Group: Avatar + Wordmark + Mindfully Spaced Primary Navigation */}
+        <div className="flex shrink-0 items-center gap-6 lg:gap-8">
+          <div className="inline-flex shrink-0 items-center gap-2.5 whitespace-nowrap">
+            <AppleTooltip
+              label={avatarShape === 'squircle' ? 'Squircle · Click for circle' : 'Circle · Click for squircle'}
+              placement="bottom"
             >
-              {emailCopied ? (
-                <Check size={16} strokeWidth={2} className="text-[var(--apple-link)]" aria-hidden="true" />
-              ) : (
-                <Mail size={17} strokeWidth={1.75} aria-hidden="true" />
-              )}
-            </button>
-          </AppleTooltip>
+              <button
+                type="button"
+                onClick={() => {
+                  playTick();
+                  setAvatarShape((prev) => (prev === 'squircle' ? 'circle' : 'squircle'));
+                }}
+                aria-label={`Toggle avatar shape (currently ${avatarShape})`}
+                className="group inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)]"
+              >
+                <img
+                  src="/images/rohit-portrait.jpg"
+                  alt=""
+                  width={36}
+                  height={36}
+                  className={`h-9 w-9 shrink-0 object-cover object-[50%_18%] ring-1 ring-black/[0.08] transition-[border-radius,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-active:scale-[0.95] dark:ring-white/[0.14] ${
+                    avatarShape === 'squircle' ? 'rounded-[11px]' : 'rounded-full'
+                  }`}
+                />
+              </button>
+            </AppleTooltip>
+            <a
+              href="/"
+              onClick={(e) => handleLinkClick(e, '/')}
+              className="apple-link font-display inline-flex shrink-0 cursor-pointer items-center whitespace-nowrap text-[18px] font-medium tracking-[-0.022em] text-[var(--apple-label-primary)] transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:opacity-75 active:scale-[0.98] sm:text-[19px]"
+            >
+              <span>{SITE_CONFIG.name}</span>
+            </a>
+          </div>
 
-          <AppleTooltip label="Resume" placement="bottom">
-            <button
-              type="button"
-              onClick={() => {
-                playTick();
-                if (onOpenResume) {
-                  onOpenResume();
-                } else {
-                  onNavigate('/about');
+          <div className="hidden shrink-0 items-center md:flex">
+            <nav
+              aria-label="Primary navigation"
+              onPointerLeave={handleNavLeave}
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                  handleNavLeave();
                 }
               }}
-              aria-label="Download resume"
-              className="nav-icon-btn inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-[var(--apple-label-primary)] transition-[background-color,color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-[var(--apple-control-hover)] active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)]"
+              className="relative flex items-center gap-1"
             >
-              <FileDown size={17} strokeWidth={1.75} aria-hidden="true" />
-            </button>
-          </AppleTooltip>
+              {/* Single gliding sculptural hover pill — invisible at rest, glides seamlessly between links */}
+              <span
+                aria-hidden="true"
+                style={{
+                  width: hoverPill.width,
+                  transform: `translate3d(${hoverPill.left}px, -50%, 0) scale(${hoverPill.visible ? 1 : 0.96})`,
+                  opacity: hoverPill.visible ? 1 : 0,
+                  transition: hoverPill.glide
+                    ? 'transform 300ms cubic-bezier(0.22, 1, 0.36, 1), width 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms cubic-bezier(0.22, 1, 0.36, 1)'
+                    : 'opacity 240ms cubic-bezier(0.22, 1, 0.36, 1), transform 260ms cubic-bezier(0.22, 1, 0.36, 1)',
+                }}
+                className="pointer-events-none absolute left-0 top-1/2 z-0 h-[36px] rounded-full bg-[var(--apple-bg-secondary)] shadow-[var(--shadow-apple-pill)] will-change-transform"
+              />
+
+              {navItems.map((item) => {
+                const isActive = item.match(route);
+                const isHovered = hoveredPath === item.path;
+
+                return (
+                  <a
+                    key={item.path}
+                    href={item.path}
+                    onPointerEnter={(e) => handleNavItemEnter(e, item.path)}
+                    onPointerMove={(e) => {
+                      if (hoveredPath !== item.path) {
+                        handleNavItemEnter(e, item.path);
+                      }
+                    }}
+                    onFocus={(e) => handleNavItemEnter(e, item.path)}
+                    onClick={(e) => handleLinkClick(e, item.path)}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`relative z-10 inline-flex h-[36px] shrink-0 cursor-pointer select-none items-center whitespace-nowrap rounded-full px-3.5 text-[15.5px] tracking-[-0.014em] transition-[color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] ${
+                      isActive ? 'font-semibold' : 'font-medium'
+                    } ${
+                      isHovered || isActive
+                        ? 'text-[var(--apple-label-primary)]'
+                        : 'text-[var(--apple-label-secondary)]'
+                    }`}
+                  >
+                    {item.label}
+                  </a>
+                );
+              })}
+            </nav>
+          </div>
+        </div>
+
+        {/* Zone 3: Right Utility Actions (Say hi, Resume, Preferences) */}
+        <div className="hidden shrink-0 items-center gap-1.5 md:flex">
+          <button
+            type="button"
+            onClick={handleCopyEmail}
+            onPointerEnter={() => setEmailHovered(true)}
+            onPointerLeave={() => setEmailHovered(false)}
+            aria-label="Copy email address"
+            className="group inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--apple-separator-subtle)] bg-[var(--apple-bg-secondary)]/75 px-3 text-[12.5px] font-medium tracking-[-0.01em] text-[var(--apple-label-primary)] transition-[background-color,border-color,color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[var(--apple-separator-strong)] hover:bg-[var(--apple-surface-elevated)] hover:shadow-[0_2px_8px_rgba(0,0,0,0.06)] active:scale-[0.97] dark:hover:shadow-[0_2px_10px_rgba(0,0,0,0.28)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)]"
+          >
+            {emailCopied ? (
+              <Check size={13.5} strokeWidth={2.2} className="text-[var(--apple-link)]" aria-hidden="true" />
+            ) : (
+              <motion.svg
+                width={14}
+                height={14}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.85}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className="text-[var(--apple-label-secondary)] transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:text-[var(--apple-label-primary)]"
+                animate={{
+                  scale: emailHovered ? 1.05 : 1,
+                  rotate: emailHovered ? -4 : 0,
+                }}
+                transition={{ duration: 0.28, ease: EASE_APPLE }}
+              >
+                <rect width="20" height="16" x="2" y="4" rx="2.5" />
+                <motion.path
+                  d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"
+                  animate={{ y: emailHovered ? -1.2 : 0 }}
+                  transition={{ duration: 0.28, ease: EASE_APPLE }}
+                />
+              </motion.svg>
+            )}
+            <span>{emailCopied ? 'Copied' : 'Say hi'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              playTick();
+              if (onOpenResume) {
+                onOpenResume();
+              } else {
+                onNavigate('/about');
+              }
+            }}
+            onPointerEnter={() => setResumeHovered(true)}
+            onPointerLeave={() => setResumeHovered(false)}
+            aria-label="Download resume"
+            className="group inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--apple-separator-subtle)] bg-[var(--apple-bg-secondary)]/75 px-3 text-[12.5px] font-medium tracking-[-0.01em] text-[var(--apple-label-primary)] transition-[background-color,border-color,color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[var(--apple-separator-strong)] hover:bg-[var(--apple-surface-elevated)] hover:shadow-[0_2px_8px_rgba(0,0,0,0.06)] active:scale-[0.97] dark:hover:shadow-[0_2px_10px_rgba(0,0,0,0.28)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)]"
+          >
+            <motion.svg
+              width={14}
+              height={14}
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.85}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              className="text-[var(--apple-label-secondary)] transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:text-[var(--apple-label-primary)]"
+              animate={{ scale: resumeHovered ? 1.05 : 1 }}
+              transition={{ duration: 0.28, ease: EASE_APPLE }}
+            >
+              <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+              <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+              <motion.g
+                animate={{ y: resumeHovered ? 1.5 : 0 }}
+                transition={{ duration: 0.28, ease: EASE_APPLE }}
+              >
+                <path d="M12 18v-6" />
+                <path d="m9.5 15.5 2.5 2.5 2.5-2.5" />
+              </motion.g>
+            </motion.svg>
+            <span>Resume</span>
+          </button>
 
           <span
             aria-hidden="true"
-            className="mx-1.5 h-4 w-px bg-[var(--apple-separator)]"
+            className="mx-0.5 h-4 w-px bg-[var(--apple-separator)]"
           />
 
           <HeaderSettingsMenu size="desktop" />

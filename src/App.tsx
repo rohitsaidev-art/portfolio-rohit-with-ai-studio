@@ -21,7 +21,6 @@ import { PROJECTS } from './data/projects';
 import { JOURNAL_NOTES } from './data/notes';
 import { Navbar } from './components/Navbar';
 import {
-  HeroEffectSwitcher,
   SiteBackgroundEffect,
 } from './components/SiteBackgroundEffect';
 import { Footer } from './components/Footer';
@@ -655,6 +654,60 @@ export default function App() {
     }
   }, [routeSeo]);
 
+  // Alternate favicon between squircle and circle every 1s (including background tabs)
+  // Uses preloaded data URIs + <link> replacement so Chrome repaints the tab icon reliably.
+  useEffect(() => {
+    if (prefersReducedMotion()) return;
+
+    let cancelled = false;
+    let intervalId = 0;
+
+    const toDataUrl = async (src: string): Promise<string> => {
+      const res = await fetch(src);
+      const blob = await res.blob();
+      return await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(String(reader.result));
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    };
+
+    Promise.all([
+      toDataUrl('/favicon.png'),
+      toDataUrl('/favicon-circle.png'),
+    ])
+      .then(([squircleUrl, circleUrl]) => {
+        if (cancelled) return;
+        let isCircle = false;
+
+        const applyIcon = (href: string) => {
+          document.head
+            .querySelectorAll('link[rel="icon"], link[rel="shortcut icon"]')
+            .forEach((el) => el.remove());
+          const link = document.createElement('link');
+          link.rel = 'icon';
+          link.type = 'image/png';
+          link.sizes = '128x128';
+          link.href = href;
+          document.head.appendChild(link);
+        };
+
+        intervalId = window.setInterval(() => {
+          isCircle = !isCircle;
+          applyIcon(isCircle ? circleUrl : squircleUrl);
+        }, 1000);
+      })
+      .catch(() => {
+        // Fallback: keep static favicon
+      });
+
+    return () => {
+      cancelled = true;
+      if (intervalId) window.clearInterval(intervalId);
+    };
+  }, []);
+
   const reducedMotion = prefersReducedMotion();
   const isInitialRouteMount = !hasMountedRef.current;
 
@@ -743,9 +796,11 @@ export default function App() {
           </motion.div>
         </main>
 
-        <FloatingBackToTop />
-
-        <HeroEffectSwitcher />
+        <FloatingBackToTop
+          showReadingProgress={
+            route.page === 'case-study' || route.page === 'note-detail'
+          }
+        />
 
         <ToastViewport />
 

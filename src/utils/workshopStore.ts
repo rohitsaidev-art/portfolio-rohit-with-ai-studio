@@ -506,6 +506,78 @@ const SEED_DECISION_LOG_ENTRIES: readonly DecisionLogEntry[] = [
     createdAt: '2026-11-28T13:57:00.000Z',
     updatedAt: '2026-11-28T13:57:00.000Z',
   },
+  {
+    id: 'experiment:preferences-icon:v4-two-track-mixer',
+    subjectType: 'experiment',
+    subjectId: 'preferences-icon',
+    title: 'Header Preferences Icon & Micro-Interaction',
+    variantLabel: 'V4 · 2-Track Mixer (Promoted); V1–V3 Archived',
+    status: 'promoted',
+    parameters: {
+      selected: 'V4 · 2-Track Mixer (opposing knob glide + 1.07x spring lift)',
+      archived: 'V1 Gliding Sliders, V2 Control Center Toggles, V3 Precision Gear',
+    },
+    paletteContext: 'cool',
+    themeContext: 'light',
+    rationale:
+      'Selected V4 (2-track mixer with opposing horizontal knob glide and subtle spring lift) as the sole Preferences trigger in HeaderSettingsMenu.tsx; V1–V3 removed from the header.',
+    createdAt: '2026-12-05T02:18:00.000Z',
+    updatedAt: '2026-12-05T02:18:00.000Z',
+  },
+  {
+    id: 'experiment:contra-social-icon:v3-squircle-cutout',
+    subjectType: 'experiment',
+    subjectId: 'contra-social-icon',
+    title: 'Footer Contra Social Icon',
+    variantLabel: 'V3 · Squircle Cutout 18px (Promoted); V1, V2, V4 Archived',
+    status: 'promoted',
+    parameters: {
+      selected: 'V3 · Squircle Cutout (18x18)',
+      archived: 'V1 C + Spark, V2 Geometric C, V4 Faceted Compass',
+    },
+    paletteContext: 'cool',
+    themeContext: 'light',
+    rationale:
+      'Selected V3 (squircle with negative-space 4-point star cutout, scaled to 18px to match sibling social icons) in Footer.tsx; V1, V2, and V4 removed from the footer.',
+    createdAt: '2026-12-05T02:18:00.000Z',
+    updatedAt: '2026-12-05T02:18:00.000Z',
+  },
+  {
+    id: 'experiment:header-actions:v1-tonal-pills',
+    subjectType: 'experiment',
+    subjectId: 'header-actions',
+    title: 'Header Utility Actions (Email & Resume)',
+    variantLabel: 'V1 · Tonal Bordered Pills (Promoted); V2–V4 Archived',
+    status: 'promoted',
+    parameters: {
+      selected: 'V1 · Tonal Bordered Pills (Copy email + Resume)',
+      archived: 'V2 Ghost Labels, V3 Segmented Capsule, V4 Editorial Microcopy (Say hi / CV)',
+    },
+    paletteContext: 'cool',
+    themeContext: 'light',
+    rationale:
+      'Selected V1 tonal bordered pills with upgraded hover elevation and spring icon choreography in Navbar.tsx; V2, V3, and V4 archived from the header.',
+    createdAt: '2026-12-06T05:50:00.000Z',
+    updatedAt: '2026-12-06T05:50:00.000Z',
+  },
+  {
+    id: 'experiment:footer-doodle:v4-pen-spark',
+    subjectType: 'experiment',
+    subjectId: 'footer-doodle',
+    title: 'Footer Copyright Inline Animated Doodle',
+    variantLabel: 'V4 · Pen & Spark (Promoted); V1–V3 Archived',
+    status: 'promoted',
+    parameters: {
+      selected: 'V4 · Pen & Spark (19x19 inline periodic animation)',
+      archived: 'V1 Twinkling Sparkle, V2 Overthinking Spiral, V3 Nudged Pixel Grid',
+    },
+    paletteContext: 'cool',
+    themeContext: 'light',
+    rationale:
+      'Selected V4 (hand-drawn pen & spark inline with the copyright line, periodic 1.3s interval animation) in Footer.tsx; V1–V3 archived.',
+    createdAt: '2026-12-06T08:22:00.000Z',
+    updatedAt: '2026-12-06T08:22:00.000Z',
+  },
 ];
 
 export function loadDecisionLog(): DecisionLogEntry[] {

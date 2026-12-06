@@ -358,7 +358,7 @@ export function InteractiveBook({
         }}
       >
         {fallbackMode ? (
-          <div className="relative -ml-2 h-full w-full rotate-3 overflow-hidden rounded-l-sm rounded-r-lg shadow-md">
+          <div className="relative -ml-2 h-full w-full rotate-3 overflow-hidden rounded-l-sm rounded-r-lg shadow-[0_8px_18px_rgba(0,0,0,0.22),0_22px_42px_-8px_rgba(0,0,0,0.28)]">
             <img src={coverBare} alt="" className="absolute inset-0 h-full w-full object-cover" />
             <img
               src={coverSticker.src}
@@ -405,6 +405,8 @@ export function InteractiveBook({
             left: -104,
             right: -128,
             visibility: webglReady ? 'visible' : 'hidden',
+            filter:
+              'drop-shadow(0 8px 14px rgba(0, 0, 0, 0.16)) drop-shadow(0 22px 38px rgba(0, 0, 0, 0.22)) drop-shadow(0 38px 60px rgba(0, 0, 0, 0.14))',
           }}
         />
       </div>

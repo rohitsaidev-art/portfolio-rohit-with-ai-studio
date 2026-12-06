@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { motion } from 'motion/react';
 import { SITE_CONFIG } from '../data/site';
 import { playTick } from '../utils/soundEngine';
 import { showToast } from '../utils/toast';
@@ -121,13 +122,72 @@ function SocialPlatformIcon({ label }: { label: string }) {
   if (key.includes('contra')) {
     return (
       <svg
+        width={18}
+        height={18}
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path
+          fillRule="evenodd"
+          clipRule="evenodd"
+          d="M6.5 3h11A3.5 3.5 0 0 1 21 6.5v11a3.5 3.5 0 0 1-3.5 3.5h-11A3.5 3.5 0 0 1 3 17.5v-11A3.5 3.5 0 0 1 6.5 3Zm5.5 3.6c.45 3.2 2.2 4.95 5.4 5.4-3.2.45-4.95 2.2-5.4 5.4-.45-3.2-2.2-4.95-5.4-5.4 3.2-.45 4.95-2.2 5.4-5.4Z"
+        />
+      </svg>
+    );
+  }
+
+  if (key.includes('instagram')) {
+    return (
+      <svg
+        width={16}
+        height={16}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.75}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <rect width="18" height="18" x="3" y="3" rx="5" />
+        <circle cx="12" cy="12" r="4" />
+        <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+      </svg>
+    );
+  }
+
+  if (key.includes('dribbble')) {
+    return (
+      <svg
+        width={16}
+        height={16}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.75}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="9.5" />
+        <path d="M19.13 5.09C15.22 9.14 10 10.44 2.25 10.94" />
+        <path d="M21.75 12.84c-6.62-1.41-12.14 1-16.38 6.32" />
+        <path d="M8.56 2.75c4.37 6 6 9.42 8 17.72" />
+      </svg>
+    );
+  }
+
+  if (key.includes('substack')) {
+    return (
+      <svg
         width={15}
         height={15}
         viewBox="0 0 24 24"
         fill="currentColor"
         aria-hidden="true"
       >
-        <path d="M12 2.5c.6 5.1 4.4 8.9 9.5 9.5-5.1.6-8.9 4.4-9.5 9.5-.6-5.1-4.4-8.9-9.5-9.5 5.1-.6 8.9-4.4 9.5-9.5Z" />
+        <path d="M20 4H4v2.4h16V4Zm0 4.5H4v2.4h16V8.5ZM4 13v8l8-4.5 8 4.5v-8H4Z" />
       </svg>
     );
   }
@@ -303,7 +363,39 @@ export function Footer({ onNavigate, onOpenColophon, onOpenResume }: FooterProps
 
           {/* Right Tactile Desk Column: JB·01 Interactive 3D Copier */}
           <div className="flex flex-col items-center lg:col-span-5 lg:items-end">
-            <div className="w-full max-w-[330px] sm:max-w-[350px]">
+            <div className="relative w-full max-w-[330px] sm:max-w-[350px]">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none relative z-10 mb-[-44px] flex items-end justify-end gap-1.5 pr-5 select-none text-[var(--apple-label-tertiary)] opacity-85"
+              >
+                <p
+                  style={{ fontFamily: '"Gochi Hand", cursive' }}
+                  className="-rotate-2 text-[17px] leading-[1.05] tracking-[0.01em]"
+                >
+                  Click anywhere to copy my email
+                </p>
+                <svg
+                  width="28"
+                  height="24"
+                  viewBox="0 0 30 26"
+                  fill="none"
+                  className="shrink-0 translate-y-1.5"
+                >
+                  <path
+                    d="M4 4C15 3.5 22 9.5 24 21"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d="M19.5 17L24.2 21.8L27.2 15.8"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </div>
               <Copier
                 label="Email"
                 value={SITE_CONFIG.email}
@@ -318,26 +410,27 @@ export function Footer({ onNavigate, onOpenColophon, onOpenResume }: FooterProps
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col gap-4 border-t border-[var(--apple-separator)] pt-6 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex flex-col gap-1">
-            {[
-              `© ${new Date().getFullYear()} ${SITE_CONFIG.name}. Pixels arranged with mild overthinking.`,
-              `© ${new Date().getFullYear()} ${SITE_CONFIG.name}. No templates were harmed (much).`,
-              `© ${new Date().getFullYear()} ${SITE_CONFIG.name}. All rights reserved, except the good ideas—steal gently.`,
-              `© ${new Date().getFullYear()} ${SITE_CONFIG.name}. Designed in Hyderabad, fueled by questionable chai.`,
-            ].map((line, i) => (
-              <p
-                key={line}
-                className={`type-footnote font-normal ${
-                  i === 0
-                    ? 'text-[var(--apple-label-secondary)]'
-                    : 'text-[var(--apple-label-tertiary)]/80'
-                }`}
-              >
-                {line}
-              </p>
-            ))}
-          </div>
+        <div className="mt-10 flex flex-col gap-4 border-t border-[var(--apple-separator)] pt-6 sm:flex-row sm:items-center sm:justify-between">
+          <p className="type-footnote font-normal text-[var(--apple-label-secondary)]">
+            © {new Date().getFullYear()} {SITE_CONFIG.name}. Pixels arranged with mild overthinking.
+            <motion.svg
+              width="19"
+              height="19"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              className="ml-1.5 inline-block align-middle text-[var(--apple-label-tertiary)]"
+              animate={{ rotate: [0, -10, 4, 0], y: [0, -1.5, 0] }}
+              transition={{ duration: 0.7, repeat: Infinity, repeatDelay: 1.3, ease: 'easeInOut' }}
+            >
+              <path d="M15.8 4.4c1 .9 1.6 2 1.2 3L9.4 16.5l-4.2 1.3 1.2-4.2 7.6-9.1c.7-.8 1.3-.7 1.8-.1Z" />
+              <path d="M18.5 14.5l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6.6-1.6Z" />
+            </motion.svg>
+          </p>
           <div className="flex flex-wrap items-center gap-3">
             <SocialLinksList className="flex flex-wrap items-center gap-1" />
             <button

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useScroll, useSpring } from 'motion/react';
 import {
   useFloatingAudioDockVisible,
   useMobileReadingBarVisible,
@@ -12,6 +12,8 @@ import { ArrowUp } from 'lucide-react';
 interface FloatingBackToTopProps {
   /** Scroll distance in pixels before revealing the floating control */
   threshold?: number;
+  /** Render the Apple Blue circular reading progress ring (Case Studies & Notes only) */
+  showReadingProgress?: boolean;
 }
 
 /**
@@ -21,10 +23,20 @@ interface FloatingBackToTopProps {
  *   and shifts upward smoothly so floating controls never overlap.
  * - Uses smooth scrolling and honors prefers-reduced-motion.
  */
-export function FloatingBackToTop({ threshold = 480 }: FloatingBackToTopProps) {
+export function FloatingBackToTop({
+  threshold = 480,
+  showReadingProgress = false,
+}: FloatingBackToTopProps) {
   const [visible, setVisible] = useState(false);
   const audioDockVisible = useFloatingAudioDockVisible();
   const mobileBarVisible = useMobileReadingBarVisible();
+
+  const { scrollYProgress } = useScroll();
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 260,
+    damping: 34,
+    restDelta: 0.0005,
+  });
 
   useEffect(() => {
     const handleScroll = () => {
@@ -71,15 +83,47 @@ export function FloatingBackToTop({ threshold = 480 }: FloatingBackToTopProps) {
             onClick={handleClick}
             aria-label="Back to top"
             title="Back to top"
-            className="apple-ios-bar group inline-flex h-11 items-center gap-2 rounded-full px-3.5 text-[13px] font-medium tracking-[-0.01em] text-[var(--apple-label-primary)] transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.96] sm:px-4"
+            className="apple-ios-bar group relative inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full p-0 text-[var(--apple-label-primary)] transition-[background-color,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[var(--apple-separator-strong)] hover:shadow-[0_6px_20px_rgba(0,0,0,0.12)] active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)]"
           >
+            {showReadingProgress && (
+              <svg
+                width={44}
+                height={44}
+                viewBox="0 0 44 44"
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+              >
+                <circle
+                  cx="22"
+                  cy="22"
+                  r="19"
+                  fill="none"
+                  stroke="var(--apple-separator)"
+                  strokeWidth="2.25"
+                  opacity={0.45}
+                />
+                <motion.circle
+                  cx="22"
+                  cy="22"
+                  r="19"
+                  fill="none"
+                  stroke="var(--apple-blue)"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  transform="rotate(-90 22 22)"
+                  style={{
+                    pathLength: reduced ? scrollYProgress : smoothProgress,
+                    filter: 'drop-shadow(0 0 3px rgba(0, 113, 227, 0.25))',
+                  }}
+                />
+              </svg>
+            )}
             <ArrowUp
-              size={14}
-              strokeWidth={1.75}
+              size={16}
+              strokeWidth={2}
               aria-hidden="true"
-              className="text-[var(--apple-label-secondary)] transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:text-[var(--apple-link)]"
+              className="relative z-10 text-[var(--apple-label-primary)] transition-[transform,color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-[1.5px] group-hover:text-[var(--apple-blue)]"
             />
-            <span className="hidden sm:inline">Top</span>
           </button>
         </motion.div>
       )}

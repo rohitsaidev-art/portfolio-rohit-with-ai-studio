@@ -304,12 +304,12 @@ export const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
     match: (r) => r.page === 'work' || r.page === 'case-study',
   },
   {
-    label: 'About',
+    label: 'About me',
     path: '/about',
     match: (r) => r.page === 'about',
   },
   {
-    label: 'Play',
+    label: 'Playground',
     path: '/play',
     match: (r) =>
       r.page === 'notes' || r.page === 'note-detail' || r.page === 'garden-v2',

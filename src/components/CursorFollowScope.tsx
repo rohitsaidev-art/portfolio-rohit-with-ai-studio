@@ -6,6 +6,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
+import { ArrowUpRight } from 'lucide-react';
 
 export interface CursorFollowScopeProps {
   children: ReactNode;
@@ -413,6 +414,12 @@ export function CursorFollowScope({
             >
               {defaultLabel}
             </span>
+            <ArrowUpRight
+              size={14}
+              strokeWidth={2.1}
+              aria-hidden="true"
+              className="ml-1 shrink-0 opacity-90"
+            />
           </div>
         </div>
       </div>

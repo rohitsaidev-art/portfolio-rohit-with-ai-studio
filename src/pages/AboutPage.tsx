@@ -703,7 +703,7 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
       </section>
 
       {/* Dual opposite-moving life, travel & community moments marquee */}
-      <LifeMomentsMarquee />
+      <LifeMomentsMarquee defaultRows={3} />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { Monitor, MoonStar, SlidersHorizontal, Sun } from 'lucide-react';
+import { Monitor, MoonStar, Sun } from 'lucide-react';
 import { setAppearanceMode, type AppearanceMode } from '../utils/appearance';
 import { useAppearanceMode, useResolvedTheme } from '../utils/useAppearance';
 import { setColorTheme, type ColorTheme } from '../utils/colorTheme';
@@ -152,6 +152,10 @@ export function HeaderSettingsMenu({
   };
 
   const sizeClass = size === 'mobile' ? 'h-11 w-11' : 'h-10 w-10';
+  const isHot = open || hovered;
+  const spring = prefersReducedMotion
+    ? { duration: 0.01 }
+    : { type: 'spring' as const, stiffness: 420, damping: 24, mass: 0.6 };
 
   const triggerButton = (
     <button
@@ -174,7 +178,7 @@ export function HeaderSettingsMenu({
       aria-expanded={open}
       aria-haspopup="dialog"
       aria-controls={popoverId}
-      aria-label="Display, theme, and sound settings"
+      aria-label="Preferences"
       className={`nav-icon-btn inline-flex ${sizeClass} shrink-0 cursor-pointer items-center justify-center rounded-full border-0 transition-[background-color,color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] ${
         floatingGlass ? 'editorial-floating-btn ' : ''
       }${
@@ -183,14 +187,35 @@ export function HeaderSettingsMenu({
           : 'bg-transparent text-[var(--apple-label-primary)] hover:bg-[var(--apple-control-hover)]'
       }`}
     >
-      <SlidersHorizontal
-        size={size === 'mobile' ? 18 : 17}
-        strokeWidth={1.75}
+      <motion.svg
+        width={size === 'mobile' ? 18 : 17}
+        height={size === 'mobile' ? 18 : 17}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.8}
+        strokeLinecap="round"
         aria-hidden="true"
-        className={`transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          open || hovered ? 'rotate-90' : ''
-        }`}
-      />
+        animate={{ scale: isHot ? 1.07 : 1 }}
+        transition={spring}
+      >
+        <line x1="4" y1="8" x2="20" y2="8" />
+        <line x1="4" y1="16" x2="20" y2="16" />
+        <motion.circle
+          cy="8"
+          r="2.6"
+          fill="var(--apple-bg)"
+          animate={{ cx: isHot ? 8.5 : 15.5 }}
+          transition={spring}
+        />
+        <motion.circle
+          cy="16"
+          r="2.6"
+          fill="var(--apple-bg)"
+          animate={{ cx: isHot ? 15.5 : 8.5 }}
+          transition={spring}
+        />
+      </motion.svg>
     </button>
   );
 

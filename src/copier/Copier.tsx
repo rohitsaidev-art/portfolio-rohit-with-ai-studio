@@ -52,7 +52,7 @@ const COPIER_CSS = `
 .cp-original:focus-visible { outline: 2px solid var(--cp-a); outline-offset: 6px; }
 .cp-original.cp-inside { visibility: hidden; pointer-events: none; }
 
-.cp-machine { position: absolute; left: 0; top: 146px; width: ${COPIER_DESK_W}px; height: 404px; transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1); }
+.cp-machine { position: absolute; left: 0; top: 146px; width: ${COPIER_DESK_W}px; height: 404px; cursor: pointer; transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1); }
 .cp-machine.cp-attract { transform: translateY(-3px) scale(1.012); }
 .cp-tray { position: absolute; left: 38px; right: 38px; top: 226px; height: 168px; z-index: 0; border-radius: 6px 6px 22px 22px;
   background: linear-gradient(180deg, color-mix(in srgb, var(--cp-t) 72%, black) 0%, color-mix(in srgb, var(--cp-t) 92%, black) 30%, var(--cp-t) 100%);
@@ -132,12 +132,12 @@ const COPIER_CSS = `
 .cp-matrix { position: absolute; left: 3px; top: 3px; }
 .cp-glare { position: absolute; inset: 3px; border-radius: 6px; pointer-events: none; background: linear-gradient(172deg, rgba(255,255,255,0.09) 0%, rgba(255,255,255,0.02) 46%, rgba(255,255,255,0) 47%); }
 .cp-spacer { flex: 1; }
-.cp-micro { font: 600 10.5px/1 var(--cp-vf); letter-spacing: 0.14em; color: var(--cp-start-ink); text-shadow: var(--cp-engs); margin-right: 4px; transition: color 320ms cubic-bezier(0.22, 1, 0.36, 1); }
-.cp-attract .cp-micro { color: var(--cp-a); }
+.cp-micro { font: 700 11px/1 var(--cp-vf); letter-spacing: 0.14em; color: var(--cp-a); background: color-mix(in srgb, var(--cp-a) 14%, transparent); border: 1px solid color-mix(in srgb, var(--cp-a) 42%, transparent); border-radius: 999px; padding: 4px 8px; text-shadow: none; margin-right: 4px; transition: background 240ms cubic-bezier(0.22, 1, 0.36, 1), border-color 240ms cubic-bezier(0.22, 1, 0.36, 1), transform 240ms cubic-bezier(0.22, 1, 0.36, 1); }
+.cp-machine:hover .cp-micro, .cp-attract .cp-micro { background: color-mix(in srgb, var(--cp-a) 22%, transparent); border-color: color-mix(in srgb, var(--cp-a) 72%, transparent); }
 .cp-attract .cp-lamp { background: color-mix(in srgb, var(--cp-a) 38%, #3b3f41); box-shadow: 0 0 8px 2px color-mix(in srgb, var(--cp-a) 40%, transparent); }
 .cp-well-key { position: relative; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: #0f0f10; box-shadow: inset 0 2px 3px rgba(0,0,0,0.9), 0 1px 0 rgba(255,255,255,0.07); }
 .cp-ring { position: absolute; inset: 1.5px; border-radius: 50%; pointer-events: none; transition: box-shadow 360ms cubic-bezier(0.22, 1, 0.36, 1); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--cp-a) 18%, transparent); }
-.cp-ready .cp-ring { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--cp-a) 75%, transparent), 0 0 10px color-mix(in srgb, var(--cp-a) 18%, transparent), inset 0 0 6px color-mix(in srgb, var(--cp-a) 25%, transparent); }
+.cp-ready .cp-ring { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--cp-a) 88%, white), 0 0 14px 2px color-mix(in srgb, var(--cp-a) 32%, transparent), inset 0 0 8px color-mix(in srgb, var(--cp-a) 35%, transparent); }
 .cp-attract .cp-ring { animation: cp-attract-glow 1.5s ease-in-out infinite; }
 .cp-attract .cp-start { transform: scale(1.06); box-shadow: inset 0 1px 0.5px rgba(255,240,232,0.58), inset 0 -2.5px 4px rgba(60,15,4,0.35), 0 0 16px 3px color-mix(in srgb, var(--cp-a) 52%, transparent), 0 2px 1px rgba(0,0,0,0.55), 0 4px 7px rgba(0,0,0,0.35); }
 .cp-scanning .cp-ring { animation: cp-breathe 0.9s ease-in-out infinite; }

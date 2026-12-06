@@ -6,6 +6,7 @@ import { CloudAtlas } from '../components/CloudAtlas';
 import { FeaturedWorkRail } from '../components/FeaturedWorkRail';
 import { StickyTestimonialsWall } from '../components/StickyTestimonialsWall';
 import { PlayExperimentsGallery } from '../components/PlayExperimentsGallery';
+import { LifeMomentsMarquee } from '../components/LifeMomentsMarquee';
 import { DesignerPortrait } from '../components/DesignerPortrait';
 import { WarpTextHeading } from '../components/WarpText';
 import { isHaloTransitionActive } from '../transition/haloTransition';
@@ -347,6 +348,8 @@ export function HomePage({ onNavigate }: HomePageProps) {
           <PlayExperimentsGallery showIterationPicker={false} className="w-full" />
         </div>
       </section>
+
+      <LifeMomentsMarquee defaultRows={2} allowRowToggle />
     </div>
   );
 }

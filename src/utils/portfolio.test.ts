@@ -1399,7 +1399,7 @@ test('Cycle 2 Stage 1: Portfolio Studio first-class navigation, 5-group IA, 16 r
   const primaryNav = getPrimaryNavItems();
   assert.deepEqual(
     primaryNav.map((i) => i.label),
-    ['Work', 'About', 'Play', 'Contact', 'Design System'],
+    ['Work', 'About me', 'Playground', 'Contact', 'Design System'],
   );
   const workNavItem = primaryNav.find((i) => i.label === 'Work');
   assert.ok(workNavItem);

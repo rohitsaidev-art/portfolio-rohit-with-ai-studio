@@ -1375,7 +1375,7 @@ export function mountCopierEngine(root: HTMLElement, cfg: CopierEngineConfig): (
     }
   });
 
-  listen(startBtn, 'click', () => {
+  const triggerStartAction = () => {
     ensureAudio();
     if (busy) return;
     if (!cardLoaded) {
@@ -1389,6 +1389,17 @@ export function mountCopierEngine(root: HTMLElement, cfg: CopierEngineConfig): (
     busy = true;
     setLid(true);
     later(() => startScan(true), isReduced() ? 0 : 520);
+  };
+
+  listen(startBtn, 'click', (ev) => {
+    ev.stopPropagation();
+    triggerStartAction();
+  });
+
+  listen(machineEl, 'click', (ev) => {
+    const target = ev.target as Element | null;
+    if (target?.closest('.cp-page, .cp-original, .cp-start')) return;
+    triggerStartAction();
   });
 
   return () => {

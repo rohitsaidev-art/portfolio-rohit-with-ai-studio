@@ -1850,6 +1850,15 @@ html.lenis-smooth {
   }
 }
 
+@keyframes clock-doodle-bob {
+  0% {
+    transform: translateY(0px) rotate(-6deg) scale(1);
+  }
+  100% {
+    transform: translateY(-2.5px) rotate(8deg) scale(1.08);
+  }
+}
+
 @keyframes apple-pulse-subtle {
   0%,
   100% {

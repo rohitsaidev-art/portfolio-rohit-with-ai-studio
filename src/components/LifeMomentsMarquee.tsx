@@ -159,16 +159,107 @@ const STUDIO_CRITIQUE_TALL: LifeMomentItem = {
   alt: 'Studio critique session and remote design call',
   sizeClass: 'h-[368px] w-[228px] sm:h-[456px] sm:w-[280px]',
   objectClass: 'object-center',
-  cropScaleClass: 'scale-[1.24]',
+  cropScaleClass: 'scale-[1.34]',
 };
 
-function MasonryTile({ item }: { item: LifeMomentItem }) {
+const MDES_ROW3_CAP: LifeMomentItem = {
+  id: 'r3-mdes-cap',
+  src: '/images/life/life-1453.jpg',
+  alt: 'Five friends taking a vertical mirror selfie',
+  sizeClass: 'h-[180px] w-[228px] sm:h-[224px] sm:w-[280px]',
+  objectClass: 'object-center',
+};
+
+const STUDIO_ROW1_CAP: LifeMomentItem = {
+  id: 'r1-studio-cap',
+  src: '/images/life/moment-0769.mp4',
+  alt: 'Cheers with fresh rice paper spring rolls at dinner',
+  sizeClass: 'h-[180px] w-[228px] sm:h-[224px] sm:w-[280px]',
+};
+
+const CLUSTER_A_ROW3: readonly LifeMomentItem[] = [
+  {
+    id: 'r3-moment-4622',
+    src: '/images/life/moment-4622.mp4',
+    alt: 'Friends laughing around a cafe table with a mini mic',
+    sizeClass: 'h-[180px] w-[140px] sm:h-[224px] sm:w-[172px]',
+  },
+  {
+    id: 'r3-valley-dog',
+    src: '/images/life/valley-mountain-dog.jpg',
+    alt: 'Sitting with a dog overlooking a misty green mountain valley',
+    sizeClass: 'h-[180px] w-[180px] sm:h-[224px] sm:w-[224px]',
+  },
+  {
+    id: 'r3-life-1934',
+    src: '/images/life/life-1934.jpg',
+    alt: 'Outdoor moment shared with friends',
+    sizeClass: 'h-[180px] w-[240px] sm:h-[224px] sm:w-[300px]',
+  },
+];
+
+const CLUSTER_B_ROW3: readonly LifeMomentItem[] = [
+  {
+    id: 'r3-moment-4937',
+    src: '/images/life/moment-4937.mp4',
+    alt: 'Glowing orange sunset sky above neighborhood rooftops',
+    sizeClass: 'h-[180px] w-[140px] sm:h-[224px] sm:w-[172px]',
+  },
+  {
+    id: 'r3-cat-curious',
+    src: '/images/life/cat-curious-1.mp4',
+    alt: 'Curious tabby cat tilting its head on the studio floor',
+    sizeClass: 'h-[180px] w-[180px] sm:h-[224px] sm:w-[224px]',
+  },
+  {
+    id: 'r3-moment-3357',
+    src: '/images/life/moment-3357.mp4',
+    alt: 'Standing in a clear mountain river looking out at karst peaks',
+    sizeClass: 'h-[180px] w-[140px] sm:h-[224px] sm:w-[172px]',
+  },
+];
+
+const CLUSTER_C_ROW3: readonly LifeMomentItem[] = [
+  {
+    id: 'r3-friends-blue',
+    src: '/images/life/friends-blue-room.jpg',
+    alt: 'M.Des friends gathered together smiling in the living room',
+    sizeClass: 'h-[180px] w-[180px] sm:h-[224px] sm:w-[224px]',
+    objectClass: 'object-top',
+  },
+  {
+    id: 'r3-life-4419',
+    src: '/images/life/life-4419.jpg',
+    alt: 'Cafeteria table lunch and laptops with friends',
+    sizeClass: 'h-[180px] w-[240px] sm:h-[224px] sm:w-[300px]',
+  },
+  {
+    id: 'r3-rohit-dog',
+    src: '/images/life/rohit-dog-1.jpg',
+    alt: 'Rohit kissing his dog on the cheek during studio downtime',
+    sizeClass: 'h-[180px] w-[140px] sm:h-[224px] sm:w-[172px]',
+  },
+  {
+    id: 'r3-life-1240',
+    src: '/images/life/life-1240.jpg',
+    alt: 'Scene captured by the water',
+    sizeClass: 'h-[180px] w-[148px] sm:h-[224px] sm:w-[172px]',
+  },
+];
+
+function MasonryTile({
+  item,
+  sizeOverride,
+}: {
+  item: LifeMomentItem;
+  sizeOverride?: string;
+}) {
   const isVideo = /\.(mp4|webm|mov)(\?.*)?$/i.test(item.src);
   const objPos = item.objectClass ?? 'object-center';
 
   return (
     <figure
-      className={`group relative shrink-0 overflow-hidden rounded-[16px] border border-[var(--apple-separator-subtle)] bg-[var(--apple-bg-secondary)] shadow-[0_6px_22px_-10px_rgba(0,0,0,0.14)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-[1.015] ${item.sizeClass}`}
+      className={`group relative shrink-0 overflow-hidden rounded-[16px] border border-[var(--apple-separator-subtle)] bg-[var(--apple-bg-secondary)] shadow-[0_6px_22px_-10px_rgba(0,0,0,0.14)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-[1.015] ${sizeOverride ?? item.sizeClass}`}
     >
       <div className={`h-full w-full ${item.cropScaleClass ?? ''}`}>
         {isVideo ? (
@@ -200,10 +291,14 @@ function MasonryTile({ item }: { item: LifeMomentItem }) {
 function MasonryCluster({
   top,
   bottom,
+  row3,
+  rows,
   keyPrefix,
 }: {
   top: readonly LifeMomentItem[];
   bottom: readonly LifeMomentItem[];
+  row3?: readonly LifeMomentItem[];
+  rows: 1 | 2 | 3;
   keyPrefix: string;
 }) {
   return (
@@ -213,22 +308,69 @@ function MasonryCluster({
           <MasonryTile key={`${keyPrefix}-t-${item.id}`} item={item} />
         ))}
       </div>
-      <div className="flex items-center gap-2">
-        {bottom.map((item) => (
-          <MasonryTile key={`${keyPrefix}-b-${item.id}`} item={item} />
-        ))}
-      </div>
+      {rows >= 2 && (
+        <div className="flex items-center gap-2">
+          {bottom.map((item) => (
+            <MasonryTile key={`${keyPrefix}-b-${item.id}`} item={item} />
+          ))}
+        </div>
+      )}
+      {rows === 3 && row3 && (
+        <div className="flex items-center gap-2">
+          {row3.map((item) => (
+            <MasonryTile key={`${keyPrefix}-r3-${item.id}`} item={item} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
 function MasonryTrackSegment({
   segmentKey,
+  rows,
   segmentRef,
 }: {
   segmentKey: string;
+  rows: 1 | 2 | 3;
   segmentRef?: React.Ref<HTMLDivElement>;
 }) {
+  const tallSizeOverride =
+    rows === 1
+      ? 'h-[180px] w-[140px] sm:h-[224px] sm:w-[172px]'
+      : undefined;
+
+  if (rows === 1) {
+    const singleRowItems: LifeMomentItem[] = [
+      ...CLUSTER_A_TOP,
+      MDES_MATES_TALL,
+      ...CLUSTER_B_TOP,
+      ...CLUSTER_A_BOTTOM,
+      ...CLUSTER_C_TOP,
+      STUDIO_CRITIQUE_TALL,
+      ...CLUSTER_B_BOTTOM,
+      ...CLUSTER_C_BOTTOM,
+    ];
+    return (
+      <div
+        ref={segmentRef}
+        className="flex shrink-0 items-center gap-2 pr-2"
+      >
+        {singleRowItems.map((item) => (
+          <MasonryTile
+            key={`${segmentKey}-single-${item.id}`}
+            item={item}
+            sizeOverride={
+              item.id === MDES_MATES_TALL.id || item.id === STUDIO_CRITIQUE_TALL.id
+                ? tallSizeOverride
+                : undefined
+            }
+          />
+        ))}
+      </div>
+    );
+  }
+
   return (
     <div
       ref={segmentRef}
@@ -237,20 +379,40 @@ function MasonryTrackSegment({
       <MasonryCluster
         top={CLUSTER_A_TOP}
         bottom={CLUSTER_A_BOTTOM}
+        row3={CLUSTER_A_ROW3}
+        rows={rows}
         keyPrefix={`${segmentKey}-a`}
       />
-      <MasonryTile item={MDES_MATES_TALL} />
+      {rows === 3 ? (
+        <div className="flex shrink-0 flex-col gap-2">
+          <MasonryTile item={MDES_MATES_TALL} />
+          <MasonryTile item={MDES_ROW3_CAP} />
+        </div>
+      ) : (
+        <MasonryTile item={MDES_MATES_TALL} />
+      )}
       <MasonryCluster
         top={CLUSTER_B_TOP}
         bottom={CLUSTER_B_BOTTOM}
+        row3={CLUSTER_B_ROW3}
+        rows={rows}
         keyPrefix={`${segmentKey}-b`}
       />
       <MasonryCluster
         top={CLUSTER_C_TOP}
         bottom={CLUSTER_C_BOTTOM}
+        row3={CLUSTER_C_ROW3}
+        rows={rows}
         keyPrefix={`${segmentKey}-c`}
       />
-      <MasonryTile item={STUDIO_CRITIQUE_TALL} />
+      {rows === 3 ? (
+        <div className="flex shrink-0 flex-col gap-2">
+          <MasonryTile item={STUDIO_ROW1_CAP} />
+          <MasonryTile item={STUDIO_CRITIQUE_TALL} />
+        </div>
+      ) : (
+        <MasonryTile item={STUDIO_CRITIQUE_TALL} />
+      )}
     </div>
   );
 }
@@ -262,7 +424,16 @@ const AUTO_GLIDE_PX_PER_SEC = 64;
  * continuous auto-glide (never pauses on hover), pointer/touch dragging with momentum,
  * and IntersectionObserver video/rAF throttling when scrolled off-screen.
  */
-export function LifeMomentsMarquee() {
+export interface LifeMomentsMarqueeProps {
+  defaultRows?: 1 | 2 | 3;
+  allowRowToggle?: boolean;
+}
+
+export function LifeMomentsMarquee({
+  defaultRows = 2,
+  allowRowToggle = false,
+}: LifeMomentsMarqueeProps) {
+  const [rows, setRows] = useState<1 | 2 | 3>(defaultRows);
   const sectionRef = useRef<HTMLElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const firstSegmentRef = useRef<HTMLDivElement | null>(null);
@@ -395,13 +566,42 @@ export function LifeMomentsMarquee() {
       aria-label="Life, travel, and community moments"
       className="relative overflow-hidden bg-[var(--apple-bg)] pb-16 pt-8 sm:pb-20 sm:pt-12"
     >
-      <div className="mx-auto mb-4 max-w-[1160px] px-5 sm:px-8">
-        <p className="type-eyebrow text-[var(--apple-label-secondary)]">
-          Life Outside Work
-        </p>
-        <p className="mt-1 text-[15px] tracking-[-0.01em] text-[var(--apple-label-tertiary)]">
-          Friends, studio nights, and slow miles.
-        </p>
+      <div className="mx-auto mb-4 flex max-w-[1160px] flex-wrap items-end justify-between gap-3 px-5 sm:px-8">
+        <div>
+          <p className="type-eyebrow text-[var(--apple-label-secondary)]">
+            Life Outside Work
+          </p>
+          <p className="mt-1 text-[15px] tracking-[-0.01em] text-[var(--apple-label-tertiary)]">
+            Friends, studio nights, and slow miles.
+          </p>
+        </div>
+
+        {allowRowToggle && (
+          <div
+            role="group"
+            aria-label="Gallery rows"
+            className="inline-flex items-center rounded-full border border-[var(--apple-separator-subtle)] bg-[var(--apple-bg-secondary)]/75 p-0.5"
+          >
+            {([1, 2] as const).map((count) => {
+              const active = rows === count;
+              return (
+                <button
+                  key={count}
+                  type="button"
+                  onClick={() => setRows(count)}
+                  aria-pressed={active}
+                  className={`cursor-pointer rounded-full px-3 py-1 text-[12px] font-medium tracking-[-0.01em] transition-[background-color,color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    active
+                      ? 'bg-[var(--apple-bg)] text-[var(--apple-label-primary)] shadow-[0_1px_3px_rgba(0,0,0,0.08)]'
+                      : 'text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)]'
+                  }`}
+                >
+                  {count === 1 ? '1 Row' : '2 Rows'}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Masked + edge-blurred draggable 2-row masonry carousel */}
@@ -428,9 +628,10 @@ export function LifeMomentsMarquee() {
           >
             <MasonryTrackSegment
               segmentKey="seg1"
+              rows={rows}
               segmentRef={firstSegmentRef}
             />
-            <MasonryTrackSegment segmentKey="seg2" />
+            <MasonryTrackSegment segmentKey="seg2" rows={rows} />
           </div>
         </div>
 

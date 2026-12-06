@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { motion, useScroll, useSpring } from 'motion/react';
+import { motion } from 'motion/react';
 import { JOURNAL_NOTES, type JournalArticle } from '../data/notes';
 import {
   AudioPlayer,
@@ -70,13 +70,6 @@ export function NoteDetailPage({ article, onNavigate }: NoteDetailPageProps) {
     return () => window.removeEventListener('scroll', handleScroll);
   }, [article.slug]);
 
-  const { scrollYProgress } = useScroll();
-  const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 220,
-    damping: 32,
-    restDelta: 0.001,
-  });
-
   const metrics = useMemo(() => getNoteMetrics(article), [article]);
   const relatedNotes = useMemo(
     () => getRelatedNotes(JOURNAL_NOTES, article.slug, 2),
@@ -134,17 +127,6 @@ export function NoteDetailPage({ article, onNavigate }: NoteDetailPageProps) {
 
   return (
     <article className="bg-transparent">
-      {/* Subtle Apple Blue Reading Progress Bar */}
-      <div
-        aria-hidden="true"
-        className="fixed left-0 right-0 top-[64px] z-30 h-[2px] bg-transparent print:hidden"
-      >
-        <motion.div
-          style={{ scaleX: smoothProgress, transformOrigin: '0% 50%' }}
-          className="h-full bg-[var(--apple-blue)]"
-        />
-      </div>
-
       {/* Article Header */}
       <header className="mx-auto max-w-[820px] px-5 pb-10 pt-8 sm:px-8 sm:pb-12 sm:pt-10">
         <motion.div

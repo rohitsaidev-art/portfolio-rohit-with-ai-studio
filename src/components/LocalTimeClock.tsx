@@ -377,7 +377,15 @@ function WackyClockTooltip({
           lineHeight: 1.15,
         }}
       >
-        <HandDrawnDoodleIcon kind={doodle} className={`shrink-0 ${preset.doodleInkClass}`} />
+        <span
+          className={
+            isShown
+              ? 'inline-flex shrink-0 animate-[clock-doodle-bob_1.4s_ease-in-out_infinite_alternate] motion-reduce:animate-none'
+              : 'inline-flex shrink-0'
+          }
+        >
+          <HandDrawnDoodleIcon kind={doodle} className={`shrink-0 ${preset.doodleInkClass}`} />
+        </span>
         <span
           className={
             preset.underlineInk

@@ -783,18 +783,18 @@ export async function renderCaseStudyCardTexture(
       avatarPalette: ['#52525b', '#27272a'] as const,
     };
 
-    const padX = 46;
+    const padX = 48;
     const padTop = 42;
-    const padBottom = 38;
+    const padBottom = 40;
     const cardRadius = 32;
     const cardX = width - safeX - quoteCardW;
     const quoteMaxW = quoteCardW - padX * 2;
 
-    const quoteFontSize = 29;
-    const quoteLineH = 44;
-    const quoteIconH = 21;
+    const quoteFontSize = 33;
+    const quoteLineH = 49;
+    const quoteIconH = 24;
     const quoteIconW = Math.round((26.2 / 20) * quoteIconH);
-    const quoteIconGap = 13;
+    const quoteIconGap = 14;
     const firstLineIndent = quoteIconW + quoteIconGap;
 
     const cleanQuote = testimonial.quote
@@ -813,7 +813,7 @@ export async function renderCaseStudyCardTexture(
 
     const quoteBlockH = quoteLines.length * quoteLineH;
     const authorGap = 36;
-    const avatarDiameter = 54;
+    const avatarDiameter = 64;
     const authorRowH = avatarDiameter;
 
     const cardH = padTop + quoteBlockH + authorGap + authorRowH + padBottom;
@@ -939,21 +939,21 @@ export async function renderCaseStudyCardTexture(
     }
 
     // Author name & designation
-    const metaTextX = cardX + padX + avatarDiameter + 16;
+    const metaTextX = cardX + padX + avatarDiameter + 18;
     ctx.save();
     ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
     ctx.shadowBlur = 6;
     ctx.shadowOffsetY = 1;
     ctx.textBaseline = 'alphabetic';
     ctx.font =
-      '500 26px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif';
+      '500 30px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif';
     ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
-    ctx.fillText(testimonial.authorName, metaTextX, avatarCy - 6);
+    ctx.fillText(testimonial.authorName, metaTextX, avatarCy - 7);
 
     ctx.font =
-      '400 23px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif';
+      '400 26px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif';
     ctx.fillStyle = 'rgba(255, 255, 255, 0.86)';
-    ctx.fillText(testimonial.designation, metaTextX, avatarCy + 24);
+    ctx.fillText(testimonial.designation, metaTextX, avatarCy + 26);
     ctx.restore();
   }
 
