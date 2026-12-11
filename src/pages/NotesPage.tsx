@@ -37,7 +37,7 @@ export function NotesPage({ onNavigate }: NotesPageProps) {
   return (
     <div className="bg-transparent">
       {/* Playground Hero Header */}
-      <section className="mx-auto max-w-[1160px] px-5 pb-12 pt-12 sm:px-8 sm:pb-14 sm:pt-16">
+      <section className="mx-auto max-w-[1320px] px-5 pb-12 pt-12 sm:px-8 sm:pb-14 sm:pt-16">
         <div className="max-w-[780px]">
           <p className="type-eyebrow text-[var(--apple-label-secondary)]">
             Play
@@ -60,7 +60,7 @@ export function NotesPage({ onNavigate }: NotesPageProps) {
         aria-labelledby="design-journal-heading"
         className="bg-[var(--apple-bg)] py-20 sm:py-28"
       >
-        <div className="mx-auto max-w-[1160px] px-5 sm:px-8">
+        <div className="mx-auto max-w-[1320px] px-5 sm:px-8">
           <div className="max-w-[660px]">
             <h2
               id="design-journal-heading"

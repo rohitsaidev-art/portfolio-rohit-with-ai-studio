@@ -167,9 +167,8 @@ export interface CaseStudyProject {
   };
 }
 
-export const PROJECTS: CaseStudyProject[] = [
-  {
-    slug: 'stallsync',
+const STALLSYNC_BASE: CaseStudyProject = {
+  slug: 'stallsync',
     title: 'StallSync',
     tagline: 'A shared operational workspace connecting event organizers with independent stall vendors.',
     caseStudyByline:
@@ -198,9 +197,9 @@ export const PROJECTS: CaseStudyProject[] = [
     year: '2026',
     timeline: '8 weeks',
     platform: 'Web & Mobile',
-    coverImage: '/src/assets/images/project_stallsync_cover_1795571337308.jpg',
-    coverAlt: 'Minimal architectural scale model of modular exhibition booths arranged on a grid surface',
-    coverCaption: 'Modular exhibition booths translated into a clear floor-plan booking flow.',
+    coverImage: '/src/assets/images/stallsync-brand-hero.jpg',
+    coverAlt: 'StallSync brand photography featuring an artisan ceramicist at an outdoor market stall with the tagline Discover events where your brand belongs',
+    coverCaption: 'StallSync brand direction — connecting independent makers with curated pop-up events.',
     cardLayout: 'featured',
     prototypeKind: 'stallsync',
     overview: {
@@ -311,6 +310,20 @@ export const PROJECTS: CaseStudyProject[] = [
       ],
       gallery: [
         {
+          id: 'stallsync-brand-hero',
+          src: '/src/assets/images/stallsync-brand-hero.jpg',
+          alt: 'StallSync brand campaign visual showing a maker at an outdoor market stall',
+          caption: 'Brand campaign direction — "Discover events where your brand belongs."',
+          aspect: '16:9',
+        },
+        {
+          id: 'stallsync-palette',
+          src: '/src/assets/images/stallsync-palette.jpg',
+          alt: 'StallSync brand color palette: Forest Green, Leaf Green, Fresh Sage, Cream, and Off White',
+          caption: 'Brand color system — Forest Green, Leaf Green, Fresh Sage, Cream, and Off White.',
+          aspect: '16:9',
+        },
+        {
           id: 'stallsync-cover',
           src: '/src/assets/images/project_stallsync_cover_1795571337308.jpg',
           alt: 'Architectural exhibition stall model showing clean grid alignment',
@@ -329,6 +342,283 @@ export const PROJECTS: CaseStudyProject[] = [
       ],
       nextDirections:
         'Future exploration includes offline-first QR check-in passes for venue staff and automated electrical load warnings per aisle.',
+    },
+  };
+
+export const PROJECTS: CaseStudyProject[] = [
+  STALLSYNC_BASE,
+  {
+    ...STALLSYNC_BASE,
+    slug: 'stallsync-brand',
+    title: 'StallSync Brand',
+    tagline: 'Brand identity and visual direction for StallSync, connecting makers with curated pop-up events.',
+    caseStudyByline:
+      'Brand identity and visual direction for StallSync, connecting independent makers with curated pop-up events.',
+    coverCaption: 'Brand campaign direction',
+    cardCategories: ['Brand', 'Web'],
+    tags: ['Brand', 'Web'],
+    category: 'Brand Design',
+    filterGroup: 'brand-identity',
+    role: 'Lead Brand & Product Designer',
+    platform: 'Brand & Web',
+    overview: {
+      tldr: 'A warm, tactile brand identity built for independent makers and curated outdoor markets.',
+      context:
+        'Shifting StallSync away from cold SaaS templates toward natural materials, candid maker photography, and grounded greens.',
+      deliverables: [
+        'Brand identity & logomark system',
+        'Color palette & typographic direction',
+        'Art direction & campaign photography',
+      ],
+      focusAreas: [
+        'Editorial brand warmth',
+        'High-contrast market legibility',
+        '80/20 visual-first storytelling',
+      ],
+    },
+    challenge: {
+      heading: 'Event tools often feel cold and transactional.',
+      paragraphs: [
+        'Most marketplace platforms look like generic logistics software, losing the craft and warmth of independent pop-up markets.',
+        'The identity needed to feel equally at home on a ceramicist’s Instagram feed and a vendor onboarding page.',
+      ],
+      highlightStatement:
+        'How might StallSync’s brand feel tactile and human while staying crisp across digital touchpoints?',
+    },
+    understanding: {
+      heading: 'Grounded in real market textures.',
+      intro:
+        'Studying outdoor flea markets and craft fairs highlighted canvas canopies, stoneware, natural daylight, and hand-painted signage.',
+      insights: [
+        {
+          title: 'Warmth over sterile tech',
+          detail: 'Natural cream and sage tones immediately differentiate StallSync from generic blue SaaS tools.',
+        },
+        {
+          title: 'Human presence first',
+          detail: 'Candid maker photography communicates trust faster than abstract UI mockups.',
+        },
+        {
+          title: 'Restrained mark',
+          detail: 'A simple geometric canopy mark scales cleanly from favicons to market banners.',
+        },
+      ],
+    },
+    approach: {
+      heading: 'Natural palette, editorial type, candid craft.',
+      paragraphs: [
+        'We paired Forest Green and Leaf Green with soft Cream and Off White surfaces to keep photography as the hero.',
+      ],
+      principles: [
+        {
+          title: 'Let photography lead',
+          description: 'Generous full-bleed frames with minimal chrome.',
+        },
+        {
+          title: 'Earth-toned contrast',
+          description: 'Deep Forest Green anchors headlines against warm cream canvases.',
+        },
+        {
+          title: 'Consistent framing',
+          description: 'Unified corner radii and quiet captions keep every plate cohesive.',
+        },
+      ],
+    },
+    exploration: {
+      heading: 'Refining palette balance and photography framing.',
+      intro:
+        'Early dark-green heavy layouts felt too dense; balancing them with Cream and Off White opened up the visual rhythm.',
+      iterations: [
+        {
+          label: 'Iteration 01',
+          stage: 'Dark-Heavy Campaign',
+          summary: 'Used Forest Green as the primary page backdrop.',
+          decision: 'Rejected — muted the warmth of outdoor daylight photography.',
+        },
+        {
+          label: 'Iteration 02',
+          stage: 'Warm Cream + Forest Accents',
+          summary: 'Paired Off White/Cream breathing space with Forest Green typography.',
+          decision: 'Selected — preserved editorial clarity and natural warmth.',
+        },
+      ],
+    },
+    solution: {
+      heading: 'A cohesive brand world built around makers.',
+      intro:
+        'From campaign photography to color tokens, every touchpoint reinforces trust, warmth, and belonging.',
+      prototypeTitle: '',
+      prototypeCaption: '',
+      highlights: [
+        {
+          title: 'Color Architecture',
+          body: 'Forest Green (#0F3D2E), Leaf Green (#2E7D56), Fresh Sage (#9DBF9A), Cream (#F6F2E8), and Off White (#FAFAF7).',
+        },
+        {
+          title: 'Art Direction',
+          body: 'Natural-light portraits of makers paired with crisp, uncrowded editorial typography.',
+        },
+      ],
+      gallery: [
+        {
+          id: 'stallsync-logo-grid',
+          src: '/src/assets/images/stallsync-logo-grid.png',
+          alt: 'StallSync logomark geometric construction grid showing 45 degree angles and x-height spacing',
+          caption: 'Logomark construction grid',
+          aspect: '4:3',
+        },
+        {
+          id: 'stallsync-logo-concept-reveal',
+          src: '/src/assets/images/stallsync-logo-concept-reveal-v2.png',
+          alt: 'StallSync logomark concept reveal showing geometric form origins',
+          caption: 'Logo concept reveal',
+          aspect: '16:9',
+        },
+        {
+          id: 'stallsync-logo-lockups',
+          src: '/src/assets/images/stallsync-logo-lockups.png',
+          alt: 'StallSync brand mark across Forest Green, Leaf Green, Fresh Sage, Cream, and Off White lockups',
+          caption: 'Logomark color variations',
+          aspect: '16:9',
+        },
+        {
+          id: 'stallsync-logo-bento-primary',
+          src: '/src/assets/images/stallsync-logo-bento-primary.jpg',
+          alt: 'StallSync primary horizontal logo showcase',
+          caption: 'Primary logo lockup',
+          aspect: '16:9',
+        },
+        {
+          id: 'stallsync-logo-bento-tagline',
+          src: '/src/assets/images/stallsync-logo-bento-tagline.jpg',
+          alt: 'StallSync brand tagline lockup: Discover events where your brand belongs',
+          caption: 'Brand tagline lockup',
+          aspect: '4:3',
+        },
+        {
+          id: 'stallsync-logo-bento-vertical',
+          src: '/src/assets/images/stallsync-logo-bento-vertical.jpg',
+          alt: 'StallSync stacked vertical logo lockup',
+          caption: 'Vertical logo lockup',
+          aspect: '4:3',
+        },
+        {
+          id: 'stallsync-logo-bento-alt',
+          src: '/src/assets/images/stallsync-logo-bento-alt-v2.jpg',
+          alt: 'StallSync alternate dark green logo lockup',
+          caption: 'Alternate logo lockup',
+          aspect: '16:9',
+        },
+        {
+          id: 'stallsync-vector-logo-gif',
+          src: '/src/assets/images/stallsync-vector-logo.gif',
+          alt: 'Animated StallSync vector logomark transition study',
+          caption: 'Vector logomark motion study',
+          aspect: '16:9',
+        },
+        {
+          id: 'stallsync-icon-mockup-mobile',
+          src: '/src/assets/images/stallsync-icon-mockup-mobile.jpg',
+          alt: 'StallSync mobile app icon mockup',
+          caption: 'Mobile app icon mockup',
+          aspect: '16:9',
+        },
+        {
+          id: 'stallsync-app-icon-01',
+          src: '/src/assets/images/stallsync-app-icon-01.png',
+          alt: 'StallSync app icon grid and dark green mark lockup',
+          caption: 'App icon exploration',
+          aspect: '4:3',
+        },
+        {
+          id: 'stallsync-iphone-app-icon-mockup',
+          src: '/src/assets/images/stallsync-iphone-app-icon-mockup.jpg',
+          alt: 'StallSync iPhone home screen app icon mockup',
+          caption: 'iPhone app icon mockup',
+          aspect: '4:3',
+        },
+        {
+          id: 'stallsync-festive-icons',
+          src: '/src/assets/images/stallsync-festive-icons.png',
+          alt: 'StallSync festive market and seasonal event icon designs',
+          caption: 'Festive icon designs',
+          aspect: '16:9',
+        },
+        {
+          id: 'stallsync-favicon-mockup',
+          src: '/src/assets/images/stallsync-favicon-mockup.jpg',
+          alt: 'StallSync browser tab favicon mockup',
+          caption: 'Browser tab favicon mockup',
+          aspect: '16:9',
+        },
+        {
+          id: 'stallsync-notification-iphone-mockup',
+          src: '/src/assets/images/stallsync-notification-iphone-mockup.jpg',
+          alt: 'StallSync iPhone push notification mockup',
+          caption: 'iPhone notification mockup',
+          aspect: '4:3',
+        },
+        {
+          id: 'stallsync-cap-merch',
+          src: '/src/assets/images/stallsync-cap-merch.jpg',
+          alt: 'StallSync embroidered cap merchandise mockup',
+          caption: 'Cap merchandise mockup',
+          aspect: '4:3',
+        },
+        {
+          id: 'stallsync-cap-merch-2',
+          src: '/src/assets/images/stallsync-cap-merch-2.jpg',
+          alt: 'StallSync dark green cap merchandise detail',
+          caption: 'Cap merchandise study',
+          aspect: '4:3',
+        },
+        {
+          id: 'stallsync-cap-in-use',
+          src: '/src/assets/images/stallsync-cap-in-use.jpg',
+          alt: 'StallSync embroidered cap worn outdoors at market stall',
+          caption: 'Cap merchandise in use',
+          aspect: '4:3',
+        },
+        {
+          id: 'stallsync-typography',
+          src: '/src/assets/images/stallsync-typography.jpg',
+          alt: 'StallSync brand typography hierarchy and typeface system',
+          caption: 'Brand typography system',
+          aspect: '16:9',
+        },
+        {
+          id: 'stallsync-typography-motion',
+          src: '/src/assets/images/stallsync-typography-motion.gif',
+          alt: 'Animated StallSync typography specimen cycling through four type lockups',
+          caption: 'Typography motion study',
+          aspect: '4:3',
+        },
+        {
+          id: 'stallsync-brand-hero',
+          src: '/src/assets/images/stallsync-brand-hero.jpg',
+          alt: 'StallSync brand campaign visual showing a maker at an outdoor market stall',
+          caption: 'Campaign photography: Discover events where your brand belongs',
+          aspect: '16:9',
+        },
+        {
+          id: 'stallsync-bring-to-life',
+          src: '/src/assets/images/stallsync-bring-to-life.jpg',
+          alt: 'StallSync brand photography featuring an outdoor market organizer and vendor with the tagline Bring your market to life',
+          caption: 'Campaign photography: Bring your market to life',
+          aspect: '16:9',
+        },
+      ],
+    },
+    reflections: {
+      heading: 'Restraint lets real craft shine.',
+      summary:
+        'Stepping back and letting authentic maker photography carry 80% of the narrative made the brand immediately memorable.',
+      learnings: [
+        'Strong art direction reduces the need for heavy explanatory copy.',
+        'Warm neutral palettes age far better than trendy gradients.',
+      ],
+      nextDirections:
+        'Expanding the brand system into physical market signage, vendor welcome kits, and print collateral.',
     },
   },
   {

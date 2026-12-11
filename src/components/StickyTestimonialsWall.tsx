@@ -219,7 +219,7 @@ export function StickyTestimonialsWall() {
       aria-labelledby="sticky-wall-heading"
       className="relative overflow-x-clip bg-[var(--apple-bg)] py-10 sm:py-14"
     >
-      <div className="mx-auto max-w-[1160px] px-5 sm:px-8">
+      <div className="mx-auto max-w-[1320px] px-5 sm:px-8">
         {/* Clean editorial header + tight one-line byline */}
         <div className="max-w-[560px]">
           <h2

@@ -69,7 +69,7 @@ export function CommunityFlowerGarden() {
       aria-labelledby="community-garden-heading"
       className="border-t border-[var(--apple-separator-subtle)] bg-[var(--apple-bg)] py-20 sm:py-28"
     >
-      <div className="mx-auto max-w-[1160px] px-5 sm:px-8">
+      <div className="mx-auto max-w-[1320px] px-5 sm:px-8">
         <div className="rounded-[32px] border border-[var(--apple-separator-subtle)] bg-[var(--apple-surface-elevated)]/75 p-6 shadow-[var(--shadow-apple-subtle)] sm:p-10">
           {/* Top Eyebrow Row + Total Count Pill */}
           <div className="flex flex-wrap items-center justify-between gap-3">

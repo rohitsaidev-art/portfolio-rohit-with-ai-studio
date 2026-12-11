@@ -159,7 +159,7 @@ export function FeaturedWorkRail({
       >
         <CursorFollowScope
           defaultLabel="View Details"
-          className="mx-auto max-w-[1160px] px-5 sm:px-8"
+          className="mx-auto max-w-[1320px] px-5 sm:px-8"
         >
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             {projects.map((project, index) => (
@@ -198,7 +198,7 @@ export function FeaturedWorkRail({
       />
 
       {/* Tactile Transport Controls */}
-      <div className="relative z-20 mx-auto mt-3.5 flex max-w-[1160px] items-center justify-between gap-4 px-5 sm:px-8">
+      <div className="relative z-20 mx-auto mt-3.5 flex max-w-[1320px] items-center justify-between gap-4 px-5 sm:px-8">
         {/* Circular Prev / Next / Play-Pause Controls */}
         <div
           role="group"

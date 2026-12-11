@@ -33,26 +33,28 @@ export function SiteBackgroundEffect() {
       className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[600px] overflow-hidden print:hidden"
     >
       {effect === 'gradient-ascii' ? (
-        <GradientASCII
-          colors={['#4f8ff7', '#e8f0ff', '#b4d0ff', '#7cb4fb']}
-          shape="horizon"
-          characters=" =+xX0S8#@"
-          cellSize={8}
-          density={0.8}
-          glow={0.25}
-          depthOfField={0.03}
-          flicker={0.02}
-          softness={0.05}
-          scale={1.15}
-          flow={2}
-          speed={3}
-          gradientOpacity={0.14}
-          grain={0.01}
-          variation={1}
-          scrambleRadius={0.02}
-          dpr={1.25}
-          lightMode={isLight}
-        />
+        <div className="h-full w-full opacity-75 dark:opacity-50">
+          <GradientASCII
+            colors={['#4f8ff7', '#e8f0ff', '#b4d0ff', '#7cb4fb']}
+            shape="horizon"
+            characters=" =+xX0S8#@"
+            cellSize={8}
+            density={0.65}
+            glow={isLight ? 0.1 : 0.05}
+            depthOfField={0.03}
+            flicker={0.015}
+            softness={0.05}
+            scale={1.15}
+            flow={2}
+            speed={3}
+            gradientOpacity={isLight ? 0.07 : 0.045}
+            grain={0.01}
+            variation={1}
+            scrambleRadius={0.02}
+            dpr={1.25}
+            lightMode={isLight}
+          />
+        </div>
       ) : (
         <SoftAurora
           speed={0.45}

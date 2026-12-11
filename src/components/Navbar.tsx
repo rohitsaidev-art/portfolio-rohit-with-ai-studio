@@ -152,7 +152,7 @@ export function Navbar({
         data-focus-chrome="true"
         className="pointer-events-none sticky top-0 z-40 bg-transparent print:hidden"
       >
-        <div className="relative mx-auto flex h-[64px] max-w-[1160px] items-center justify-between gap-4 px-5 sm:px-8">
+        <div className="relative mx-auto flex h-[64px] max-w-[1320px] items-center justify-between gap-4 px-5 sm:px-8">
           <AppleTooltip label={backLabel} placement="bottom">
             <a
               href={backHref}
@@ -195,7 +195,7 @@ export function Navbar({
         style={{ opacity: scrollGlassOpacity }}
         className="editorial-nav-glass pointer-events-none absolute inset-0 -z-10"
       />
-      <div className="relative mx-auto flex h-[64px] max-w-[1160px] items-center justify-between gap-4 px-5 sm:px-8">
+      <div className="relative mx-auto flex h-[64px] max-w-[1320px] items-center justify-between gap-4 px-5 sm:px-8">
         {/* Left Group: Avatar + Wordmark + Mindfully Spaced Primary Navigation */}
         <div className="flex shrink-0 items-center gap-6 lg:gap-8">
           <div className="inline-flex shrink-0 items-center gap-2.5 whitespace-nowrap">

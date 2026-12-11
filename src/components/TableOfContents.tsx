@@ -472,7 +472,7 @@ function AppleLocalNavToc({
       data-sticky-subnav="true"
       className="editorial-nav-surface sticky top-[64px] z-30 border-b border-[var(--apple-separator-subtle)]"
     >
-      <div className="mx-auto flex max-w-[1160px] items-center justify-between gap-4 px-5 py-2.5 sm:px-8">
+      <div className="mx-auto flex max-w-[1320px] items-center justify-between gap-4 px-5 py-2.5 sm:px-8">
         <nav
           aria-label="Chapter local navigation"
           className="flex flex-1 items-center gap-1 overflow-x-auto py-0.5"

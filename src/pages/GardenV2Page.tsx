@@ -119,7 +119,7 @@ export function GardenV2Page() {
       className="flex min-h-[calc(100dvh-64px)] flex-col justify-between overflow-x-clip bg-transparent"
     >
       {/* Open Editorial Header */}
-      <section className="mx-auto w-full max-w-[1160px] px-5 pt-12 pb-6 sm:px-8 sm:pt-16 sm:pb-10">
+      <section className="mx-auto w-full max-w-[1320px] px-5 pt-12 pb-6 sm:px-8 sm:pt-16 sm:pb-10">
         <div className="max-w-[660px]">
           <p className="inline-flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-[var(--apple-label-secondary)]">
             <Sprout

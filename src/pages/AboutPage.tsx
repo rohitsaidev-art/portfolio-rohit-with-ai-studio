@@ -98,7 +98,7 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
       </div>
 
       {/* 1. Intro Hero + Interactive Field Journal (Primary Canvas) */}
-      <section className="mx-auto max-w-[1160px] px-5 pb-14 pt-10 sm:px-8 sm:pb-20 sm:pt-14 print:px-0 print:pb-6 print:pt-6">
+      <section className="mx-auto max-w-[1320px] px-5 pb-14 pt-10 sm:px-8 sm:pb-20 sm:pt-14 print:px-0 print:pb-6 print:pt-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <p className="type-eyebrow text-[var(--apple-link)]">
             {ABOUT_CONTENT.eyebrow}
@@ -328,7 +328,7 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
 
       {/* 2. Editorial Story (Secondary Band) */}
       <section className="bg-[var(--apple-bg-secondary)] py-16 sm:py-24 print:bg-white print:py-6">
-        <div className="mx-auto grid max-w-[1160px] grid-cols-1 items-center gap-8 px-5 sm:px-8 lg:grid-cols-12 lg:gap-12 print:px-0">
+        <div className="mx-auto grid max-w-[1320px] grid-cols-1 items-center gap-8 px-5 sm:px-8 lg:grid-cols-12 lg:gap-12 print:px-0">
           <div
             onMouseEnter={() => setPortraitHovered(true)}
             onMouseLeave={() => setPortraitHovered(false)}
@@ -370,7 +370,7 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
         aria-labelledby="design-philosophy-heading"
         className="bg-[var(--apple-bg)] py-16 sm:py-24 print:py-6"
       >
-        <div className="mx-auto max-w-[1160px] px-5 sm:px-8 print:px-0">
+        <div className="mx-auto max-w-[1320px] px-5 sm:px-8 print:px-0">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="type-eyebrow text-[var(--apple-label-secondary)]">
@@ -523,7 +523,7 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
         aria-labelledby="capabilities-heading"
         className="bg-[var(--apple-bg-secondary)] py-16 sm:py-24 print:bg-white print:py-6"
       >
-        <div className="mx-auto max-w-[1160px] px-5 sm:px-8 print:px-0">
+        <div className="mx-auto max-w-[1320px] px-5 sm:px-8 print:px-0">
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div>
               <p className="type-eyebrow text-[var(--apple-label-secondary)]">
@@ -572,7 +572,7 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
         aria-labelledby="collaborations-heading"
         className="bg-[var(--apple-bg)] pb-16 pt-16 sm:pb-20 sm:pt-24 print:py-6"
       >
-        <div className="mx-auto max-w-[1160px] px-5 sm:px-8 print:px-0">
+        <div className="mx-auto max-w-[1320px] px-5 sm:px-8 print:px-0">
           <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
             <div>
               <p className="type-eyebrow text-[var(--apple-label-secondary)]">
@@ -625,7 +625,7 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
         aria-label="Tools, personal interests, and contact"
         className="border-t border-[var(--apple-separator-subtle)] bg-[var(--apple-bg)] pb-20 pt-16 sm:pb-24 sm:pt-20 print:border-t-0 print:py-6"
       >
-        <div className="mx-auto max-w-[1160px] px-5 sm:px-8 print:px-0">
+        <div className="mx-auto max-w-[1320px] px-5 sm:px-8 print:px-0">
           <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">
             {/* Everyday Stack Panel */}
             <div className="flex flex-col justify-between rounded-[24px] border border-[var(--apple-separator)] bg-[var(--apple-surface-elevated)] p-7 sm:p-9 lg:col-span-7">

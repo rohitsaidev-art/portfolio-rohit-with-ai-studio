@@ -20,9 +20,6 @@ import {
 import { PROJECTS } from './data/projects';
 import { JOURNAL_NOTES } from './data/notes';
 import { Navbar } from './components/Navbar';
-import {
-  SiteBackgroundEffect,
-} from './components/SiteBackgroundEffect';
 import { Footer } from './components/Footer';
 import { FloatingBackToTop } from './components/FloatingBackToTop';
 import { ToastViewport } from './components/ToastViewport';
@@ -241,7 +238,7 @@ function RouteLoadingFallback() {
     <div
       role="status"
       aria-live="polite"
-      className="mx-auto flex min-h-[calc(100dvh-64px)] max-w-[1160px] items-center justify-center px-5 py-24 sm:px-8"
+      className="mx-auto flex min-h-[calc(100dvh-64px)] max-w-[1320px] items-center justify-center px-5 py-24 sm:px-8"
     >
       <div
         className={`flex items-center gap-2.5 text-[var(--apple-label-tertiary)] transition-opacity duration-200 ${
@@ -739,8 +736,6 @@ export default function App() {
           tabIndex={-1}
           className="relative min-h-[calc(100dvh-64px)] flex-1 scroll-mt-[var(--scroll-offset-header)] focus:outline-none"
         >
-          <SiteBackgroundEffect />
-
           <motion.div
             key={routeKey}
             className="relative z-10"

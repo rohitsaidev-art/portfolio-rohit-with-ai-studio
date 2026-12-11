@@ -273,7 +273,7 @@ export function CassetteIterationPlayground() {
       aria-label="Cassette player iteration playground"
       className="border-y border-[var(--apple-separator)] bg-[var(--apple-bg-secondary)]/55 py-12 sm:py-16"
     >
-      <div className="mx-auto max-w-[1160px] px-5 sm:px-8">
+      <div className="mx-auto max-w-[1320px] px-5 sm:px-8">
         {/* Playground Header Row */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>

@@ -19,6 +19,8 @@ import { MiniAudioEqualizer } from '../components/AudioWaveform';
 import { ProjectCreditsSection } from '../components/ProjectCreditsSection';
 import { RelatedProjectsSection } from '../components/RelatedProjectsSection';
 import { CaseStudyShareBar } from '../components/CaseStudyShareBar';
+import { BrandBentoPlayground } from '../components/BrandBentoPlayground';
+import { BrandColorBento } from '../components/BrandColorBento';
 import { LikeButton } from '../components/LikeButton';
 import { TestimonialsSection } from '../components/TestimonialsSection';
 import { ReaderComfortPopover } from '../components/ReaderComfortPopover';
@@ -164,6 +166,28 @@ export function CaseStudyPage({
     project.exploration.iterations.length - 1,
   );
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const isBrandVisualStudy = project.slug === 'stallsync-brand';
+  const [brandImageRadius, setBrandImageRadius] = useState<2 | 4 | 6 | 8 | 10 | 12>(8);
+  const [typographyIntervalMs, setTypographyIntervalMs] = useState<500 | 800 | 1200 | 1600 | 2000>(800);
+  const [typographyFrameIdx, setTypographyFrameIdx] = useState<number>(0);
+
+  const typographyMotionFrames = useMemo(
+    () => [
+      '/src/assets/images/stallsync-type-frame-1.jpg',
+      '/src/assets/images/stallsync-type-frame-2.jpg',
+      '/src/assets/images/stallsync-type-frame-3.jpg',
+      '/src/assets/images/stallsync-type-frame-4.jpg',
+    ],
+    [],
+  );
+
+  useEffect(() => {
+    if (!isBrandVisualStudy) return;
+    const timer = window.setInterval(() => {
+      setTypographyFrameIdx((prev) => (prev + 1) % typographyMotionFrames.length);
+    }, typographyIntervalMs);
+    return () => window.clearInterval(timer);
+  }, [isBrandVisualStudy, typographyIntervalMs, typographyMotionFrames.length]);
   const [heroMorphFlying, setHeroMorphFlying] = useState<boolean>(() => {
     const active = getActiveCaseStudyTransition();
     return Boolean(active && active.slug === project.slug && active.phase === 'flying');
@@ -184,6 +208,7 @@ export function CaseStudyPage({
 
   const coverDims =
     project.slug === 'stallsync' ||
+    project.slug === 'stallsync-brand' ||
     project.slug === 'mycroharvest' ||
     project.slug === 'kanso-roastery'
       ? { width: 1376, height: 768 }
@@ -447,6 +472,16 @@ export function CaseStudyPage({
       }
     });
 
+    if (project.slug === 'stallsync-brand') {
+      items.push({
+        src: '/src/assets/images/stallsync-tagline.jpg',
+        alt: 'StallSync brand tagline lockup',
+        caption: 'Brand tagline lockup',
+        label: 'Identity System',
+        kind: 'image',
+      });
+    }
+
     project.brandShowcase?.fullWidthMockups.forEach((plate, idx) => {
       if (!items.some((existing) => existing.src === plate.src)) {
         items.push({
@@ -515,6 +550,109 @@ export function CaseStudyPage({
     () => getRelatedProjects(PROJECTS, project.slug, 2),
     [project.slug],
   );
+
+  const brandBentoItems = useMemo(() => {
+    if (!isBrandVisualStudy) return [];
+    const extraBentoItems: Record<string, (typeof project.solution.gallery)[number]> = {
+      'stallsync-tagline': {
+        id: 'stallsync-tagline',
+        src: '/src/assets/images/stallsync-tagline.jpg',
+        alt: 'StallSync brand tagline lockup',
+        caption: 'Brand tagline lockup',
+        aspect: '4:3',
+      },
+    };
+    const order = [
+      'stallsync-cap-in-use',
+      'stallsync-logo-grid',
+      'stallsync-cap-merch',
+      'stallsync-cap-merch-2',
+      'stallsync-favicon-mockup',
+      'stallsync-icon-mockup-mobile',
+      'stallsync-logo-bento-tagline',
+      'stallsync-notification-iphone-mockup',
+    ];
+    return order
+      .map((id) => project.solution.gallery.find((item) => item.id === id) ?? extraBentoItems[id])
+      .filter((item): item is (typeof project.solution.gallery)[number] => Boolean(item));
+  }, [isBrandVisualStudy, project.solution.gallery]);
+
+  const renderBrandGalleryFigure = (
+    item: (typeof project.solution.gallery)[number],
+    options?: {
+      figureClassName?: string;
+      imageClassName?: string;
+      buttonBgClass?: string;
+      fillContainer?: boolean;
+      showCaption?: boolean;
+      overrideSrc?: string;
+      overrideRadius?: number;
+      noRing?: boolean;
+      footerExtra?: React.ReactNode;
+    },
+  ) => {
+    const lbIdx = getLightboxIndexForSrc(item.src);
+    const {
+      figureClassName = '',
+      imageClassName = 'block h-auto w-full',
+      buttonBgClass = 'bg-[var(--apple-bg-secondary)]',
+      fillContainer = false,
+      showCaption = true,
+      overrideSrc,
+      overrideRadius,
+      noRing = false,
+      footerExtra,
+    } = options ?? {};
+    const effectiveRadius = overrideRadius ?? brandImageRadius;
+    return (
+      <figure key={item.id} className={figureClassName}>
+        <div className={`group relative ${fillContainer ? 'h-full' : ''}`}>
+          <button
+            type="button"
+            onClick={() => {
+              playTap();
+              setLightboxIndex(lbIdx);
+            }}
+            aria-label={`Inspect ${item.alt} full screen`}
+            style={{ borderRadius: `${effectiveRadius}px` }}
+            className={`cursor-magnifier group relative block w-full overflow-hidden ${buttonBgClass} text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--apple-bg)] ${
+              noRing ? '' : 'ring-1 ring-inset ring-black/[0.06] dark:ring-white/[0.07]'
+            } ${fillContainer ? 'h-full' : ''}`}
+          >
+            <img
+              src={overrideSrc ?? item.src}
+              alt={item.alt}
+              loading="lazy"
+              decoding="async"
+              referrerPolicy="no-referrer"
+              className={imageClassName}
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute right-3 top-3 inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/[0.16] bg-black/45 text-white/90 opacity-75 backdrop-blur-md transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-active:scale-95 sm:-translate-y-1 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-visible:translate-y-0 sm:group-focus-visible:opacity-100 print:hidden"
+            >
+              <ZoomIn size={13} strokeWidth={1.75} />
+            </span>
+            {showCaption && (
+              <span
+                style={{ backgroundColor: 'rgba(18, 18, 20, 0.66)' }}
+                className="pointer-events-none absolute bottom-3 left-3 inline-flex h-9 max-w-[calc(100%-6.5rem)] items-center truncate rounded-full px-3.5 text-[12px] font-medium leading-none text-white opacity-0 backdrop-blur-md transition-opacity duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:opacity-100 group-focus-visible:opacity-100 print:hidden"
+              >
+                {item.caption}
+              </span>
+            )}
+          </button>
+          <LikeButton
+            id={`media:${project.slug}:gallery:${item.id}`}
+            variant="overlay"
+            ariaLabel={`Like ${item.alt}`}
+            className="absolute bottom-3 right-3 z-10 print:hidden"
+          />
+        </div>
+        {footerExtra && <div className="mt-1.5 flex justify-end">{footerExtra}</div>}
+      </figure>
+    );
+  };
   const activeIteration =
     project.exploration.iterations[activeIterationIndex] ??
     project.exploration.iterations[0];
@@ -577,7 +715,7 @@ export function CaseStudyPage({
   return (
     <article className="bg-transparent pb-20 md:pb-0">
       {/* Project Introduction */}
-      <header className="mx-auto max-w-[1160px] px-5 pb-12 pt-8 sm:px-8 sm:pb-14 sm:pt-10">
+      <header className="mx-auto max-w-[1320px] px-5 pb-12 pt-8 sm:px-8 sm:pb-14 sm:pt-10">
         <motion.div
           initial={arrivedViaMorphRef.current ? { opacity: 0, y: 12 } : false}
           animate={{ opacity: 1, y: 0 }}
@@ -653,10 +791,21 @@ export function CaseStudyPage({
                 setLightboxIndex(0);
               }}
               aria-label={`Inspect ${project.title} cover image and case study media`}
-              style={{ opacity: heroMorphFlying ? 0 : 1 }}
-              className="cursor-magnifier group relative block w-full overflow-hidden rounded-[20px] bg-[var(--apple-bg-secondary)] text-left ring-1 ring-inset ring-black/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--apple-bg)] dark:ring-white/[0.07]"
+              style={{
+                opacity: heroMorphFlying ? 0 : 1,
+                ...(isBrandVisualStudy ? { borderRadius: `${brandImageRadius}px` } : {}),
+              }}
+              className={`cursor-magnifier group relative block w-full overflow-hidden bg-[var(--apple-bg-secondary)] text-left ring-1 ring-inset ring-black/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--apple-bg)] dark:ring-white/[0.07] ${
+                isBrandVisualStudy ? '' : 'rounded-[20px]'
+              }`}
             >
-              <div className="aspect-[16/9] w-full overflow-hidden sm:aspect-[21/10]">
+              <div
+                className={
+                  isBrandVisualStudy
+                    ? 'w-full overflow-hidden'
+                    : 'aspect-[16/9] w-full overflow-hidden sm:aspect-[21/10]'
+                }
+              >
                 <img
                   src={project.coverImage}
                   alt={project.coverAlt}
@@ -665,7 +814,11 @@ export function CaseStudyPage({
                   decoding="sync"
                   fetchPriority="high"
                   referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.018]"
+                  className={
+                    isBrandVisualStudy
+                      ? 'block h-auto w-full'
+                      : 'h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.018]'
+                  }
                 />
               </div>
               <span
@@ -688,13 +841,47 @@ export function CaseStudyPage({
               />
             )}
           </div>
-          <figcaption
-            className={`mt-2.5 truncate text-[12px] font-normal leading-[1.35] tracking-[-0.005em] text-[var(--apple-label-tertiary)] opacity-75 transition-opacity duration-300 ${
-              heroMorphFlying ? 'opacity-0' : 'opacity-75'
-            }`}
-          >
-            {project.coverCaption}
-          </figcaption>
+          <div className={`${isBrandVisualStudy ? 'mt-1.5' : 'mt-2.5'} flex flex-wrap items-center justify-between gap-2`}>
+            <figcaption
+              className={`${
+                isBrandVisualStudy ? '' : 'truncate'
+              } text-[12px] font-normal leading-[1.35] tracking-[-0.005em] text-[var(--apple-label-tertiary)] opacity-75 transition-opacity duration-300 ${
+                heroMorphFlying ? 'opacity-0' : 'opacity-75'
+              }`}
+            >
+              {project.coverCaption}
+            </figcaption>
+
+            {isBrandVisualStudy && (
+              <div
+                role="group"
+                aria-label="Image corner radius"
+                className="inline-flex items-center gap-0.5 rounded-full border border-[var(--apple-separator-subtle)] bg-[var(--apple-bg-secondary)]/80 p-0.5 print:hidden"
+              >
+                <span className="pl-2 pr-1 text-[10.5px] font-medium text-[var(--apple-label-tertiary)]">
+                  Radius
+                </span>
+                {([2, 4, 6, 8, 10, 12] as const).map((radius) => (
+                  <button
+                    key={radius}
+                    type="button"
+                    onClick={() => {
+                      playTick();
+                      setBrandImageRadius(radius);
+                    }}
+                    aria-pressed={brandImageRadius === radius}
+                    className={`cursor-pointer rounded-full px-2 py-0.5 text-[10.5px] font-medium transition-colors ${
+                      brandImageRadius === radius
+                        ? 'bg-[var(--apple-surface-elevated)] text-[var(--apple-label-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.08)]'
+                        : 'text-[var(--apple-label-tertiary)] hover:text-[var(--apple-label-primary)]'
+                    }`}
+                  >
+                    {radius}px
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </figure>
 
         {/* Genuine Client, Collaborators & Tools Metadata */}
@@ -717,7 +904,7 @@ export function CaseStudyPage({
       )}
 
       {/* Editorial Narrative & Adaptive Apple Table of Contents */}
-      <div className="mx-auto max-w-[1160px] px-5 pb-32 pt-2 sm:px-8">
+      <div className="mx-auto max-w-[1320px] px-5 pb-32 pt-2 sm:px-8">
         {/* Quiet Reading Depth & Text Size controls placed directly before the audio player */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
           <div
@@ -760,25 +947,27 @@ export function CaseStudyPage({
           <ReaderComfortPopover align="right" />
         </div>
 
-        {/* AudioPlayer positioned directly under Reading Depth so Skim/Full Story syncs naturally */}
-        <div className="mb-10 print:hidden">
-          <AudioPlayer
-            variant="contextual-floating"
-            contextualDisplayMode="inline"
-            autoFloatOnScroll
-            compressed={isBeyondCaseStudy}
-            autoJumpOnChapterChange={false}
-            anchorId={AUDIO_PLAYER_ANCHOR_ID}
-            title={project.title}
-            segments={narrationSegments}
-            idleLabel={isSkim ? 'Listen to 2-min skim' : 'Listen to case study'}
-            onActiveSectionChange={setNarratingChapterId}
-            onJumpToSection={scrollToChapter}
-            onPlaybackChange={setIsAudioPlaying}
-            onProgressChange={setAudioSnapshot}
-            seekRequest={audioSeekRequest}
-          />
-        </div>
+        {/* AudioPlayer positioned directly under Reading Depth (omitted on visual-dominant brand study) */}
+        {!isBrandVisualStudy && (
+          <div className="mb-10 print:hidden">
+            <AudioPlayer
+              variant="contextual-floating"
+              contextualDisplayMode="inline"
+              autoFloatOnScroll
+              compressed={isBeyondCaseStudy}
+              autoJumpOnChapterChange={false}
+              anchorId={AUDIO_PLAYER_ANCHOR_ID}
+              title={project.title}
+              segments={narrationSegments}
+              idleLabel={isSkim ? 'Listen to 2-min skim' : 'Listen to case study'}
+              onActiveSectionChange={setNarratingChapterId}
+              onJumpToSection={scrollToChapter}
+              onPlaybackChange={setIsAudioPlaying}
+              onProgressChange={setAudioSnapshot}
+              seekRequest={audioSeekRequest}
+            />
+          </div>
+        )}
 
         {tocVariant === 'ios-capsule' && (
           <div className="mb-8 print:hidden" data-focus-chrome="true">
@@ -891,6 +1080,19 @@ export function CaseStudyPage({
                   </div>
                 </div>
               </section>
+
+              {/* Brand Mark & Icon Bento Grid + Layout Studio (StallSync Brand only, right below At a glance) */}
+              {isBrandVisualStudy && brandBentoItems.length > 0 && (
+                <BrandBentoPlayground
+                  items={brandBentoItems}
+                  brandImageRadius={brandImageRadius}
+                  getLightboxIndexForSrc={getLightboxIndexForSrc}
+                  onOpenLightbox={(idx) => setLightboxIndex(idx)}
+                  projectSlug={project.slug}
+                  coverWidth={coverDims.width}
+                  coverHeight={coverDims.height}
+                />
+              )}
 
               {/* 02. The Challenge / Problem & Context */}
               <motion.section
@@ -1153,7 +1355,11 @@ export function CaseStudyPage({
                       />
                     </h2>
 
-                    <div className="mt-8 divide-y divide-[var(--apple-separator)] border-y border-[var(--apple-separator)]">
+                    <div
+                      className={`mt-8 divide-y divide-[var(--apple-separator)] ${
+                        isBrandVisualStudy ? '' : 'border-y border-[var(--apple-separator)]'
+                      }`}
+                    >
                       {project.approach.principles.map((principle, idx) => (
                         <div
                           key={principle.title}
@@ -1335,6 +1541,13 @@ export function CaseStudyPage({
                 )}
               </motion.section>
 
+              {/* Standalone Color System Bento (StallSync Brand only) */}
+              {isBrandVisualStudy && (
+                <div className="pt-4">
+                  <BrandColorBento borderRadius={brandImageRadius} />
+                </div>
+              )}
+
               {/* 06 (Full) / 04 (Skim): The Solution + Interactive Study + Genuine Inline Gallery */}
               <motion.section
                 id="solution"
@@ -1342,7 +1555,11 @@ export function CaseStudyPage({
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={VIEWPORT_REVEAL}
                 transition={{ duration: 0.5, ease: EASE_APPLE }}
-                className={`narrating-section narrating-section-divided ${chapterScrollMarginClass} border-t border-[var(--apple-separator)] pt-16 ${
+                className={`narrating-section ${chapterScrollMarginClass} ${
+                  isBrandVisualStudy
+                    ? 'pt-10'
+                    : 'narrating-section-divided border-t border-[var(--apple-separator)] pt-16'
+                } ${
                   narratingChapterId === 'solution'
                     ? 'narrating-section-active'
                     : ''
@@ -1380,28 +1597,32 @@ export function CaseStudyPage({
                   />
                 </p>
 
-                <div className="mt-9">
-                  <div className="mb-4">
-                    <h3 className="type-title-3 text-[20px]">
-                      <ReadAloudProse
-                        segmentId="solution"
-                        partKey="prototype-title"
-                        text={project.solution.prototypeTitle}
-                      />
-                    </h3>
-                    <p className="type-callout measure-prose mt-1.5">
-                      <ReadAloudProse
-                        segmentId="solution"
-                        partKey="prototype-caption"
-                        text={project.solution.prototypeCaption}
-                      />
-                    </p>
-                  </div>
-                  <CaseStudyPrototype kind={project.prototypeKind} />
-                </div>
+                {!isBrandVisualStudy && (
+                  <>
+                    <div className="mt-9">
+                      <div className="mb-4">
+                        <h3 className="type-title-3 text-[20px]">
+                          <ReadAloudProse
+                            segmentId="solution"
+                            partKey="prototype-title"
+                            text={project.solution.prototypeTitle}
+                          />
+                        </h3>
+                        <p className="type-callout measure-prose mt-1.5">
+                          <ReadAloudProse
+                            segmentId="solution"
+                            partKey="prototype-caption"
+                            text={project.solution.prototypeCaption}
+                          />
+                        </p>
+                      </div>
+                      <CaseStudyPrototype kind={project.prototypeKind} />
+                    </div>
 
-                {/* System Architecture Diagram / Design Token Demo */}
-                <CaseStudyDiagram kind={project.prototypeKind} />
+                    {/* System Architecture Diagram / Design Token Demo */}
+                    <CaseStudyDiagram kind={project.prototypeKind} />
+                  </>
+                )}
 
                 <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2">
                   {project.solution.highlights.map((highlight, idx) => (
@@ -1436,66 +1657,209 @@ export function CaseStudyPage({
                         ? `· ${project.solution.gallery.length} plates`
                         : 'Plate'}
                     </p>
-                    <div
-                      className={
-                        project.solution.gallery.length === 1
-                          ? 'grid grid-cols-1 gap-5'
-                          : 'grid grid-cols-1 gap-5 sm:grid-cols-2'
-                      }
-                    >
-                      {project.solution.gallery.map((item) => {
-                        const lbIdx = getLightboxIndexForSrc(item.src);
-                        return (
-                          <figure key={item.id}>
-                            <div className="group relative">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  playTap();
-                                  setLightboxIndex(lbIdx);
-                                }}
-                                aria-label={`Inspect ${item.alt} full screen`}
-                                className="cursor-magnifier group relative block w-full overflow-hidden rounded-[20px] bg-[var(--apple-bg-secondary)] text-left ring-1 ring-inset ring-black/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--apple-bg)] dark:ring-white/[0.07]"
+
+                    {isBrandVisualStudy ? (
+                      <div className="space-y-3">
+                        {project.solution.gallery.map((item) => {
+                          if (
+                            item.id === 'stallsync-typography-motion' ||
+                            item.id === 'stallsync-iphone-app-icon-mockup' ||
+                            item.id === 'stallsync-logo-bento-tagline' ||
+                            item.id === 'stallsync-logo-bento-vertical' ||
+                            item.id === 'stallsync-logo-bento-alt' ||
+                            item.id === 'stallsync-vector-logo-gif' ||
+                            item.id === 'stallsync-cap-merch-2' ||
+                            item.id === 'stallsync-cap-in-use'
+                          ) {
+                            return null;
+                          }
+                          if (item.id === 'stallsync-cap-merch') {
+                            const cap2Item = project.solution.gallery.find(
+                              (g) => g.id === 'stallsync-cap-merch-2',
+                            );
+                            const capInUseItem = project.solution.gallery.find(
+                              (g) => g.id === 'stallsync-cap-in-use',
+                            );
+                            return (
+                              <div
+                                key="stallsync-cap-pair"
+                                className="grid grid-cols-1 gap-3 sm:grid-cols-[1.251fr_0.929fr_0.856fr]"
                               >
-                                <div
-                                  className={
-                                    item.aspect === '16:9'
-                                      ? 'aspect-[16/9] w-full overflow-hidden'
-                                      : 'aspect-[4/3] w-full overflow-hidden'
-                                  }
-                                >
-                                  <img
-                                    src={item.src}
-                                    alt={item.alt}
-                                    width={coverDims.width}
-                                    height={coverDims.height}
-                                    loading="lazy"
-                                    decoding="async"
-                                    referrerPolicy="no-referrer"
-                                    className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.018]"
-                                  />
+                                {renderBrandGalleryFigure(item)}
+                                {cap2Item && renderBrandGalleryFigure(cap2Item)}
+                                {capInUseItem && renderBrandGalleryFigure(capInUseItem)}
+                              </div>
+                            );
+                          }
+                          if (item.id === 'stallsync-logo-bento-primary') {
+                            const altItem = project.solution.gallery.find(
+                              (g) => g.id === 'stallsync-logo-bento-alt',
+                            );
+                            const taglineItem = project.solution.gallery.find(
+                              (g) => g.id === 'stallsync-logo-bento-tagline',
+                            );
+                            const verticalItem = project.solution.gallery.find(
+                              (g) => g.id === 'stallsync-logo-bento-vertical',
+                            );
+                            const gifItem = project.solution.gallery.find(
+                              (g) => g.id === 'stallsync-vector-logo-gif',
+                            );
+                            return (
+                              <div key="stallsync-logo-bento" className="space-y-3">
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                  {renderBrandGalleryFigure(item)}
+                                  {altItem && renderBrandGalleryFigure(altItem)}
                                 </div>
-                                <span
-                                  aria-hidden="true"
-                                  className="pointer-events-none absolute right-3.5 top-3.5 inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.16] bg-black/45 text-white/90 opacity-75 backdrop-blur-md transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-active:scale-95 sm:-translate-y-1 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-visible:translate-y-0 sm:group-focus-visible:opacity-100 print:hidden"
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                                  {taglineItem && renderBrandGalleryFigure(taglineItem)}
+                                  {verticalItem && renderBrandGalleryFigure(verticalItem)}
+                                  {gifItem && renderBrandGalleryFigure(gifItem)}
+                                </div>
+                              </div>
+                            );
+                          }
+                          if (item.id === 'stallsync-app-icon-01') {
+                            const mockupItem = project.solution.gallery.find(
+                              (g) => g.id === 'stallsync-iphone-app-icon-mockup',
+                            );
+                            return (
+                              <div
+                                key="stallsync-app-icon-pair"
+                                className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+                              >
+                                {renderBrandGalleryFigure(item, {
+                                  figureClassName: 'aspect-square',
+                                  imageClassName: 'block h-full w-full object-cover object-center',
+                                  fillContainer: true,
+                                })}
+                                {mockupItem &&
+                                  renderBrandGalleryFigure(mockupItem, {
+                                    figureClassName: 'aspect-square',
+                                    imageClassName: 'block h-full w-full object-cover object-center',
+                                    fillContainer: true,
+                                  })}
+                              </div>
+                            );
+                          }
+                          if (item.id === 'stallsync-typography') {
+                            const motionItem = project.solution.gallery.find(
+                              (g) => g.id === 'stallsync-typography-motion',
+                            );
+                            return (
+                              <div key="stallsync-typography-pair">
+                                <div className="grid grid-cols-1 gap-3 sm:h-[540px] sm:grid-cols-2 lg:h-[640px]">
+                                  {motionItem &&
+                                    renderBrandGalleryFigure(motionItem, {
+                                      figureClassName: 'h-full',
+                                      imageClassName: 'block h-full w-full object-contain object-center',
+                                      buttonBgClass: 'bg-[#f8f7f3]',
+                                      fillContainer: true,
+                                      overrideSrc: typographyMotionFrames[typographyFrameIdx],
+                                    })}
+                                  {renderBrandGalleryFigure(item, {
+                                    figureClassName: 'h-full',
+                                    imageClassName: 'block h-full w-full object-contain object-center',
+                                    buttonBgClass: 'bg-[#0f3e2c]',
+                                    fillContainer: true,
+                                  })}
+                                </div>
+                                <div className="mt-1.5 flex justify-end print:hidden">
+                                  <div
+                                    role="group"
+                                    aria-label="Typography GIF interval"
+                                    className="inline-flex items-center gap-0.5 rounded-full border border-[var(--apple-separator-subtle)] bg-[var(--apple-bg-secondary)]/80 p-0.5"
+                                  >
+                                    <span className="pl-2 pr-1 text-[10.5px] font-medium text-[var(--apple-label-tertiary)]">
+                                      Speed
+                                    </span>
+                                    {([500, 800, 1200, 1600, 2000] as const).map((ms) => (
+                                      <button
+                                        key={ms}
+                                        type="button"
+                                        onClick={() => {
+                                          playTick();
+                                          setTypographyIntervalMs(ms);
+                                        }}
+                                        aria-pressed={typographyIntervalMs === ms}
+                                        className={`cursor-pointer rounded-full px-2 py-0.5 text-[10.5px] font-medium transition-colors ${
+                                          typographyIntervalMs === ms
+                                            ? 'bg-[var(--apple-surface-elevated)] text-[var(--apple-label-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.08)]'
+                                            : 'text-[var(--apple-label-tertiary)] hover:text-[var(--apple-label-primary)]'
+                                        }`}
+                                      >
+                                        {(ms / 1000).toFixed(1)}s
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          }
+                          return renderBrandGalleryFigure(item);
+                        })}
+                      </div>
+                    ) : (
+                      <div
+                        className={
+                          project.solution.gallery.length === 1
+                            ? 'grid grid-cols-1 gap-5'
+                            : 'grid grid-cols-1 gap-5 sm:grid-cols-2'
+                        }
+                      >
+                        {project.solution.gallery.map((item) => {
+                          const lbIdx = getLightboxIndexForSrc(item.src);
+                          return (
+                            <figure key={item.id}>
+                              <div className="group relative">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    playTap();
+                                    setLightboxIndex(lbIdx);
+                                  }}
+                                  aria-label={`Inspect ${item.alt} full screen`}
+                                  className="cursor-magnifier group relative block w-full overflow-hidden rounded-[20px] bg-[var(--apple-bg-secondary)] text-left ring-1 ring-inset ring-black/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--apple-bg)] dark:ring-white/[0.07]"
                                 >
-                                  <ZoomIn size={13.5} strokeWidth={1.75} />
-                                </span>
-                              </button>
-                              <LikeButton
-                                id={`media:${project.slug}:gallery:${item.id}`}
-                                variant="overlay"
-                                ariaLabel={`Like ${item.alt}`}
-                                className="absolute bottom-3.5 right-3.5 z-10 print:hidden"
-                              />
-                            </div>
-                            <figcaption className="mt-2.5 truncate text-[12px] font-normal leading-[1.35] tracking-[-0.005em] text-[var(--apple-label-tertiary)] opacity-75">
-                              {item.caption}
-                            </figcaption>
-                          </figure>
-                        );
-                      })}
-                    </div>
+                                  <div
+                                    className={
+                                      item.aspect === '16:9'
+                                        ? 'aspect-[16/9] w-full overflow-hidden'
+                                        : 'aspect-[4/3] w-full overflow-hidden'
+                                    }
+                                  >
+                                    <img
+                                      src={item.src}
+                                      alt={item.alt}
+                                      width={coverDims.width}
+                                      height={coverDims.height}
+                                      loading="lazy"
+                                      decoding="async"
+                                      referrerPolicy="no-referrer"
+                                      className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.018]"
+                                    />
+                                  </div>
+                                  <span
+                                    aria-hidden="true"
+                                    className="pointer-events-none absolute right-3.5 top-3.5 inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.16] bg-black/45 text-white/90 opacity-75 backdrop-blur-md transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-active:scale-95 sm:-translate-y-1 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-visible:translate-y-0 sm:group-focus-visible:opacity-100 print:hidden"
+                                  >
+                                    <ZoomIn size={13.5} strokeWidth={1.75} />
+                                  </span>
+                                </button>
+                                <LikeButton
+                                  id={`media:${project.slug}:gallery:${item.id}`}
+                                  variant="overlay"
+                                  ariaLabel={`Like ${item.alt}`}
+                                  className="absolute bottom-3.5 right-3.5 z-10 print:hidden"
+                                />
+                              </div>
+                              <figcaption className="mt-2.5 truncate text-[12px] font-normal leading-[1.35] tracking-[-0.005em] text-[var(--apple-label-tertiary)] opacity-75">
+                                {item.caption}
+                              </figcaption>
+                            </figure>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -1623,7 +1987,7 @@ export function CaseStudyPage({
                   )}
 
                   {/* Unified end-of-reading appreciation & share band */}
-                  <CaseStudyShareBar project={project} />
+                  <CaseStudyShareBar project={project} onNavigate={onNavigate} />
                 </>
               )}
             </div>
@@ -1663,7 +2027,7 @@ export function CaseStudyPage({
           >
             {/* 4 Full-Width Studio Product Mockups */}
             <div>
-              <div className="mx-auto mb-6 max-w-[1160px] px-5 sm:px-8">
+              <div className="mx-auto mb-6 max-w-[1320px] px-5 sm:px-8">
                 <div
                   className={
                     usesSidebarColumn
@@ -1737,7 +2101,7 @@ export function CaseStudyPage({
 
             {/* Full-Width Single Bento Grid (4 Tiles, No Outer Gray Container) */}
             <div>
-              <div className="mx-auto mb-6 max-w-[1160px] px-5 sm:px-8">
+              <div className="mx-auto mb-6 max-w-[1320px] px-5 sm:px-8">
                 <div
                   className={
                     usesSidebarColumn
@@ -1821,7 +2185,7 @@ export function CaseStudyPage({
           </section>
 
           {/* Resumed Editorial Closing Band (07 Reflections, Share, Testimonials, Related) */}
-          <div className="mx-auto max-w-[1160px] px-5 pb-32 pt-20 sm:px-8">
+          <div className="mx-auto max-w-[1320px] px-5 pb-32 pt-20 sm:px-8">
             <div
               className={
                 usesSidebarColumn

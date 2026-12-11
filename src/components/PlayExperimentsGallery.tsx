@@ -508,7 +508,7 @@ export function PlayExperimentsGallery({
       className={className}
     >
       {showIterationPicker && (
-        <div className="mx-auto mb-4 flex max-w-[1160px] items-center justify-end gap-1.5 px-1">
+        <div className="mx-auto mb-4 flex max-w-[1320px] items-center justify-end gap-1.5 px-1">
           <span className="mr-1 text-[11px] font-medium text-[var(--apple-label-tertiary)]">
             Grid hover:
           </span>

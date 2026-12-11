@@ -150,7 +150,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
 
       {/* Hero Section — Compact Left-Aligned Designer Intro */}
       <section className="relative z-10">
-        <div className="mx-auto max-w-[1160px] px-5 pb-16 pt-10 text-left sm:px-8 sm:pb-24 sm:pt-14">
+        <div className="mx-auto max-w-[1320px] px-5 pb-16 pt-10 text-left sm:px-8 sm:pb-24 sm:pt-14">
           <h1 className="type-display max-w-[23ch] !font-medium !text-[#0A0A0B] dark:!text-[#FAF8F6]">
             <WarpTextHeading
               as="span"
@@ -188,7 +188,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
             />
           </h1>
 
-          <div className="mt-4">
+          <div className="mt-2.5">
             <motion.p
               initial={prefersReducedMotion || enteredViaHalo ? false : { opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -197,7 +197,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 delay: prefersReducedMotion || enteredViaHalo ? 0 : 0.14,
                 ease: EASE_APPLE,
               }}
-              className="type-lead max-w-none !text-[#141416] dark:!text-[#ECE8E0]"
+              className="type-lead max-w-none !text-[#52525B] dark:!text-[#9E9EA8]"
             >
               {SITE_CONFIG.hero.intro}
             </motion.p>
@@ -228,7 +228,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
         aria-labelledby="about-preview-heading"
         className="relative z-20 overflow-visible bg-[var(--apple-bg)] py-24 sm:py-32"
       >
-        <div className="mx-auto grid max-w-[1160px] grid-cols-1 items-center gap-12 px-5 sm:px-8 lg:grid-cols-12 lg:gap-12">
+        <div className="mx-auto grid max-w-[1320px] grid-cols-1 items-center gap-12 px-5 sm:px-8 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-7">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:gap-6">
               <DesignerPortrait className="w-[136px] shrink-0 rounded-[14px] sm:w-[152px]" />
@@ -312,7 +312,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
         aria-labelledby="home-experiments-heading"
         className="bg-[var(--apple-bg)] py-20 sm:py-24"
       >
-        <div className="mx-auto max-w-[1160px] px-5 sm:px-8">
+        <div className="mx-auto max-w-[1320px] px-5 sm:px-8">
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="type-eyebrow text-[var(--apple-label-secondary)]">

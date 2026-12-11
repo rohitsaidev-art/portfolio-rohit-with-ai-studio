@@ -304,7 +304,7 @@ export function TocLabPage({
             : 'bg-[var(--apple-bg-secondary)] pb-14 pt-12 sm:pb-16 sm:pt-16'
         }
       >
-        <div className={embedded ? '' : 'mx-auto max-w-[1160px] px-5 sm:px-8'}>
+        <div className={embedded ? '' : 'mx-auto max-w-[1320px] px-5 sm:px-8'}>
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -561,7 +561,7 @@ export function TocLabPage({
         className={
           embedded
             ? 'pb-20 pt-10'
-            : 'mx-auto max-w-[1160px] px-5 pb-32 pt-12 sm:px-8 sm:pt-16'
+            : 'mx-auto max-w-[1320px] px-5 pb-32 pt-12 sm:px-8 sm:pt-16'
         }
       >
         {/* Reusable Apple HIG AudioPlayer synced with the live TOC sandbox */}

@@ -258,7 +258,7 @@ export function Footer({ onNavigate, onOpenColophon, onOpenResume }: FooterProps
 
   return (
     <footer className="overflow-x-clip bg-[var(--apple-bg-secondary)] print:hidden">
-      <div className="mx-auto max-w-[1160px] px-5 py-14 sm:px-8 sm:py-16">
+      <div className="mx-auto max-w-[1320px] px-5 py-14 sm:px-8 sm:py-16">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-center lg:gap-10">
           {/* Left Editorial Column: Identity, Navigation, Direct Contact */}
           <div className="flex flex-col justify-between gap-9 lg:col-span-7 lg:py-2">

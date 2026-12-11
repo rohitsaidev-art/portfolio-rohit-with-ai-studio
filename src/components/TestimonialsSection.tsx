@@ -78,7 +78,7 @@ export function TestimonialsSection({
           : 'bg-[var(--apple-bg)] py-24 sm:py-32'
       }
     >
-      <div className={workshopPreview ? '' : 'mx-auto max-w-[1160px] px-5 sm:px-8'}>
+      <div className={workshopPreview ? '' : 'mx-auto max-w-[1320px] px-5 sm:px-8'}>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="type-eyebrow text-[var(--apple-label-secondary)]">

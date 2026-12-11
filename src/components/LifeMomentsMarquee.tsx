@@ -566,7 +566,7 @@ export function LifeMomentsMarquee({
       aria-label="Life, travel, and community moments"
       className="relative overflow-hidden bg-[var(--apple-bg)] pb-16 pt-8 sm:pb-20 sm:pt-12"
     >
-      <div className="mx-auto mb-4 flex max-w-[1160px] flex-wrap items-end justify-between gap-3 px-5 sm:px-8">
+      <div className="mx-auto mb-4 flex max-w-[1320px] flex-wrap items-end justify-between gap-3 px-5 sm:px-8">
         <div>
           <p className="type-eyebrow text-[var(--apple-label-secondary)]">
             Life Outside Work

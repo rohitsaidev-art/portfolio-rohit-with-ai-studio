@@ -623,12 +623,12 @@ export function FlexCarouselLabPage({
 
   const innerShell = embedded
     ? 'w-full'
-    : 'mx-auto max-w-[1160px] px-5 sm:px-8';
+    : 'mx-auto max-w-[1320px] px-5 sm:px-8';
 
   return (
     <div className={embedded ? 'pb-6' : 'bg-[var(--apple-bg)] pb-24'}>
       {/* Compact Header + Tab Switcher */}
-      <section className={embedded ? 'w-full' : 'mx-auto max-w-[1160px] px-5 pt-10 sm:px-8 sm:pt-12'}>
+      <section className={embedded ? 'w-full' : 'mx-auto max-w-[1320px] px-5 pt-10 sm:px-8 sm:pt-12'}>
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}

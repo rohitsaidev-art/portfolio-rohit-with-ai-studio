@@ -113,7 +113,7 @@ export function ContactPage() {
 
   return (
     <div className="bg-[var(--apple-bg-secondary)]">
-      <section className="mx-auto max-w-[1160px] px-5 pb-28 pt-12 sm:px-8 sm:pt-16">
+      <section className="mx-auto max-w-[1320px] px-5 pb-28 pt-12 sm:px-8 sm:pt-16">
         <div>
           <p className="type-eyebrow text-[var(--apple-link)]">
             Contact
