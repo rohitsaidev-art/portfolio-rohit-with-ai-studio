@@ -469,7 +469,7 @@ export const PROJECTS: CaseStudyProject[] = [
         },
         {
           id: 'stallsync-logo-concept-reveal',
-          src: '/src/assets/images/stallsync-logo-concept-reveal-v2.png',
+          src: '/src/assets/images/stallsync-logo-concept-reveal-v4.jpg',
           alt: 'StallSync logomark concept reveal showing geometric form origins',
           caption: 'Logo concept reveal',
           aspect: '16:9',
@@ -538,11 +538,25 @@ export const PROJECTS: CaseStudyProject[] = [
           aspect: '4:3',
         },
         {
-          id: 'stallsync-festive-icons',
-          src: '/src/assets/images/stallsync-festive-icons.png',
-          alt: 'StallSync festive market and seasonal event icon designs',
-          caption: 'Festive icon designs',
-          aspect: '16:9',
+          id: 'stallsync-festive-icons-idea',
+          src: '/src/assets/images/stallsync-festive-icons-idea-v3.jpg',
+          alt: 'StallSync festive icons concept exploration',
+          caption: 'Festive icons concept',
+          aspect: '4:3',
+        },
+        {
+          id: 'stallsync-pattern-1',
+          src: '/src/assets/images/stallsync-pattern-1.jpg',
+          alt: 'StallSync brand geometric pattern repeat',
+          caption: 'Brand pattern system',
+          aspect: '4:3',
+        },
+        {
+          id: 'stallsync-pattern-2',
+          src: '/src/assets/images/stallsync-pattern-2.jpg',
+          alt: 'StallSync secondary brand pattern repeat',
+          caption: 'Secondary pattern system',
+          aspect: '4:3',
         },
         {
           id: 'stallsync-favicon-mockup',
@@ -577,6 +591,13 @@ export const PROJECTS: CaseStudyProject[] = [
           src: '/src/assets/images/stallsync-cap-in-use.jpg',
           alt: 'StallSync embroidered cap worn outdoors at market stall',
           caption: 'Cap merchandise in use',
+          aspect: '4:3',
+        },
+        {
+          id: 'stallsync-business-card-1',
+          src: '/src/assets/images/stallsync-business-card-1.png',
+          alt: 'StallSync dark green and cream business card mockup',
+          caption: 'Business card mockup',
           aspect: '4:3',
         },
         {

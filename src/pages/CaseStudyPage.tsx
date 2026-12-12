@@ -1669,9 +1669,47 @@ export function CaseStudyPage({
                             item.id === 'stallsync-logo-bento-alt' ||
                             item.id === 'stallsync-vector-logo-gif' ||
                             item.id === 'stallsync-cap-merch-2' ||
-                            item.id === 'stallsync-cap-in-use'
+                            item.id === 'stallsync-cap-in-use' ||
+                            item.id === 'stallsync-pattern-2'
                           ) {
                             return null;
+                          }
+                          if (item.id === 'stallsync-business-card-1') {
+                            return (
+                              <div
+                                key="stallsync-business-card-pair"
+                                className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+                              >
+                                {renderBrandGalleryFigure(item)}
+                                {renderBrandGalleryFigure({
+                                  ...item,
+                                  id: `${item.id}-repeat`,
+                                })}
+                              </div>
+                            );
+                          }
+                          if (item.id === 'stallsync-pattern-1') {
+                            const pattern2Item = project.solution.gallery.find(
+                              (g) => g.id === 'stallsync-pattern-2',
+                            );
+                            return (
+                              <div
+                                key="stallsync-pattern-pair"
+                                className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+                              >
+                                {renderBrandGalleryFigure(item, {
+                                  figureClassName: 'aspect-[3/4]',
+                                  imageClassName: 'block h-full w-full object-cover object-center',
+                                  fillContainer: true,
+                                })}
+                                {pattern2Item &&
+                                  renderBrandGalleryFigure(pattern2Item, {
+                                    figureClassName: 'aspect-[3/4]',
+                                    imageClassName: 'block h-full w-full object-cover object-center',
+                                    fillContainer: true,
+                                  })}
+                              </div>
+                            );
                           }
                           if (item.id === 'stallsync-cap-merch') {
                             const cap2Item = project.solution.gallery.find(
