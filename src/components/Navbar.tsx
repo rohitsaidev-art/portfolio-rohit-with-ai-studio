@@ -16,6 +16,7 @@ interface NavbarProps {
   onPrefetchRoute?: (path: string) => void;
   onOpenCommandPalette: () => void;
   onOpenResume?: () => void;
+  autoHideOnScroll?: boolean;
 }
 
 interface HoverPillGeometry {
@@ -31,8 +32,11 @@ export function Navbar({
   onPrefetchRoute,
   onOpenCommandPalette,
   onOpenResume,
+  autoHideOnScroll = false,
 }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [isNavHidden, setIsNavHidden] = useState(false);
+  const lastScrollYRef = useRef(0);
   const [emailCopied, setEmailCopied] = useState(false);
   const [avatarShape, setAvatarShape] = useState<'squircle' | 'circle'>('squircle');
   const [emailHovered, setEmailHovered] = useState(false);
@@ -79,6 +83,71 @@ export function Navbar({
   }, [route.page]);
 
   useEffect(() => {
+    if (!autoHideOnScroll || mobileOpen) {
+      setIsNavHidden(false);
+      document.documentElement.style.setProperty('--v2-nav-offset', '64px');
+      return;
+    }
+
+    lastScrollYRef.current = window.scrollY;
+    let hiddenState = false;
+    let directionAccum = 0;
+    let rafId: number | null = null;
+
+    const setHidden = (next: boolean) => {
+      if (hiddenState === next) return;
+      hiddenState = next;
+      setIsNavHidden(next);
+      document.documentElement.style.setProperty('--v2-nav-offset', next ? '0px' : '64px');
+    };
+
+    const updateNavVisibility = () => {
+      rafId = null;
+      const currentY = Math.max(0, window.scrollY);
+      const delta = currentY - lastScrollYRef.current;
+      lastScrollYRef.current = currentY;
+
+      if (currentY < 96) {
+        directionAccum = 0;
+        setHidden(false);
+        return;
+      }
+
+      if (delta === 0) return;
+
+      // Reset accumulated delta on direction reversal so trackpad inertia doesn't jitter
+      if ((delta > 0 && directionAccum < 0) || (delta < 0 && directionAccum > 0)) {
+        directionAccum = 0;
+      }
+      directionAccum += delta;
+
+      if (directionAccum > 22) {
+        directionAccum = 0;
+        setHidden(true);
+      } else if (directionAccum < -14) {
+        directionAccum = 0;
+        setHidden(false);
+      }
+    };
+
+    const handleScroll = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(updateNavVisibility);
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      document.documentElement.style.removeProperty('--v2-nav-offset');
+    };
+  }, [autoHideOnScroll, mobileOpen]);
+
+  useEffect(() => {
+    if (autoHideOnScroll) {
+      setScrollGlassOpacity(1);
+      return;
+    }
     const syncScroll = () => {
       const t = Math.min(1, Math.max(0, window.scrollY / 88));
       const eased = 1 - (1 - t) * (1 - t);
@@ -87,7 +156,7 @@ export function Navbar({
     syncScroll();
     window.addEventListener('scroll', syncScroll, { passive: true });
     return () => window.removeEventListener('scroll', syncScroll);
-  }, []);
+  }, [autoHideOnScroll]);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -188,14 +257,27 @@ export function Navbar({
     <header
       data-sticky-nav="true"
       data-focus-chrome="true"
-      className="editorial-nav-surface sticky top-0 z-40 print:hidden"
+      style={
+        autoHideOnScroll
+          ? {
+              transform: isNavHidden ? 'translate3d(0, -100%, 0)' : 'translate3d(0, 0, 0)',
+            }
+          : undefined
+      }
+      className={`editorial-nav-surface sticky top-0 z-40 transition-transform duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform print:hidden ${
+        autoHideOnScroll && isNavHidden ? 'pointer-events-none' : ''
+      } ${route.page === 'stallsync-brand-v2' ? 'v2-clean-brand-type' : ''}`}
     >
       <div
         aria-hidden="true"
         style={{ opacity: scrollGlassOpacity }}
         className="editorial-nav-glass pointer-events-none absolute inset-0 -z-10"
       />
-      <div className="relative mx-auto flex h-[64px] max-w-[1320px] items-center justify-between gap-4 px-5 sm:px-8">
+      <div
+        className={`relative mx-auto flex h-[64px] items-center justify-between gap-4 px-5 sm:px-8 ${
+          route.page === 'stallsync-brand-v2' ? 'max-w-[1440px]' : 'max-w-[1320px]'
+        }`}
+      >
         {/* Left Group: Avatar + Wordmark + Mindfully Spaced Primary Navigation */}
         <div className="flex shrink-0 items-center gap-6 lg:gap-8">
           <div className="inline-flex shrink-0 items-center gap-2.5 whitespace-nowrap">

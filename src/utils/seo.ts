@@ -156,6 +156,37 @@ export function resolveRouteSeo(options: {
     };
   }
 
+  // 2b. StallSync Brand Identity V2 Working Redesign
+  if (route.page === 'stallsync-brand-v2') {
+    const path = '/work/stallsync-brand-v2';
+    const canonicalUrl = buildAbsoluteUrl(origin, path);
+    const ogImage = buildAbsoluteUrl(
+      origin,
+      '/src/assets/images/stallsync-brand-hero.jpg',
+    );
+    return {
+      title: `Visual Identity for StallSync | ${SITE_CONFIG.name}`,
+      description:
+        'Brand identity case study for StallSync, uniting outdoor event organizers and independent makers through photography, geometry, and tactile craft.',
+      canonicalPath: path,
+      canonicalUrl,
+      robots: 'noindex, follow',
+      ogType: 'article',
+      ogImage,
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'CreativeWork',
+        name: 'StallSync Brand Identity',
+        headline: 'Visual Identity for StallSync',
+        url: canonicalUrl,
+        image: ogImage,
+        dateCreated: '2026',
+        genre: 'Brand Design',
+        author: buildPersonSchema(origin),
+      },
+    };
+  }
+
   // 4. Notes Index — noindex while all essays are unpublished working drafts
   if (route.page === 'notes') {
     const hasPublishedNotes = notes.some((item) => item.status === 'published');

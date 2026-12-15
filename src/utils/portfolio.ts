@@ -17,6 +17,7 @@ export type RouteMatch =
   | { page: 'work' }
   | { page: 'about' }
   | { page: 'contact' }
+  | { page: 'stallsync-brand-v2' }
   | { page: 'case-study'; slug: string }
   | { page: 'notes' }
   | { page: 'garden-v2' }
@@ -189,6 +190,10 @@ export function parseRoute(pathname: string): RouteMatch {
 
   if (normalized === '/flex-carousel' || normalized === '/carousel-lab') {
     return { page: 'design-system', section: 'carousel-lab' };
+  }
+
+  if (normalized === '/work/stallsync-brand-v2') {
+    return { page: 'stallsync-brand-v2' };
   }
 
   const workMatch = normalized.match(/^\/work\/([a-z0-9-]+)$/i);

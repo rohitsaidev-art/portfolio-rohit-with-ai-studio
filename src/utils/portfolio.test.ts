@@ -6,6 +6,10 @@ import { PROJECTS } from '../data/projects';
 import { JOURNAL_NOTES, NOTE_TOPICS } from '../data/notes';
 import { SITE_CONFIG } from '../data/site';
 import {
+  STALLSYNC_V2_ASSETS,
+  STALLSYNC_V2_META,
+} from '../data/stallsyncBrandV2';
+import {
   VERIFIED_TESTIMONIALS,
   getVerifiedTestimonials,
 } from '../data/testimonials';
@@ -2542,6 +2546,64 @@ test('Cloud Atlas: 8 presets (incl. Portfolio Default), 21+ prop bounds clamping
   assert.ok(r > 0.42 && r < 0.44);
   assert.ok(g > 0.35 && g < 0.37);
   assert.ok(b > 0.74 && b < 0.76);
+});
+
+test('StallSync Brand V2 route & SEO resolve independently without altering original /work/stallsync-brand', () => {
+  const v2Route = parseRoute('/work/stallsync-brand-v2');
+  assert.deepEqual(v2Route, { page: 'stallsync-brand-v2' });
+
+  const originalRoute = parseRoute('/work/stallsync-brand');
+  assert.deepEqual(originalRoute, { page: 'case-study', slug: 'stallsync-brand' });
+  assert.ok(getProjectBySlug(PROJECTS, 'stallsync-brand'));
+  assert.equal(getProjectBySlug(PROJECTS, 'stallsync-brand-v2'), undefined);
+
+  const seo = resolveRouteSeo({
+    route: v2Route,
+    notes: JOURNAL_NOTES,
+    origin: 'https://rohitsai.design',
+  });
+  assert.equal(seo.canonicalPath, '/work/stallsync-brand-v2');
+  assert.equal(seo.robots, 'noindex, follow');
+  assert.ok(seo.title.includes('Visual Identity for StallSync'));
+
+  // Verify every curated asset referenced by V2 exists on disk
+  const rootDir = path.resolve(import.meta.dirname, '../..');
+  const mediaPaths = [
+    STALLSYNC_V2_META.cover.src,
+    ...STALLSYNC_V2_ASSETS.typographyFrames,
+    STALLSYNC_V2_ASSETS.conceptReveal.src,
+    STALLSYNC_V2_ASSETS.logoGrid.src,
+    STALLSYNC_V2_ASSETS.vectorMotionGif.src,
+    STALLSYNC_V2_ASSETS.lockupMatrix.src,
+    STALLSYNC_V2_ASSETS.lockupPrimary.src,
+    STALLSYNC_V2_ASSETS.lockupAlt.src,
+    STALLSYNC_V2_ASSETS.lockupTagline.src,
+    STALLSYNC_V2_ASSETS.lockupVertical.src,
+    STALLSYNC_V2_ASSETS.typographySpecimen.src,
+    STALLSYNC_V2_ASSETS.typographyMotion.src,
+    STALLSYNC_V2_ASSETS.patternCanopy.src,
+    STALLSYNC_V2_ASSETS.patternDiamond.src,
+    STALLSYNC_V2_ASSETS.appIconTile.src,
+    STALLSYNC_V2_ASSETS.appIconDock.src,
+    STALLSYNC_V2_ASSETS.appDrawerMobile.src,
+    STALLSYNC_V2_ASSETS.browserFavicon.src,
+    STALLSYNC_V2_ASSETS.festiveIcons.src,
+    STALLSYNC_V2_ASSETS.capCrown.src,
+    STALLSYNC_V2_ASSETS.capHardware.src,
+    STALLSYNC_V2_ASSETS.capInUse.src,
+    STALLSYNC_V2_ASSETS.businessCards.src,
+    STALLSYNC_V2_ASSETS.organizerPush.src,
+    STALLSYNC_V2_ASSETS.campaignHost.src,
+    STALLSYNC_V2_ASSETS.campaignVendor.src,
+  ];
+  for (const src of mediaPaths) {
+    const filePath = path.join(rootDir, src.replace(/^\//, ''));
+    assert.equal(
+      fs.existsSync(filePath),
+      true,
+      `Missing StallSync V2 image on disk: ${src}`,
+    );
+  }
 });
 
 

@@ -174,16 +174,44 @@ export function WorkPage({ onNavigate }: WorkPageProps) {
     );
   };
 
+  const workArchiveProjects = useMemo(() => {
+    const brandStudy = PROJECTS.find((p) => p.slug === 'stallsync-brand');
+    if (!brandStudy) return PROJECTS;
+    const brandV2Card: CaseStudyProject = {
+      ...brandStudy,
+      slug: 'stallsync-brand-v2',
+      title: 'StallSync Brand V2',
+      tagline:
+        'Art-directed brand identity case study pairing daylight photography, geometric mark craft, and tactile collateral.',
+      caseStudyByline:
+        'Visual identity and brand system for StallSync — art-directed editorial case study.',
+      coverImage: '/src/assets/images/stallsync-bring-to-life.jpg',
+      coverAlt:
+        'Event organizer smiling alongside a stall owner surrounded by woven goods under canopy sunlight with the tagline Bring your market to life',
+      coverCaption: 'Brand identity V2',
+      cardCategories: ['Brand'],
+      tags: ['Brand'],
+      category: 'Brand Identity',
+      filterGroup: 'brand-identity',
+    };
+    const brandIndex = PROJECTS.findIndex((p) => p.slug === 'stallsync-brand');
+    return [
+      ...PROJECTS.slice(0, brandIndex + 1),
+      brandV2Card,
+      ...PROJECTS.slice(brandIndex + 1),
+    ];
+  }, []);
+
   const visibleProjects = useMemo(
     () =>
       activeFilter === 'experiments'
         ? []
-        : queryProjects(PROJECTS, {
+        : queryProjects(workArchiveProjects, {
             filter: activeFilter,
             searchQuery: '',
             sort: sortBy,
           }),
-    [activeFilter, sortBy],
+    [activeFilter, sortBy, workArchiveProjects],
   );
 
   const activeFilterLabel =

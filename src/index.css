@@ -656,7 +656,8 @@ html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  font-feature-settings: 'kern' 1, 'liga' 1, 'cv05' 1;
+  font-feature-settings: 'kern' 1, 'liga' 1, 'cv05' 0;
+  font-variation-settings: 'opsz' 32;
 }
 
 /* Never let browser View Transition overlays swallow clicks or hover cursors */
@@ -2862,6 +2863,78 @@ html[data-reader-focus='true'] [data-focus-chrome='true']:focus-within {
   .life-marquee-track-right {
     animation: none;
   }
+}
+
+/* StallSync Brand V2 — GPU-composited LilyLink bottom-to-top clip-path + scale reveal */
+.v2-lily-frame {
+  clip-path: inset(100% 0% 0% 0% round var(--v2-radius, 6px));
+  will-change: clip-path;
+}
+
+.v2-lily-frame[data-revealed='true'] {
+  animation: v2LilyClipReveal 0.85s cubic-bezier(0.76, 0, 0.24, 1) var(--v2-delay, 0ms) forwards;
+}
+
+.v2-lily-media {
+  transform: scale3d(1.06, 1.06, 1);
+  will-change: transform;
+}
+
+.v2-lily-frame[data-revealed='true'] .v2-lily-media {
+  animation: v2LilyScaleSettle 0.85s cubic-bezier(0.76, 0, 0.24, 1) var(--v2-delay, 0ms) forwards;
+}
+
+.v2-lily-frame[data-priority='true'],
+.v2-lily-frame[data-priority='true'] .v2-lily-media {
+  clip-path: inset(0% 0% 0% 0% round var(--v2-radius, 6px));
+  transform: none;
+  animation: none;
+  will-change: auto;
+}
+
+@keyframes v2LilyClipReveal {
+  0% {
+    clip-path: inset(100% 0% 0% 0% round var(--v2-radius, 6px));
+  }
+  100% {
+    clip-path: inset(0% 0% 0% 0% round var(--v2-radius, 6px));
+  }
+}
+
+@keyframes v2LilyScaleSettle {
+  0% {
+    transform: scale3d(1.06, 1.06, 1);
+  }
+  100% {
+    transform: scale3d(1, 1, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v2-lily-frame,
+  .v2-lily-frame[data-revealed='true'] {
+    clip-path: inset(0% 0% 0% 0% round var(--v2-radius, 6px));
+    animation: none;
+    will-change: auto;
+  }
+
+  .v2-lily-media,
+  .v2-lily-frame[data-revealed='true'] .v2-lily-media {
+    transform: none;
+    animation: none;
+    will-change: auto;
+  }
+}
+
+/* Disable Apple SF Pro OpenType cv05 ("Seriffed Capital I") on V2 brand case study */
+.v2-clean-brand-type,
+.v2-clean-brand-type * {
+  font-feature-settings: 'kern' 1, 'liga' 1, 'cv05' 0;
+}
+
+/* Remove top navbar bottom hairline divider on V2 brand case study */
+.v2-clean-brand-type .editorial-nav-glass {
+  box-shadow: none;
 }
 
 
