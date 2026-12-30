@@ -126,6 +126,11 @@ const stallsyncBrandV2Route = createPreloadableLazy(() =>
     default: m.StallSyncBrandV2Page,
   })),
 );
+const v2Route = createPreloadableLazy(() =>
+  import('./pages/V2Page').then((m) => ({
+    default: m.V2Page,
+  })),
+);
 
 const WorkPage = workRoute.Component;
 const CaseStudyPage = caseStudyRoute.Component;
@@ -137,6 +142,7 @@ const ContactPage = contactRoute.Component;
 const DesignWorkshopPage = designWorkshopRoute.Component;
 const FlexCarouselLabPage = flexCarouselLabRoute.Component;
 const StallSyncBrandV2Page = stallsyncBrandV2Route.Component;
+const V2Page = v2Route.Component;
 
 function preloadRouteChunk(match: RouteMatch): Promise<void> {
   switch (match.page) {
@@ -160,6 +166,10 @@ function preloadRouteChunk(match: RouteMatch): Promise<void> {
       return flexCarouselLabRoute.preload();
     case 'stallsync-brand-v2':
       return stallsyncBrandV2Route.preload();
+    case 'v2':
+    case 'v2-about':
+    case 'v2-stallsync-brand':
+      return v2Route.preload();
     default:
       return Promise.resolve();
   }
@@ -187,6 +197,10 @@ function isRouteChunkLoaded(match: RouteMatch): boolean {
       return flexCarouselLabRoute.isLoaded();
     case 'stallsync-brand-v2':
       return stallsyncBrandV2Route.isLoaded();
+    case 'v2':
+    case 'v2-about':
+    case 'v2-stallsync-brand':
+      return v2Route.isLoaded();
     default:
       return true;
   }
@@ -733,19 +747,29 @@ export default function App() {
           {routeAnnouncement}
         </div>
 
-        <Navbar
-          route={route}
-          onNavigate={navigate}
-          onPrefetchRoute={prefetchRouteByPath}
-          onOpenCommandPalette={openCommandPalette}
-          onOpenResume={openResume}
-          autoHideOnScroll={route.page === 'stallsync-brand-v2'}
-        />
+        {route.page !== 'v2' &&
+          route.page !== 'v2-about' &&
+          route.page !== 'v2-stallsync-brand' && (
+          <Navbar
+            route={route}
+            onNavigate={navigate}
+            onPrefetchRoute={prefetchRouteByPath}
+            onOpenCommandPalette={openCommandPalette}
+            onOpenResume={openResume}
+            autoHideOnScroll={route.page === 'stallsync-brand-v2'}
+          />
+        )}
 
         <main
           id="main-content"
           tabIndex={-1}
-          className="relative min-h-[calc(100dvh-64px)] flex-1 scroll-mt-[var(--scroll-offset-header)] focus:outline-none"
+          className={
+            route.page === 'v2' ||
+            route.page === 'v2-about' ||
+            route.page === 'v2-stallsync-brand'
+              ? 'relative min-h-screen flex-1 focus:outline-none'
+              : 'relative min-h-[calc(100dvh-64px)] flex-1 scroll-mt-[var(--scroll-offset-header)] focus:outline-none'
+          }
         >
           <motion.div
             key={routeKey}
@@ -789,6 +813,21 @@ export default function App() {
                   />
                 ) : route.page === 'flex-carousel' ? (
                   <FlexCarouselLabPage onNavigate={navigate} />
+                ) : route.page === 'v2' ||
+                  route.page === 'v2-about' ||
+                  route.page === 'v2-stallsync-brand' ? (
+                  <V2Page
+                    subpage={
+                      route.page === 'v2-stallsync-brand'
+                        ? 'stallsync-brand'
+                        : route.page === 'v2-about'
+                          ? 'about'
+                          : 'home'
+                    }
+                    tocVariant={tocVariant}
+                    onNavigate={navigate}
+                    onOpenResume={openResume}
+                  />
                 ) : route.page === 'stallsync-brand-v2' ? (
                   <StallSyncBrandV2Page
                     tocVariant={tocVariant}
@@ -842,11 +881,16 @@ export default function App() {
           onNavigate={navigate}
         />
 
-        <Footer
-          onNavigate={navigate}
-          onOpenColophon={openColophon}
-          onOpenResume={openResume}
-        />
+        {route.page !== 'v2' &&
+          route.page !== 'v2-about' &&
+          route.page !== 'v2-stallsync-brand' && (
+          <Footer
+            onNavigate={navigate}
+            onOpenColophon={openColophon}
+            onOpenResume={openResume}
+            isV2={false}
+          />
+        )}
       </div>
     </MotionConfig>
   );

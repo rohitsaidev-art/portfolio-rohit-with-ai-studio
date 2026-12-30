@@ -1,20 +1,22 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import { SITE_CONFIG } from '../data/site';
-import { playTick } from '../utils/soundEngine';
+import { playNavClick, playPrinterHover, playTick } from '../utils/soundEngine';
 import { showToast } from '../utils/toast';
 import { useResolvedTheme } from '../utils/useAppearance';
 import { useSoundEnabled } from '../utils/useSoundEnabled';
 import { Copier } from '../copier/Copier';
+import { ResumeLightbox } from './ResumeLightbox';
 import { AppleTooltip } from './AppleTooltip';
 import { CopyEmailButton } from './CopyEmailButton';
 import { AnimatedFileTextIcon } from './icons/AnimatedLucide';
-import { Info } from 'lucide-react';
+import Info from 'kubai-icons-react/line/icons/info';
 
 interface FooterProps {
   onNavigate: (path: string) => void;
   onOpenColophon: () => void;
   onOpenResume: () => void;
+  isV2?: boolean;
 }
 
 function SocialPlatformIcon({ label }: { label: string }) {
@@ -211,7 +213,7 @@ function SocialPlatformIcon({ label }: { label: string }) {
   );
 }
 
-function SocialLinksList({ className }: { className?: string }) {
+export function SocialLinksList({ className }: { className?: string }) {
   return (
     <ul
       aria-label="Social profiles"
@@ -225,6 +227,7 @@ function SocialLinksList({ className }: { className?: string }) {
               target="_blank"
               rel="noreferrer"
               aria-label={social.label}
+              data-v2-cursor-target="999"
               className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-transparent text-[var(--apple-label-secondary)] transition-[background-color,border-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-[var(--apple-separator)] hover:bg-[var(--apple-control-hover)] hover:text-[var(--apple-label-primary)] active:scale-[0.95] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--apple-blue)]"
             >
               <SocialPlatformIcon label={social.label} />
@@ -236,16 +239,37 @@ function SocialLinksList({ className }: { className?: string }) {
   );
 }
 
-export function Footer({ onNavigate, onOpenColophon, onOpenResume }: FooterProps) {
+type FooterVariant = 'split' | 'desk' | 'desk-tilt' | 'stage';
+
+const FOOTER_EXPLORE_LINKS = [
+  { label: 'Work', path: '/work' },
+  { label: 'About', path: '/about' },
+  { label: 'Play', path: '/play' },
+  { label: 'Design System', path: '/design-system' },
+] as const;
+
+export function Footer({
+  onNavigate,
+  onOpenColophon,
+  onOpenResume,
+  isV2 = false,
+}: FooterProps) {
   const [, setCopied] = useState(false);
   const [resumeHovered, setResumeHovered] = useState(false);
+  const [variant, setVariant] = useState<FooterVariant>('desk');
+  const [footerPadY, setFooterPadY] = useState<number>(36);
+  const [printerHovered, setPrinterHovered] = useState<boolean>(false);
+  const [lidOpenPct, setLidOpenPct] = useState<number>(0);
+  const [resumeLightboxOpen, setResumeLightboxOpen] = useState(false);
   const resolvedTheme = useResolvedTheme();
   const soundEnabled = useSoundEnabled();
 
-  const handleCopierCopied = (copiedValue: string) => {
+  const handleResumePrinted = () => {
     setCopied(true);
-    showToast({ message: `Copied ${copiedValue}`, tone: 'success' });
-    window.setTimeout(() => setCopied(false), 2200);
+    showToast({ message: 'Resume printed — click the slip to open', tone: 'success' });
+    window.setTimeout(() => {
+      setCopied(false);
+    }, 1800);
   };
 
   const handleLinkClick = (event: React.MouseEvent<HTMLAnchorElement>, path: string) => {
@@ -253,130 +277,227 @@ export function Footer({ onNavigate, onOpenColophon, onOpenResume }: FooterProps
       return;
     }
     event.preventDefault();
+    playNavClick();
     onNavigate(path);
   };
 
+  const renderResumeButton = () => (
+    <button
+      type="button"
+      onClick={() => {
+        playTick();
+        onOpenResume();
+      }}
+      onMouseEnter={() => setResumeHovered(true)}
+      onMouseLeave={() => setResumeHovered(false)}
+      aria-label="Open Resume"
+      className="apple-btn-tonal shrink-0 cursor-pointer whitespace-nowrap !px-4 !text-[14px] transition-[background-color,color,transform] duration-[300ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[var(--apple-control-tonal-hover)] active:scale-[0.96] sm:!text-[15px]"
+    >
+      <AnimatedFileTextIcon
+        size={14.5}
+        strokeWidth={1.75}
+        animate={resumeHovered}
+        className="text-[var(--apple-label-secondary)]"
+      />
+      <span>Resume</span>
+    </button>
+  );
+
   return (
-    <footer className="overflow-x-clip bg-[var(--apple-bg-secondary)] print:hidden">
-      <div className="mx-auto max-w-[1320px] px-5 py-14 sm:px-8 sm:py-16">
-        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-center lg:gap-10">
-          {/* Left Editorial Column: Identity, Navigation, Direct Contact */}
-          <div className="flex flex-col justify-between gap-9 lg:col-span-7 lg:py-2">
-            <div>
-              <a
-                href="/"
-                onClick={(e) => handleLinkClick(e, '/')}
-                className="apple-link font-display text-[20px] font-semibold tracking-[-0.026em] text-[var(--apple-label-primary)] hover:opacity-75"
+    <footer className="relative overflow-x-clip bg-[var(--apple-bg-secondary)] print:hidden">
+      {/* Upper white band behind top half of Desk printer so the white -> gray boundary bisects the printer cleanly */}
+      {variant === 'desk' && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[126px] bg-[var(--apple-bg)]"
+        />
+      )}
+      <div
+        className="relative z-10 mx-auto max-w-[1320px] px-5 sm:px-8"
+        style={{
+          paddingTop: `${Math.max(4, footerPadY)}px`,
+          paddingBottom: `${Math.max(18, Math.round(footerPadY * 0.78))}px`,
+        }}
+      >
+        {variant === 'desk' && (
+          <div className="relative flex flex-col items-center gap-6">
+            {/* Printer sitting directly astride the white-to-gray transition line */}
+            <div
+              onMouseEnter={() => {
+                setPrinterHovered(true);
+                playPrinterHover();
+              }}
+              onMouseLeave={() => setPrinterHovered(false)}
+              style={{ ['--cp-lid-angle' as string]: `${(lidOpenPct / 100) * 90}deg` }}
+              className="relative z-20 w-full max-w-[325px] -rotate-[5deg] drop-shadow-[0_22px_36px_rgba(0,0,0,0.16)] sm:max-w-[355px]"
+            >
+              {/* Prompt sitting above right edge with horizontally flipped curved arrow tucked closer */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none relative z-10 mb-[-42px] flex items-end justify-end gap-0.5 pr-4 select-none text-[var(--apple-label-secondary)]"
               >
-                {SITE_CONFIG.name}
-              </a>
-              <p className="font-display mt-2 max-w-[40ch] text-[15.5px] font-normal leading-[1.48] tracking-[-0.012em] text-[var(--apple-label-secondary)]">
-                {SITE_CONFIG.roleTitle}. {SITE_CONFIG.location}.
-              </p>
+                <div className="relative px-2.5 py-1.5">
+                  <svg
+                    viewBox="0 0 184 46"
+                    fill="none"
+                    className="pointer-events-none absolute -inset-x-2 -inset-y-1.5 h-[calc(100%+12px)] w-[calc(100%+16px)] text-[var(--apple-label-secondary)]"
+                    preserveAspectRatio="none"
+                  >
+                    <motion.path
+                      d="M34 9C74 2 152 3 171 17C185 27 166 40 124 42C76 44 20 39 9 27C1 18 14 9 48 7C66 6 82 7 92 9"
+                      stroke="currentColor"
+                      strokeWidth="1.55"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      initial={{ pathLength: 0, opacity: 0 }}
+                      animate={{
+                        pathLength: printerHovered ? 1 : 0,
+                        opacity: printerHovered ? 0.8 : 0,
+                      }}
+                      transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+                    />
+                  </svg>
+                  <p
+                    style={{ fontFamily: '"Gochi Hand", cursive' }}
+                    className="rotate-1 whitespace-nowrap text-[16.5px] leading-[1.05] tracking-[0.01em]"
+                  >
+                    Tap to print my resume
+                  </p>
+                </div>
+
+                <svg
+                  width="30"
+                  height="26"
+                  viewBox="0 0 34 28"
+                  fill="none"
+                  className="-ml-1 shrink-0 translate-y-2.5 -scale-x-100"
+                >
+                  <path
+                    d="M31 6.5C20 4.5 11.5 10 5 22"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d="M10.5 19.6L4.8 22.8L3 16.5"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </div>
+
+              <Copier
+                label="Resume"
+                value="Rohit Sai · Resume.pdf"
+                mark="JB·01 COPIER"
+                paperFormat="a4"
+                theme={resolvedTheme}
+                sound={soundEnabled}
+                haptics={true}
+                keepCopies={true}
+                onCopy={handleResumePrinted}
+                onSlipClick={() => setResumeLightboxOpen(true)}
+              />
+
+              <div
+                data-variant-control=""
+                className="mt-2 flex items-center justify-center gap-2 text-[11px] text-[var(--apple-label-tertiary)]"
+              >
+                <span>Lid open</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={lidOpenPct}
+                  onChange={(e) => setLidOpenPct(Number(e.target.value))}
+                  aria-label="Adjust printer lid opening percentage"
+                  className="w-24 cursor-pointer accent-[var(--apple-label-primary)]"
+                />
+                <span className="w-9 tabular-nums">{lidOpenPct}%</span>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-8 border-t border-[var(--apple-separator-subtle)] pt-8 sm:grid-cols-12">
-              {/* Site Navigation (including Contact & Design System) */}
-              <div className="sm:col-span-5">
-                <p className="type-caption text-[var(--apple-label-primary)]">
+            {/* Explore + Connect cleanly paired together below the printer */}
+            <div className="flex w-full flex-col items-center justify-between gap-6 pt-1 sm:flex-row">
+              <div className="flex flex-col items-center sm:items-start">
+                <p className="sr-only">
                   Explore
                 </p>
-                <ul className="type-footnote mt-3 flex flex-col gap-2.5 font-normal text-[var(--apple-label-secondary)]">
-                  <li>
-                    <a
-                      href="/work"
-                      onClick={(e) => handleLinkClick(e, '/work')}
-                      className="apple-link cursor-pointer hover:text-[var(--apple-label-primary)]"
-                    >
-                      Work
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      href="/about"
-                      onClick={(e) => handleLinkClick(e, '/about')}
-                      className="apple-link cursor-pointer hover:text-[var(--apple-label-primary)]"
-                    >
-                      About
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      href="/play"
-                      onClick={(e) => handleLinkClick(e, '/play')}
-                      className="apple-link cursor-pointer hover:text-[var(--apple-label-primary)]"
-                    >
-                      Play
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      href="/contact"
-                      onClick={(e) => handleLinkClick(e, '/contact')}
-                      className="apple-link cursor-pointer hover:text-[var(--apple-label-primary)]"
-                    >
-                      Contact
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      href="/design-system"
-                      onClick={(e) => handleLinkClick(e, '/design-system')}
-                      className="apple-link cursor-pointer hover:text-[var(--apple-label-primary)]"
-                    >
-                      Design System
-                    </a>
-                  </li>
+                <ul className="mt-2.5 flex flex-wrap items-center justify-center gap-x-7 gap-y-2 text-[15px] font-medium tracking-[-0.014em] text-[var(--apple-label-secondary)] sm:justify-start">
+                  {FOOTER_EXPLORE_LINKS.map((item) => (
+                    <li key={item.path}>
+                      <a
+                        href={item.path}
+                        onClick={(e) => handleLinkClick(e, item.path)}
+                        className="apple-link cursor-pointer hover:text-[var(--apple-label-primary)]"
+                      >
+                        {item.label}
+                      </a>
+                    </li>
+                  ))}
                 </ul>
               </div>
 
-              {/* Direct & Socials */}
-              <div className="sm:col-span-7">
-                <p className="type-caption text-[var(--apple-label-primary)]">
+              <div className="flex flex-col items-center sm:items-end">
+                <p className="sr-only">
                   Connect
                 </p>
-                <div className="mt-3 flex flex-wrap items-center gap-2.5">
+                <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2.5 sm:justify-end">
                   <CopyEmailButton />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playTick();
-                      onOpenResume();
-                    }}
-                    onMouseEnter={() => setResumeHovered(true)}
-                    onMouseLeave={() => setResumeHovered(false)}
-                    aria-label="Open Resume"
-                    className="apple-btn-tonal shrink-0 cursor-pointer whitespace-nowrap !px-4 !text-[14px] transition-[background-color,color,transform] duration-[300ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[var(--apple-control-tonal-hover)] active:scale-[0.96] sm:!text-[15px]"
-                  >
-                    <AnimatedFileTextIcon
-                      size={14.5}
-                      strokeWidth={1.75}
-                      animate={resumeHovered}
-                      className="text-[var(--apple-label-secondary)]"
-                    />
-                    <span>Resume</span>
-                  </button>
+                  {renderResumeButton()}
                 </div>
               </div>
             </div>
           </div>
+        )}
 
-          {/* Right Tactile Desk Column: JB·01 Interactive 3D Copier */}
-          <div className="flex flex-col items-center lg:col-span-5 lg:items-end">
-            <div className="relative w-full max-w-[330px] sm:max-w-[350px]">
+        {variant === 'desk-tilt' && (
+          <div className="relative flex flex-col items-center gap-10 py-2 lg:flex-row lg:items-center lg:justify-between">
+            {/* Open Left Column: Explore + Connect stacked cleanly with zero boxes */}
+            <div className="flex flex-col items-center gap-7 lg:w-[44%] lg:items-start">
+              <div>
+                <p className="type-caption text-center text-[var(--apple-label-tertiary)] lg:text-left">
+                  Explore
+                </p>
+                <ul className="mt-3 flex flex-wrap items-center justify-center gap-x-7 gap-y-2.5 text-[16px] font-medium tracking-[-0.015em] text-[var(--apple-label-primary)] lg:justify-start">
+                  {FOOTER_EXPLORE_LINKS.map((item) => (
+                    <li key={item.path}>
+                      <a
+                        href={item.path}
+                        onClick={(e) => handleLinkClick(e, item.path)}
+                        className="apple-link cursor-pointer hover:text-[var(--apple-link)]"
+                      >
+                        {item.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-center gap-2.5 lg:justify-start">
+                <CopyEmailButton />
+                {renderResumeButton()}
+              </div>
+            </div>
+
+            {/* Seam-Breaking Tilted Printer overlapping the top edge toward the previous section */}
+            <div className="relative z-10 w-full max-w-[320px] rotate-[7deg] sm:max-w-[345px] lg:-my-10">
               <div
                 aria-hidden="true"
-                className="pointer-events-none relative z-10 mb-[-44px] flex items-end justify-end gap-1.5 pr-5 select-none text-[var(--apple-label-tertiary)] opacity-85"
+                className="pointer-events-none relative z-10 mb-[-42px] flex items-end justify-end gap-1.5 pr-4 select-none text-[var(--apple-label-tertiary)] opacity-85"
               >
                 <p
                   style={{ fontFamily: '"Gochi Hand", cursive' }}
-                  className="-rotate-2 text-[17px] leading-[1.05] tracking-[0.01em]"
+                  className="-rotate-2 text-[16.5px] leading-[1.05] tracking-[0.01em]"
                 >
-                  Click anywhere to copy my email
+                  Tap to print my email
                 </p>
                 <svg
-                  width="28"
-                  height="24"
+                  width="26"
+                  height="22"
                   viewBox="0 0 30 26"
                   fill="none"
                   className="shrink-0 translate-y-1.5"
@@ -397,18 +518,140 @@ export function Footer({ onNavigate, onOpenColophon, onOpenResume }: FooterProps
                 </svg>
               </div>
               <Copier
-                label="Email"
-                value={SITE_CONFIG.email}
+                label="Resume"
+                value="Rohit Sai · Resume.pdf"
                 mark="JB·01 COPIER"
                 theme={resolvedTheme}
                 sound={soundEnabled}
                 haptics={true}
                 keepCopies={true}
-                onCopy={handleCopierCopied}
+                onCopy={handleResumePrinted}
               />
             </div>
           </div>
-        </div>
+        )}
+
+        {variant === 'stage' && (
+          <div className="flex flex-col items-center gap-8">
+            {/* Centered Hero Printer Stage */}
+            <div className="relative w-full max-w-[340px] sm:max-w-[360px]">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none relative z-10 mb-[-44px] flex items-end justify-center gap-1.5 select-none text-[var(--apple-label-tertiary)] opacity-85"
+              >
+                <p
+                  style={{ fontFamily: '"Gochi Hand", cursive' }}
+                  className="-rotate-2 text-[17px] leading-[1.05] tracking-[0.01em]"
+                >
+                  Click anywhere to copy my email
+                </p>
+                <svg
+                  width="26"
+                  height="22"
+                  viewBox="0 0 30 26"
+                  fill="none"
+                  className="shrink-0 translate-y-1.5"
+                >
+                  <path
+                    d="M4 4C15 3.5 22 9.5 24 21"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d="M19.5 17L24.2 21.8L27.2 15.8"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </div>
+              <Copier
+                label="Resume"
+                value="Rohit Sai · Resume.pdf"
+                mark="JB·01 COPIER"
+                theme={resolvedTheme}
+                sound={soundEnabled}
+                haptics={true}
+                keepCopies={true}
+                onCopy={handleResumePrinted}
+                onSlipClick={() => setResumeLightboxOpen(true)}
+              />
+            </div>
+
+            {/* Balanced Horizontal Utility Bar below the centered Printer */}
+            <div className="flex w-full flex-col items-center justify-between gap-5 border-t border-[var(--apple-separator-subtle)] pt-7 sm:flex-row">
+              <ul className="flex flex-wrap items-center justify-center gap-x-7 gap-y-2 text-[14.5px] font-medium text-[var(--apple-label-secondary)]">
+                {FOOTER_EXPLORE_LINKS.map((item) => (
+                  <li key={item.path}>
+                    <a
+                      href={item.path}
+                      onClick={(e) => handleLinkClick(e, item.path)}
+                      className="apple-link cursor-pointer hover:text-[var(--apple-label-primary)]"
+                    >
+                      {item.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="flex flex-wrap items-center justify-center gap-2.5">
+                <CopyEmailButton />
+                {renderResumeButton()}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {variant === 'split' && (
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center lg:gap-10">
+            <div className="grid grid-cols-1 gap-8 sm:grid-cols-12 lg:col-span-7">
+              <div className="sm:col-span-5">
+                <p className="type-caption text-[var(--apple-label-primary)]">
+                  Explore
+                </p>
+                <ul className="type-footnote mt-3 flex flex-col gap-2.5 font-normal text-[var(--apple-label-secondary)]">
+                  {FOOTER_EXPLORE_LINKS.map((item) => (
+                    <li key={item.path}>
+                      <a
+                        href={item.path}
+                        onClick={(e) => handleLinkClick(e, item.path)}
+                        className="apple-link cursor-pointer hover:text-[var(--apple-label-primary)]"
+                      >
+                        {item.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="sm:col-span-7">
+                <p className="type-caption text-[var(--apple-label-primary)]">
+                  Connect
+                </p>
+                <div className="mt-3 flex flex-wrap items-center gap-2.5">
+                  <CopyEmailButton />
+                  {renderResumeButton()}
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-col items-center lg:col-span-5 lg:items-end">
+              <div className="relative w-full max-w-[330px] sm:max-w-[350px]">
+                <Copier
+                  label="Resume"
+                  value="Rohit Sai · Resume.pdf"
+                  mark="JB·01 COPIER"
+                  theme={resolvedTheme}
+                  sound={soundEnabled}
+                  haptics={true}
+                  keepCopies={true}
+                  onCopy={handleResumePrinted}
+                  onSlipClick={() => setResumeLightboxOpen(true)}
+                />
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="mt-10 flex flex-col gap-4 border-t border-[var(--apple-separator)] pt-6 sm:flex-row sm:items-center sm:justify-between">
           <p className="type-footnote font-normal text-[var(--apple-label-secondary)]">
@@ -433,6 +676,73 @@ export function Footer({ onNavigate, onOpenColophon, onOpenResume }: FooterProps
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <SocialLinksList className="flex flex-wrap items-center gap-1" />
+            <div
+              role="group"
+              aria-label="Footer height"
+              className="hidden items-center gap-2 text-[11px] text-[var(--apple-label-tertiary)] sm:inline-flex"
+            >
+              <span>Height</span>
+              <input
+                type="range"
+                min={0}
+                max={120}
+                step={4}
+                value={footerPadY}
+                onChange={(e) => setFooterPadY(Number(e.target.value))}
+                aria-label="Adjust footer section height"
+                className="w-20 cursor-pointer accent-[var(--apple-label-primary)]"
+              />
+              <span className="w-7 tabular-nums">{footerPadY}px</span>
+            </div>
+            <div
+              role="group"
+              aria-label="Footer layout"
+              className="inline-flex items-center gap-1 text-[11.5px] text-[var(--apple-label-tertiary)]"
+            >
+              {(
+                [
+                  { id: 'desk', label: 'Desk' },
+                  { id: 'desk-tilt', label: 'Desk · Overlap' },
+                  { id: 'split', label: 'Split' },
+                  { id: 'stage', label: 'Stage' },
+                ] as const
+              ).map((opt, idx) => (
+                <span key={opt.id} className="inline-flex items-center gap-1">
+                  {idx > 0 && <span aria-hidden="true">·</span>}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playTick();
+                      setVariant(opt.id);
+                    }}
+                    aria-pressed={variant === opt.id}
+                    className={`cursor-pointer transition-colors ${
+                      variant === opt.id
+                        ? 'font-medium text-[var(--apple-label-primary)]'
+                        : 'hover:text-[var(--apple-label-secondary)]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                </span>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                playTick();
+                onNavigate(isV2 ? '/' : '/v2');
+              }}
+              aria-pressed={isV2}
+              aria-label={isV2 ? 'Switch back to V1' : 'Open V2 empty canvas'}
+              className={`type-footnote inline-flex min-h-[44px] w-fit cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1 transition-[background-color,color,transform] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] sm:min-h-[34px] sm:px-3 ${
+                isV2
+                  ? 'bg-[var(--apple-label-primary)] font-medium text-[var(--apple-bg)]'
+                  : 'text-[var(--apple-label-secondary)] hover:bg-[var(--apple-control-hover)] hover:text-[var(--apple-label-primary)]'
+              }`}
+            >
+              <span>V2</span>
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -448,6 +758,10 @@ export function Footer({ onNavigate, onOpenColophon, onOpenResume }: FooterProps
           </div>
         </div>
       </div>
+      <ResumeLightbox
+        open={resumeLightboxOpen}
+        onClose={() => setResumeLightboxOpen(false)}
+      />
     </footer>
   );
 }

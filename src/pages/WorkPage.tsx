@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { Check, ChevronDown } from 'lucide-react';
+import Check from 'kubai-icons-react/line/icons/check';
+import ChevronDown from 'kubai-icons-react/line/icons/chevron-down';
 import { PROJECTS, type CaseStudyProject } from '../data/projects';
 import { ProjectCard } from '../components/ProjectCard';
 import { PlayExperimentsGallery } from '../components/PlayExperimentsGallery';
@@ -10,7 +11,6 @@ import {
   AnimatedAllWorkIcon,
   AnimatedBrandIdentityIcon,
   AnimatedExperimentsIcon,
-  AnimatedMobileAppIcon,
   AnimatedSaasAppIcon,
   AnimatedSortIcon,
   AnimatedWebDesignIcon,
@@ -22,6 +22,7 @@ import {
 } from '../utils/portfolio';
 import { EASE_APPLE, EASE_EXIT } from '../utils/motion';
 import { playTick } from '../utils/soundEngine';
+import { useCardRadius } from '../utils/cardRadius';
 
 interface WorkPageProps {
   onNavigate: (path: string) => void;
@@ -40,17 +41,11 @@ interface FilterOption {
   }>;
 }
 
-interface HoverPillGeometry {
-  left: number;
-  width: number;
-  visible: boolean;
-  glide: boolean;
-}
-
 const FILTER_OPTIONS: FilterOption[] = [
   { id: 'all', label: 'All Work', Icon: AnimatedAllWorkIcon },
   { id: 'saas', label: 'SaaS', Icon: AnimatedSaasAppIcon },
-  { id: 'mobile-app', label: 'Mobile', Icon: AnimatedMobileAppIcon },
+  // Hidden for now — restore when Mobile category has dedicated case studies
+  // { id: 'mobile-app', label: 'Mobile', Icon: AnimatedMobileAppIcon },
   { id: 'web-design', label: 'Web', Icon: AnimatedWebDesignIcon },
   { id: 'brand-identity', label: 'Brand', Icon: AnimatedBrandIdentityIcon },
   { id: 'experiments', label: 'Experiments', Icon: AnimatedExperimentsIcon },
@@ -64,34 +59,36 @@ const SORT_OPTIONS: { id: ProjectSort; label: string }[] = [
 
 export function WorkPage({ onNavigate }: WorkPageProps) {
   const prefersReducedMotion = useReducedMotion();
+  const [showWorkHeading, setShowWorkHeading] = useState(true);
   const [activeFilter, setActiveFilter] = useState<WorkPageFilter>('all');
   const [hoveredFilter, setHoveredFilter] = useState<WorkPageFilter | null>(null);
   const [sortBy, setSortBy] = useState<ProjectSort>('featured');
   const [sortOpen, setSortOpen] = useState(false);
+  const [cardRadius, setCardRadius] = useCardRadius();
+  const [chipScale, setChipScale] = useState<number>(0.9);
+  const [cardChipScale, setCardChipScale] = useState<number>(0.8);
 
   const filterListRef = useRef<HTMLDivElement | null>(null);
   const filterButtonRefs = useRef<Partial<Record<WorkPageFilter, HTMLButtonElement | null>>>({});
+  const stickyAnchorRef = useRef<HTMLDivElement | null>(null);
+  const [isFilterBarStuck, setIsFilterBarStuck] = useState(false);
   const [pillRect, setPillRect] = useState<{
     left: number;
     width: number;
     ready: boolean;
     animate: boolean;
   }>({ left: 0, width: 0, ready: false, animate: false });
-  const [hoverPill, setHoverPill] = useState<HoverPillGeometry>({
-    left: 0,
-    width: 0,
-    visible: false,
-    glide: false,
-  });
   const hasMeasuredRef = useRef(false);
   const hasInteractedRef = useRef(false);
+
+  const pillTargetFilter: WorkPageFilter = hoveredFilter ?? activeFilter;
 
   const sortContainerRef = useRef<HTMLDivElement | null>(null);
   const sortTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   const measureActivePill = useCallback(
     (animateSlide: boolean) => {
-      const btn = filterButtonRefs.current[activeFilter];
+      const btn = filterButtonRefs.current[pillTargetFilter];
       if (!btn) return;
       setPillRect({
         left: btn.offsetLeft,
@@ -100,13 +97,13 @@ export function WorkPage({ onNavigate }: WorkPageProps) {
         animate: animateSlide && !prefersReducedMotion,
       });
     },
-    [activeFilter, prefersReducedMotion],
+    [pillTargetFilter, prefersReducedMotion],
   );
 
   useLayoutEffect(() => {
     measureActivePill(hasMeasuredRef.current);
     hasMeasuredRef.current = true;
-  }, [measureActivePill]);
+  }, [measureActivePill, chipScale]);
 
   useEffect(() => {
     const container = filterListRef.current;
@@ -152,26 +149,10 @@ export function WorkPage({ onNavigate }: WorkPageProps) {
   ) => {
     if ('pointerType' in event && !isFineHoverPointer()) return;
     setHoveredFilter(id);
-    if (id === activeFilter) {
-      setHoverPill((prev) =>
-        prev.visible ? { ...prev, visible: false, glide: false } : prev,
-      );
-      return;
-    }
-    const el = event.currentTarget;
-    setHoverPill((prev) => ({
-      left: el.offsetLeft,
-      width: el.offsetWidth,
-      visible: true,
-      glide: prev.visible,
-    }));
   };
 
   const handleFilterBarLeave = () => {
     setHoveredFilter(null);
-    setHoverPill((prev) =>
-      prev.visible ? { ...prev, visible: false, glide: false } : prev,
-    );
   };
 
   const workArchiveProjects = useMemo(() => {
@@ -219,14 +200,41 @@ export function WorkPage({ onNavigate }: WorkPageProps) {
   const activeSortLabel =
     SORT_OPTIONS.find((opt) => opt.id === sortBy)?.label ?? 'Featured';
 
+  useEffect(() => {
+    const updateStuck = () => {
+      const anchor = stickyAnchorRef.current;
+      if (!anchor) return;
+      const top = anchor.getBoundingClientRect().top;
+      setIsFilterBarStuck(top <= 64.5);
+    };
+    updateStuck();
+    window.addEventListener('scroll', updateStuck, { passive: true });
+    window.addEventListener('resize', updateStuck, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', updateStuck);
+      window.removeEventListener('resize', updateStuck);
+    };
+  }, []);
+
   const handleSelectFilter = (nextFilter: WorkPageFilter) => {
     if (activeFilter === nextFilter) return;
     hasInteractedRef.current = true;
     playTick();
     setActiveFilter(nextFilter);
-    setHoverPill((prev) =>
-      prev.visible ? { ...prev, visible: false, glide: false } : prev,
-    );
+
+    // If scrolled past the filter bar, return smoothly to the top of the filtered grid
+    // while keeping both stacked navbars cleanly aligned at the top of the viewport.
+    const anchor = stickyAnchorRef.current;
+    if (anchor) {
+      const anchorDocTop = anchor.getBoundingClientRect().top + window.scrollY;
+      const targetScrollTop = Math.max(0, anchorDocTop - 64);
+      if (window.scrollY > targetScrollTop + 2) {
+        window.scrollTo({
+          top: targetScrollTop,
+          behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        });
+      }
+    }
   };
 
   const handleSelectSort = (nextSort: ProjectSort) => {
@@ -248,18 +256,54 @@ export function WorkPage({ onNavigate }: WorkPageProps) {
 
   return (
     <div className="bg-transparent">
-      {/* Work Index Header */}
-      <header className="mx-auto max-w-[1320px] px-5 pb-5 pt-12 sm:px-8 sm:pb-6 sm:pt-16">
-        <WarpTextHeading text="Work" className="type-display" />
+      {/* Work Index Header — quieter scale & weight with subtle visibility toggle */}
+      <header className="mx-auto flex max-w-[1320px] items-center justify-between px-5 pb-3 pt-9 sm:px-8 sm:pb-4 sm:pt-12">
+        <div className="min-h-[34px] flex items-center">
+          {showWorkHeading && (
+            <WarpTextHeading
+              text="Work"
+              className="font-[var(--font-sf-display)] text-[26px] font-medium tracking-[-0.024em] text-[var(--apple-label-primary)] sm:text-[30px]"
+            />
+          )}
+        </div>
+        <button
+          type="button"
+          data-variant-control=""
+          onClick={() => {
+            playTick();
+            setShowWorkHeading((prev) => !prev);
+          }}
+          aria-pressed={showWorkHeading}
+          title="Toggle Work heading visibility"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--apple-separator)] bg-[var(--apple-bg)]/80 px-2.5 py-1 text-[11px] font-medium tracking-[-0.01em] text-[var(--apple-label-tertiary)] transition-colors hover:border-[var(--apple-separator-strong)] hover:text-[var(--apple-label-secondary)]"
+        >
+          <span
+            className={`h-1.5 w-1.5 rounded-full transition-colors ${
+              showWorkHeading ? 'bg-[var(--apple-label-primary)]' : 'bg-[var(--apple-label-quaternary)]'
+            }`}
+            aria-hidden="true"
+          />
+          <span>Heading {showWorkHeading ? 'On' : 'Off'}</span>
+        </button>
       </header>
 
       {/* Complete Filterable & Sortable 3-Column Archive */}
       <section
         aria-label="Project archive"
-        className="bg-transparent pb-16 pt-2 sm:pb-24 sm:pt-4"
+        className="bg-transparent pb-16 pt-1 sm:pb-24 sm:pt-2"
       >
-        <div className="mx-auto max-w-[1320px] px-5 sm:px-8">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        {/* Zero-height anchor to detect stuck state and scroll target on filter change */}
+        <div ref={stickyAnchorRef} aria-hidden="true" className="h-0 w-full" />
+
+        {/* Sticky Filter & Sort Bar aligned cleanly underneath the 64px navbar */}
+        <div
+          className={`sticky top-[64px] z-30 w-full bg-[var(--apple-bg)] transition-[border-color] duration-200 print:static ${
+            isFilterBarStuck
+              ? 'border-b border-[var(--apple-separator-subtle)]'
+              : 'border-b border-transparent'
+          }`}
+        >
+          <div className="mx-auto flex max-w-[1320px] flex-col gap-3 px-5 py-3 sm:px-8 lg:flex-row lg:items-center lg:justify-between">
             {/* High-Legibility Category Filter Row with Gliding Hover Pill + Calm Active Pill */}
             <div className="max-w-full overflow-x-auto py-1">
               <div
@@ -274,27 +318,11 @@ export function WorkPage({ onNavigate }: WorkPageProps) {
                 }}
                 className="relative inline-flex w-max items-center gap-1 bg-transparent p-0 sm:gap-1.5"
               >
-                {/* Gliding subtle tonal pill for unmistakable hover feedback on inactive categories */}
-                <span
-                  aria-hidden="true"
-                  style={{
-                    width: hoverPill.width,
-                    transform: `translate3d(${hoverPill.left}px, 0, 0)`,
-                    opacity: hoverPill.visible ? 1 : 0,
-                    transition: prefersReducedMotion
-                      ? 'none'
-                      : hoverPill.glide
-                        ? 'transform 320ms cubic-bezier(0.22, 1, 0.36, 1), width 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms cubic-bezier(0.22, 1, 0.36, 1)'
-                        : 'opacity 240ms cubic-bezier(0.22, 1, 0.36, 1)',
-                  }}
-                  className="pointer-events-none absolute inset-y-0 left-0 z-0 rounded-full bg-[var(--apple-bg-secondary)] will-change-transform"
-                />
-
-                {/* Active category pill gliding with calm editorial easing */}
+                {/* Single unified gliding pill: moves smoothly between active and hovered chip */}
                 {pillRect.ready && (
                   <motion.span
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-0 left-0 z-[1] rounded-full border border-[var(--apple-separator-strong)] bg-[var(--apple-surface-elevated)] shadow-[var(--shadow-apple-pill)]"
+                    className="pointer-events-none absolute inset-y-0 left-0 z-[1] rounded-full border-0 bg-[#E8E8ED] shadow-none dark:bg-white/[0.13]"
                     initial={false}
                     animate={{
                       x: pillRect.left,
@@ -303,7 +331,7 @@ export function WorkPage({ onNavigate }: WorkPageProps) {
                     transition={
                       pillRect.animate
                         ? {
-                            duration: 0.36,
+                            duration: 0.34,
                             ease: EASE_APPLE,
                           }
                         : { duration: 0 }
@@ -314,6 +342,7 @@ export function WorkPage({ onNavigate }: WorkPageProps) {
                 {FILTER_OPTIONS.map((option) => {
                   const isSelected = activeFilter === option.id;
                   const isHovered = hoveredFilter === option.id;
+                  const isPillUnder = pillTargetFilter === option.id;
                   const CategoryIcon = option.Icon;
                   return (
                     <button
@@ -326,23 +355,30 @@ export function WorkPage({ onNavigate }: WorkPageProps) {
                       onPointerEnter={(e) => handleFilterEnter(e, option.id)}
                       onFocus={(e) => handleFilterEnter(e, option.id)}
                       onClick={() => handleSelectFilter(option.id)}
-                      className={`relative z-10 inline-flex min-h-[44px] cursor-pointer select-none items-center justify-center rounded-full bg-transparent px-4 py-2.5 text-[15px] font-medium tracking-[-0.014em] transition-[color,transform] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--apple-label-primary)] sm:px-5 sm:text-[15.5px] ${
-                        isSelected
+                      style={{
+                        fontSize: `${(15 * chipScale).toFixed(1)}px`,
+                        paddingLeft: `${Math.round(18 * chipScale)}px`,
+                        paddingRight: `${Math.round(18 * chipScale)}px`,
+                        minHeight: `${Math.round(42 * chipScale)}px`,
+                      }}
+                      className={`relative z-10 inline-flex cursor-pointer select-none items-center justify-center rounded-full bg-transparent font-medium tracking-[-0.014em] transition-[color,transform] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--apple-label-primary)] ${
+                        isPillUnder || isSelected
                           ? 'text-[var(--apple-label-primary)]'
-                          : isHovered
-                            ? 'text-[var(--apple-label-primary)]'
-                            : 'text-[var(--apple-label-secondary)]'
+                          : 'text-[#52525B] dark:text-[#B4B4BC]'
                       }`}
                     >
-                      <span className="inline-flex items-center gap-2.5 whitespace-nowrap">
+                      <span
+                        style={{ gap: `${(6 * chipScale).toFixed(1)}px` }}
+                        className="inline-flex items-center whitespace-nowrap"
+                      >
                         <CategoryIcon
-                          size={20}
-                          strokeWidth={1.85}
+                          size={Math.round(19 * chipScale)}
+                          strokeWidth={1.7}
                           active={isHovered}
                           className={`shrink-0 transition-colors duration-250 ${
-                            isSelected || isHovered
+                            isPillUnder || isSelected
                               ? 'text-[var(--apple-label-primary)]'
-                              : 'text-[var(--apple-label-secondary)]'
+                              : 'text-[#52525B] dark:text-[#B4B4BC]'
                           }`}
                         />
                         <span>{option.label}</span>
@@ -353,11 +389,81 @@ export function WorkPage({ onNavigate }: WorkPageProps) {
               </div>
             </div>
 
-            {/* Clean Origin-Aware Sort Popover Control with Mindful Easing */}
+            {/* Card Radius + Clean Origin-Aware Sort Popover Control */}
             <div
               ref={sortContainerRef}
-              className="relative flex shrink-0 items-center justify-end self-end lg:self-auto"
+              className="relative flex shrink-0 items-center justify-end gap-3 self-end lg:self-auto"
             >
+              <div
+                role="group"
+                aria-label="Category chip size"
+                data-variant-control=""
+                className="hidden items-center gap-1.5 text-[11px] text-[var(--apple-label-tertiary)] sm:inline-flex"
+              >
+                <span>Chips</span>
+                <input
+                  type="range"
+                  min={0.78}
+                  max={1.18}
+                  step={0.02}
+                  value={chipScale}
+                  onChange={(e) => setChipScale(Number(e.target.value))}
+                  aria-label="Adjust category chip size"
+                  className="w-14 cursor-pointer accent-[var(--apple-label-primary)]"
+                />
+                <span className="w-7 tabular-nums">{Math.round(chipScale * 100)}%</span>
+              </div>
+              <div
+                role="group"
+                aria-label="Card overlay chip size"
+                data-variant-control=""
+                className="hidden items-center gap-1.5 text-[11px] text-[var(--apple-label-tertiary)] sm:inline-flex"
+              >
+                <span>Card</span>
+                <input
+                  type="range"
+                  min={0.7}
+                  max={1.15}
+                  step={0.05}
+                  value={cardChipScale}
+                  onChange={(e) => setCardChipScale(Number(e.target.value))}
+                  aria-label="Adjust card overlay chip size"
+                  className="w-14 cursor-pointer accent-[var(--apple-label-primary)]"
+                />
+                <span className="w-7 tabular-nums">{Math.round(cardChipScale * 100)}%</span>
+                {Math.abs(cardChipScale - 0.8) > 0.01 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playTick();
+                      setCardChipScale(0.8);
+                    }}
+                    title="Reset to default 80% card chip size"
+                    className="cursor-pointer rounded-full px-1.5 py-0.5 text-[10px] font-medium text-[var(--apple-label-secondary)] hover:bg-[var(--apple-bg-secondary)] hover:text-[var(--apple-label-primary)]"
+                  >
+                    80%
+                  </button>
+                )}
+              </div>
+              <div
+                role="group"
+                aria-label="Project card corner radius"
+                data-variant-control=""
+                className="hidden items-center gap-1.5 text-[11px] text-[var(--apple-label-tertiary)] sm:inline-flex"
+              >
+                <span>Radius</span>
+                <input
+                  type="range"
+                  min={4}
+                  max={28}
+                  step={2}
+                  value={cardRadius}
+                  onChange={(e) => setCardRadius(Number(e.target.value))}
+                  aria-label="Adjust work card corner radius"
+                  className="w-14 cursor-pointer accent-[var(--apple-label-primary)]"
+                />
+                <span className="w-8 tabular-nums">{cardRadius}px</span>
+              </div>
               <button
                 ref={sortTriggerRef}
                 type="button"
@@ -369,21 +475,28 @@ export function WorkPage({ onNavigate }: WorkPageProps) {
                 aria-haspopup="menu"
                 aria-controls="work-sort-menu"
                 aria-label={`Sort projects (current: ${activeSortLabel})`}
-                className={`inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-[14px] font-medium tracking-[-0.01em] transition-[color,border-color,background-color,transform] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] ${
+                style={{
+                  fontSize: `${(15 * chipScale).toFixed(1)}px`,
+                  paddingLeft: `${Math.round(18 * chipScale)}px`,
+                  paddingRight: `${Math.round(18 * chipScale)}px`,
+                  minHeight: `${Math.round(42 * chipScale)}px`,
+                  gap: `${(6 * chipScale).toFixed(1)}px`,
+                }}
+                className={`inline-flex cursor-pointer items-center rounded-full border-0 font-medium tracking-[-0.014em] transition-[color,background-color,transform] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] ${
                   sortOpen
-                    ? 'border-[var(--apple-separator-strong)] bg-[var(--apple-control-hover)] text-[var(--apple-label-primary)]'
-                    : 'border-[var(--apple-separator)] bg-transparent text-[var(--apple-label-primary)] hover:border-[var(--apple-separator-strong)] hover:bg-[var(--apple-control-hover)]'
+                    ? 'bg-[var(--apple-control-hover)] text-[var(--apple-label-primary)]'
+                    : 'bg-transparent text-[var(--apple-label-primary)] hover:bg-[var(--apple-control-hover)]'
                 }`}
               >
                 <AnimatedSortIcon
-                  size={17}
-                  strokeWidth={1.8}
+                  size={Math.round(18 * chipScale)}
+                  strokeWidth={1.7}
                   active={sortOpen}
                   className="text-[var(--apple-label-secondary)]"
                 />
                 <span>{activeSortLabel}</span>
                 <ChevronDown
-                  size={14}
+                  size={Math.round(14 * chipScale)}
                   strokeWidth={1.9}
                   aria-hidden="true"
                   className={`text-[var(--apple-label-tertiary)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
@@ -453,9 +566,11 @@ export function WorkPage({ onNavigate }: WorkPageProps) {
               </AnimatePresence>
             </div>
           </div>
+        </div>
 
-          {/* Mindful 3-Column Archive — Seamless Empty <-> Grid Transitions & Measured Eased Reflow */}
-          <div className="mt-10 min-h-[420px]">
+        {/* Mindful 3-Column Archive — Seamless Empty <-> Grid Transitions & Measured Eased Reflow */}
+        <div className="mx-auto max-w-[1320px] px-5 sm:px-8">
+          <div className="mt-7 min-h-[420px]">
             <AnimatePresence mode="wait" initial={false}>
               {activeFilter === 'experiments' ? (
                 <motion.div
@@ -520,6 +635,7 @@ export function WorkPage({ onNavigate }: WorkPageProps) {
                       transition: { duration: 0.24, ease: EASE_EXIT },
                     }}
                     transition={{ duration: 0.34, ease: EASE_APPLE }}
+                    style={{ '--work-card-chip-scale': cardChipScale } as React.CSSProperties}
                     className="relative grid grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-7 lg:grid-cols-3 lg:gap-8"
                   >
                     <AnimatePresence

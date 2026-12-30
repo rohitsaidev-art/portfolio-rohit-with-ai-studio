@@ -10,6 +10,12 @@ import {
   STALLSYNC_V2_META,
 } from '../data/stallsyncBrandV2';
 import {
+  checkFrameEdgeCoverage,
+  computeCoverSize,
+  pointerDeltaToFrameOffset,
+} from './matchCut';
+import { encodeAnimatedGif } from './gifEncoder';
+import {
   VERIFIED_TESTIMONIALS,
   getVerifiedTestimonials,
 } from '../data/testimonials';
@@ -1421,19 +1427,19 @@ test('Cycle 2 Stage 1: Portfolio Studio first-class navigation, 5-group IA, 16 r
   );
   assert.equal(studioNavItem.match({ page: 'home' }), false);
 
-  // 2. Portfolio Studio IA has 5 groups, 18 unique destinations (all live)
+  // 2. Portfolio Studio IA has 5 groups, 21 unique destinations (all live)
   assert.deepEqual(
     STUDIO_NAV_GROUPS.map((g) => g.label),
     ['Foundations', 'Library', 'Behaviour', 'Exploration', 'System'],
   );
   const destinations = getAllStudioDestinations();
-  assert.equal(destinations.length, 18);
-  assert.equal(new Set(destinations.map((d) => d.id)).size, 18);
-  assert.equal(new Set(destinations.map((d) => d.path)).size, 18);
+  assert.equal(destinations.length, 21);
+  assert.equal(new Set(destinations.map((d) => d.id)).size, 21);
+  assert.equal(new Set(destinations.map((d) => d.path)).size, 21);
 
   const liveDestinations = destinations.filter((d) => d.status === 'live');
   const plannedDestinations = destinations.filter((d) => d.status === 'planned');
-  assert.equal(liveDestinations.length, 18);
+  assert.equal(liveDestinations.length, 21);
   assert.equal(plannedDestinations.length, 0);
 
   // 3. Every Studio destination resolves unconditionally and emits noindex, nofollow with zero JSON-LD
@@ -2604,6 +2610,39 @@ test('StallSync Brand V2 route & SEO resolve independently without altering orig
       `Missing StallSync V2 image on disk: ${src}`,
     );
   }
+});
+
+test('Match Cut Studio: cover math, rotated drag delta, edge exposure clamp, and GIF89a export', () => {
+  // Cover sizing fills wider or taller image accurately
+  const wide = computeCoverSize(2000, 1000, 400, 500);
+  assert.equal(wide.baseH, 500);
+  assert.equal(wide.baseW, 1000);
+
+  // Dragging at 90deg rotates pointer delta inversely to stay cursor-locked
+  const delta90 = pointerDeltaToFrameOffset(100, 0, 100, 100, 1, 90);
+  assert.ok(Math.abs(delta90.dxPct) < 1e-6);
+  assert.ok(Math.abs(delta90.dyPct + 100) < 1e-6);
+
+  // Edge coverage catches exposed edge when zoomed < 1 and proposes safe cover scale
+  const cov = checkFrameEdgeCoverage(
+    { naturalWidth: 1000, naturalHeight: 1000, x: 40, y: 0, scale: 0.9, rotate: 0 },
+    '4:5',
+  );
+  assert.equal(cov.isExposed, true);
+  assert.ok(cov.safeScale >= 1);
+
+  // GIF89a encoder outputs valid signature, multi-frame structure, and 0x3B trailer
+  const f1 = new Uint8ClampedArray(4 * 4 * 4).fill(255);
+  const f2 = new Uint8ClampedArray(4 * 4 * 4).fill(15);
+  const gif = encodeAnimatedGif(
+    [
+      { data: f1, width: 4, height: 4 },
+      { data: f2, width: 4, height: 4 },
+    ],
+    300,
+  );
+  assert.equal(String.fromCharCode(...gif.slice(0, 6)), 'GIF89a');
+  assert.equal(gif[gif.length - 1], 0x3b);
 });
 
 

@@ -6,7 +6,10 @@ import { showToast } from '../utils/toast';
 import { AppleTooltip } from './AppleTooltip';
 import { AnimatedCheckIcon } from './icons/AnimatedLucide';
 import { LikeButton } from './LikeButton';
-import { ArrowUpRight, Link2, Mail, Share } from 'lucide-react';
+import ArrowUpRight from 'kubai-icons-react/line/icons/arrow-up-right';
+import Link2 from 'kubai-icons-react/line/icons/link';
+import Mail from 'kubai-icons-react/line/icons/mail';
+import Share from 'kubai-icons-react/line/icons/share';
 
 interface CaseStudyShareBarProps {
   project: CaseStudyProject;

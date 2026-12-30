@@ -84,52 +84,46 @@ function TocQuickActions({ onNavigate }: { onNavigate: (path: string) => void })
   };
 
   return (
-    <div className="mt-5 border-t border-[var(--apple-separator-subtle)] pt-3.5">
-      <div className="flex flex-col gap-1.5">
-        <button
-          type="button"
-          onClick={handleCopyEmail}
-          onMouseEnter={() => setEmailHovered(true)}
-          onMouseLeave={() => setEmailHovered(false)}
-          onFocus={() => setEmailHovered(true)}
-          onBlur={() => setEmailHovered(false)}
-          className="inline-flex w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] border border-[var(--apple-separator-subtle)] bg-[var(--apple-bg-secondary)]/55 px-3 py-1.5 text-[11.5px] font-medium tracking-[-0.008em] text-[var(--apple-label-secondary)] transition-[background-color,border-color,color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[var(--apple-separator-strong)] hover:bg-[var(--apple-bg-secondary)] hover:text-[var(--apple-label-primary)] active:scale-[0.97]"
-        >
-          <span className="inline-flex items-center gap-1.5 truncate">
-            {copied ? (
-              <Check size={12.5} strokeWidth={2.1} className="shrink-0 text-[var(--apple-link)]" aria-hidden="true" />
-            ) : (
-              <AnimatedCopyIcon
-                size={12.5}
-                strokeWidth={1.75}
-                active={emailHovered}
-                className="shrink-0"
-              />
-            )}
-            <span>{copied ? 'Copied!' : 'Copy email'}</span>
-          </span>
-        </button>
+    <div className="flex flex-col gap-0.5 pb-1">
+      <button
+        type="button"
+        onClick={handleCopyEmail}
+        onMouseEnter={() => setEmailHovered(true)}
+        onMouseLeave={() => setEmailHovered(false)}
+        onFocus={() => setEmailHovered(true)}
+        onBlur={() => setEmailHovered(false)}
+        className="inline-flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-left text-[12px] font-medium tracking-[-0.008em] text-[var(--apple-label-tertiary)] transition-colors duration-200 hover:bg-[var(--apple-bg-secondary)]/70 hover:text-[var(--apple-label-primary)]"
+      >
+        {copied ? (
+          <Check size={13} strokeWidth={2.1} className="shrink-0 text-[var(--apple-link)]" aria-hidden="true" />
+        ) : (
+          <AnimatedCopyIcon
+            size={13}
+            strokeWidth={1.7}
+            active={emailHovered}
+            className="shrink-0 opacity-75"
+          />
+        )}
+        <span>{copied ? 'Email copied' : 'Copy email'}</span>
+      </button>
 
-        <a
-          href="/about"
-          onClick={handleResumeClick}
-          onMouseEnter={() => setResumeHovered(true)}
-          onMouseLeave={() => setResumeHovered(false)}
-          onFocus={() => setResumeHovered(true)}
-          onBlur={() => setResumeHovered(false)}
-          className="inline-flex w-full items-center justify-between gap-2 rounded-[10px] border border-[var(--apple-separator-subtle)] bg-[var(--apple-bg-secondary)]/55 px-3 py-1.5 text-[11.5px] font-medium tracking-[-0.008em] text-[var(--apple-label-secondary)] transition-[background-color,border-color,color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[var(--apple-separator-strong)] hover:bg-[var(--apple-bg-secondary)] hover:text-[var(--apple-label-primary)] active:scale-[0.97]"
-        >
-          <span className="inline-flex items-center gap-1.5">
-            <AnimatedFileTextIcon
-              size={12.5}
-              strokeWidth={1.75}
-              active={resumeHovered}
-              className="shrink-0"
-            />
-            <span>Resume</span>
-          </span>
-        </a>
-      </div>
+      <a
+        href="/about"
+        onClick={handleResumeClick}
+        onMouseEnter={() => setResumeHovered(true)}
+        onMouseLeave={() => setResumeHovered(false)}
+        onFocus={() => setResumeHovered(true)}
+        onBlur={() => setResumeHovered(false)}
+        className="inline-flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-[12px] font-medium tracking-[-0.008em] text-[var(--apple-label-tertiary)] transition-colors duration-200 hover:bg-[var(--apple-bg-secondary)]/70 hover:text-[var(--apple-label-primary)]"
+      >
+        <AnimatedFileTextIcon
+          size={13}
+          strokeWidth={1.7}
+          active={resumeHovered}
+          className="shrink-0 opacity-75"
+        />
+        <span>Resume</span>
+      </a>
     </div>
   );
 }
@@ -796,16 +790,10 @@ export function CaseStudyPage({
                 ...(isBrandVisualStudy ? { borderRadius: `${brandImageRadius}px` } : {}),
               }}
               className={`cursor-magnifier group relative block w-full overflow-hidden bg-[var(--apple-bg-secondary)] text-left ring-1 ring-inset ring-black/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--apple-bg)] dark:ring-white/[0.07] ${
-                isBrandVisualStudy ? '' : 'rounded-[20px]'
+                isBrandVisualStudy ? '' : 'rounded-[8px]'
               }`}
             >
-              <div
-                className={
-                  isBrandVisualStudy
-                    ? 'w-full overflow-hidden'
-                    : 'aspect-[16/9] w-full overflow-hidden sm:aspect-[21/10]'
-                }
-              >
+              <div className="w-full overflow-hidden">
                 <img
                   src={project.coverImage}
                   alt={project.coverAlt}
@@ -814,11 +802,7 @@ export function CaseStudyPage({
                   decoding="sync"
                   fetchPriority="high"
                   referrerPolicy="no-referrer"
-                  className={
-                    isBrandVisualStudy
-                      ? 'block h-auto w-full'
-                      : 'h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.018]'
-                  }
+                  className="block h-auto w-full"
                 />
               </div>
               <span
@@ -947,28 +931,6 @@ export function CaseStudyPage({
           <ReaderComfortPopover align="right" />
         </div>
 
-        {/* AudioPlayer positioned directly under Reading Depth (omitted on visual-dominant brand study) */}
-        {!isBrandVisualStudy && (
-          <div className="mb-10 print:hidden">
-            <AudioPlayer
-              variant="contextual-floating"
-              contextualDisplayMode="inline"
-              autoFloatOnScroll
-              compressed={isBeyondCaseStudy}
-              autoJumpOnChapterChange={false}
-              anchorId={AUDIO_PLAYER_ANCHOR_ID}
-              title={project.title}
-              segments={narrationSegments}
-              idleLabel={isSkim ? 'Listen to 2-min skim' : 'Listen to case study'}
-              onActiveSectionChange={setNarratingChapterId}
-              onJumpToSection={scrollToChapter}
-              onPlaybackChange={setIsAudioPlaying}
-              onProgressChange={setAudioSnapshot}
-              seekRequest={audioSeekRequest}
-            />
-          </div>
-        )}
-
         {tocVariant === 'ios-capsule' && (
           <div className="mb-8 print:hidden" data-focus-chrome="true">
             <TableOfContents
@@ -998,7 +960,7 @@ export function CaseStudyPage({
               data-focus-chrome="true"
               className="relative z-30 hidden lg:block print:hidden"
             >
-              <div className="sticky top-24">
+              <div className="lg:sticky lg:top-24 lg:flex lg:h-[calc(100vh-7.5rem)] lg:flex-col lg:justify-between">
                 <TableOfContents
                   variant={tocVariant}
                   chapters={chapters}
@@ -1021,7 +983,29 @@ export function CaseStudyPage({
             variant="v1"
             onSeekSentence={handleTranscriptSeek}
           >
-            <div className="min-w-0 space-y-24">
+            <div className="min-w-0">
+              {/* AudioPlayer scoped to reading column width */}
+              {!isBrandVisualStudy && (
+                <div className="mb-8 print:hidden">
+                  <AudioPlayer
+                    variant="elevenlabs-minimal"
+                    autoFloatOnScroll
+                    compressed={isBeyondCaseStudy}
+                    autoJumpOnChapterChange={false}
+                    anchorId={AUDIO_PLAYER_ANCHOR_ID}
+                    title={project.title}
+                    segments={narrationSegments}
+                    idleLabel={isSkim ? 'Listen to 2-min skim' : 'Listen to case study'}
+                    onActiveSectionChange={setNarratingChapterId}
+                    onJumpToSection={scrollToChapter}
+                    onPlaybackChange={setIsAudioPlaying}
+                    onProgressChange={setAudioSnapshot}
+                    seekRequest={audioSeekRequest}
+                  />
+                </div>
+              )}
+
+              <div className="space-y-24">
               {/* 01. At-a-Glance Overview (Shared across Skim & Full Story) */}
               <section
                 id="overview"
@@ -2028,6 +2012,7 @@ export function CaseStudyPage({
                   <CaseStudyShareBar project={project} onNavigate={onNavigate} />
                 </>
               )}
+              </div>
             </div>
           </ReadAloudSyncProvider>
         </div>

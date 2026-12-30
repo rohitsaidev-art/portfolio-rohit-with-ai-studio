@@ -42,6 +42,9 @@
   --font-sf-text:
     'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Inter', 'Helvetica Neue',
     Helvetica, Arial, sans-serif;
+  --font-mono:
+    'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Inter', 'Helvetica Neue',
+    Helvetica, Arial, sans-serif;
 
   /* Apple Dynamic Type Scale Tokens */
   --type-display-size: clamp(2.75rem, 5.1vw, 4.5rem);
@@ -70,11 +73,11 @@
 
   --type-body-size: 1.0625rem;
   --type-body-lh: 1.62;
-  --type-body-ls: -0.012em;
+  --type-body-ls: -0.003em;
 
   --type-callout-size: 0.96875rem;
   --type-callout-lh: 1.54;
-  --type-callout-ls: -0.011em;
+  --type-callout-ls: -0.002em;
 
   --type-subhead-size: 0.9375rem;
   --type-subhead-lh: 1.36;
@@ -1323,6 +1326,8 @@ html.lenis-smooth {
   font-weight: 400;
   line-height: var(--type-body-lh);
   letter-spacing: var(--type-body-ls);
+  font-kerning: normal;
+  font-feature-settings: 'kern' 1, 'liga' 1;
   color: var(--apple-label-secondary);
   text-wrap: pretty;
 }
@@ -1333,6 +1338,8 @@ html.lenis-smooth {
   font-weight: 400;
   line-height: var(--type-callout-lh);
   letter-spacing: var(--type-callout-ls);
+  font-kerning: normal;
+  font-feature-settings: 'kern' 1, 'liga' 1;
   color: var(--apple-label-secondary);
 }
 
@@ -1350,6 +1357,15 @@ html.lenis-smooth {
   font-weight: 500;
   line-height: var(--type-footnote-lh);
   letter-spacing: var(--type-footnote-ls);
+}
+
+.font-mono,
+code,
+pre,
+kbd,
+samp {
+  font-family: var(--font-sf-text) !important;
+  font-variant-numeric: tabular-nums;
 }
 
 .type-caption {
@@ -1465,16 +1481,28 @@ html.lenis-smooth {
   }
 
   .editorial-nav-glass {
+    background-color: #ffffff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+    transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1), background-color 220ms ease;
+  }
+
+  html[data-nav-surface='glass'] .editorial-nav-glass {
     background-color: rgba(255, 255, 255, 0.54);
     -webkit-backdrop-filter: saturate(160%) blur(24px);
     backdrop-filter: saturate(160%) blur(24px);
-    box-shadow: inset 0 -1px 0 rgba(10, 10, 11, 0.06);
-    transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .dark .editorial-nav-glass {
+    background-color: var(--apple-bg);
+    box-shadow: none;
+  }
+
+  .dark[data-nav-surface='glass'] .editorial-nav-glass {
     background-color: rgba(18, 18, 20, 0.58);
-    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+    -webkit-backdrop-filter: saturate(160%) blur(24px);
+    backdrop-filter: saturate(160%) blur(24px);
   }
 
   .editorial-floating-btn {
@@ -2939,3 +2967,250 @@ html[data-reader-focus='true'] [data-focus-chrome='true']:focus-within {
 
 
 
+
+/* ==========================================================================
+   Apple SF Pro Micro-Typography & Neutral Hierarchy Refactor (After / HIG)
+   Toggled live from the subtle Before / After switcher in the top navbar.
+   ========================================================================== */
+html[data-type-spec='hig'] {
+  --font-sf-display:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "Helvetica Neue", Arial, sans-serif;
+  --font-sf-text:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "Helvetica Neue", Arial, sans-serif;
+  --font-mono:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "Helvetica Neue", Arial, sans-serif;
+
+  /* Optical Tracking & Leading Scale */
+  --type-display-size: clamp(3rem, 5vw, 4rem);
+  --type-display-lh: 1.1;
+  --type-display-ls: -0.028em;
+
+  --type-title1-size: clamp(2.125rem, 3.2vw, 2.5rem);
+  --type-title1-lh: 1.18;
+  --type-title1-ls: -0.022em;
+
+  --type-title2-size: clamp(1.5rem, 2.2vw, 1.75rem);
+  --type-title2-lh: 1.25;
+  --type-title2-ls: -0.018em;
+
+  --type-title3-size: clamp(1.25rem, 1.6vw, 1.375rem);
+  --type-title3-lh: 1.3;
+  --type-title3-ls: -0.012em;
+
+  --type-body-size: 1rem;
+  --type-body-lh: 1.55;
+  --type-body-ls: -0.01em;
+
+  --type-caption-size: 0.78125rem;
+  --type-caption-lh: 1.4;
+  --type-caption-ls: 0.015em;
+
+  /* Measure constraint */
+  --measure-prose: 65ch;
+}
+
+/* Light-mode Neutral Hierarchy Colors (Strictly scoped to non-dark) */
+html[data-type-spec='hig']:not(.dark) {
+  --apple-label-primary: #1d1d1f;
+  --apple-label-secondary: #6e6e73;
+  --apple-label-tertiary: #86868b;
+  --apple-separator: rgba(0, 0, 0, 0.08);
+  --apple-separator-subtle: rgba(0, 0, 0, 0.06);
+}
+
+html[data-type-spec='hig'] body {
+  font-family:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Restrict weights strictly to 400, 500, 600, 700 */
+html[data-type-spec='hig'] .font-thin,
+html[data-type-spec='hig'] .font-extralight,
+html[data-type-spec='hig'] .font-light {
+  font-weight: 400 !important;
+}
+
+/* Tabular figures on dates, metrics, stats */
+html[data-type-spec='hig'] time,
+html[data-type-spec='hig'] .tabular-nums,
+html[data-type-spec='hig'] [data-tabular='true'] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Headings balance + proximity rhythm */
+html[data-type-spec='hig'] h1,
+html[data-type-spec='hig'] h2,
+html[data-type-spec='hig'] h3,
+html[data-type-spec='hig'] h4 {
+  text-wrap: balance;
+  letter-spacing: -0.018em;
+}
+
+html[data-type-spec='hig'] .type-display {
+  font-weight: 600;
+  letter-spacing: -0.028em;
+  line-height: 1.1;
+}
+
+html[data-type-spec='hig'] .type-title-1 {
+  font-weight: 600;
+  letter-spacing: -0.022em;
+  line-height: 1.18;
+}
+
+html[data-type-spec='hig'] .type-title-2 {
+  font-weight: 600;
+  letter-spacing: -0.018em;
+  line-height: 1.25;
+}
+
+html[data-type-spec='hig'] .type-title-3 {
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  line-height: 1.3;
+}
+
+html[data-type-spec='hig'] .type-eyebrow {
+  font-size: 0.71875rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+html[data-type-spec='hig'] .type-caption,
+html[data-type-spec='hig'] .type-footnote {
+  font-weight: 400;
+  letter-spacing: 0.015em;
+  line-height: 1.4;
+}
+
+/* Paragraphs: pretty wrapping, 65ch measure, 1.25em bottom rhythm inside prose */
+html[data-type-spec='hig'] p {
+  text-wrap: pretty;
+}
+
+html[data-type-spec='hig'] article p,
+html[data-type-spec='hig'] .prose-stack p,
+html[data-type-spec='hig'] .measure-prose {
+  max-width: 65ch;
+}
+
+html[data-type-spec='hig'] .prose-stack > p + p {
+  margin-top: 1.25em;
+}
+
+html[data-type-spec='hig'] .prose-stack > h2,
+html[data-type-spec='hig'] .prose-stack > h3 {
+  margin-top: 2.1em;
+  margin-bottom: 0.65em;
+}
+
+/* ==========================================================================
+   Global Decision / Variation Controls Toggle (Header Preferences Switch)
+   Hide all pending variation/decision switchers site-wide to inspect pure layout.
+   ========================================================================== */
+html[data-variant-controls='hide'] [data-variant-control],
+html[data-variant-controls='hide'] [aria-label="Typography specification comparison"],
+html[data-variant-controls='hide'] [aria-label="Playback controls style"],
+html[data-variant-controls='hide'] [aria-label="Project card corner radius"],
+html[data-variant-controls='hide'] [aria-label="Portrait doodle hover style"],
+html[data-variant-controls='hide'] [aria-label="Sticky note style"],
+html[data-variant-controls='hide'] [aria-label="Wall canvas mode"],
+html[data-variant-controls='hide'] [aria-label="Adjust printer lid opening percentage"],
+html[data-variant-controls='hide'] [aria-label="Page 1 artwork style"],
+html[data-variant-controls='hide'] [aria-label="Hand tap effect"],
+html[data-variant-controls='hide'] [aria-label="Footer layout"],
+html[data-variant-controls='hide'] [aria-label="Footer height"] {
+  display: none !important;
+}
+
+/* ==========================================================================
+   V2 Isolated Typography & Rhythm Scope (does NOT affect V1)
+   Exact d-s.me Geist type settings (preserving Gochi Hand wherever used)
+   ========================================================================== */
+[data-version='v2'] {
+  --font-sf-display: 'Geist', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sf-text: 'Geist', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: 'Geist', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: 'Geist', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-family: 'Geist', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  letter-spacing: -0.02em;
+  color: #171717;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.dark [data-version='v2'] {
+  color: #faf8f6;
+}
+
+[data-version='v2'] .font-display,
+[data-version='v2'] h1,
+[data-version='v2'] h2,
+[data-version='v2'] h3,
+[data-version='v2'] h4,
+[data-version='v2'] p,
+[data-version='v2'] a,
+[data-version='v2'] button,
+[data-version='v2'] span,
+[data-version='v2'] li,
+[data-version='v2'] figcaption {
+  font-family: 'Geist', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-feature-settings: normal;
+}
+
+/* Preserve organic Gochi Hand accent wherever explicitly used inside V2 */
+[data-version='v2'] .font-handwriting,
+[data-version='v2'] .font-handwriting *,
+[data-version='v2'] [style*='Gochi Hand'],
+[data-version='v2'] [style*='Gochi Hand'] *,
+[data-version='v2'] [class*='Gochi_Hand'],
+[data-version='v2'] [class*='gochi'] {
+  font-family: 'Gochi Hand', cursive !important;
+}
+
+/* Tighter top & bottom vertical rhythm for V2 About page */
+[data-version='v2'] section[aria-label='About Rohit Sai'] {
+  padding-top: 2rem;
+  padding-bottom: 4.5rem;
+}
+
+@media (min-width: 640px) {
+  [data-version='v2'] section[aria-label='About Rohit Sai'] {
+    padding-top: 2.75rem;
+    padding-bottom: 5.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  [data-version='v2'] section[aria-label='About Rohit Sai'] {
+    padding-top: 3.25rem;
+    padding-bottom: 6.5rem;
+  }
+}
+
+/* V2 Liquid Cursor: suppress native Preferences hover gray so cursor owns it */
+[data-version='v2'] button[aria-label='Preferences']:hover,
+[data-version='v2'] button[aria-label='Preferences'][aria-expanded='false']:hover {
+  background-color: transparent !important;
+}
+
+/* V2 Cursor V3 mode: circular dot replaces the native OS pointer entirely */
+[data-version='v2'][data-cursor-mode='v3'],
+[data-version='v2'][data-cursor-mode='v3'] * {
+  cursor: none !important;
+}
+
+/* V2 Liquid Cursor: social links use borderless seamless liquid cursor pill */
+[data-version='v2'] ul[aria-label='Social profiles'] a,
+[data-version='v2'] ul[aria-label='Social profiles'] a:hover {
+  border-color: transparent !important;
+  background-color: transparent !important;
+}

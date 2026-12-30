@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { BookStage } from './BookStage';
 import type { BookEngineApi, BookHotspot, BookStickerConfig } from './types';
 import { getLenisInstance } from '../utils/smoothScroll';
-import { playTick } from '../utils/soundEngine';
+import { playBookOpenGentle, playBookOpenSpine, playTick } from '../utils/soundEngine';
 
 export interface InteractiveBookProps {
   collapsedWidth?: number;
@@ -21,6 +21,12 @@ export interface InteractiveBookProps {
   emailToCopy?: string;
   stickerAlt?: string;
   onEmailCopied?: (email: string) => void;
+  sectionRef?: React.RefObject<HTMLElement | null>;
+  restPeek?: number;
+  levitate?: boolean;
+  stickerDelayMs?: number;
+  onBookReady?: () => void;
+  onBookClosed?: () => void;
 }
 
 let cachedWebGL2Support: boolean | null = null;
@@ -62,6 +68,12 @@ export function InteractiveBook({
   emailToCopy = 'rohitsaidev@gmail.com',
   stickerAlt = 'Hello, my name is Rohit',
   onEmailCopied,
+  sectionRef,
+  restPeek = 0,
+  levitate = false,
+  stickerDelayMs,
+  onBookReady,
+  onBookClosed,
 }: InteractiveBookProps) {
   const hasFinePointer = useHasFinePointer();
   const [mounted, setMounted] = useState(false);
@@ -107,52 +119,102 @@ export function InteractiveBook({
     setStageActive(false);
   }, []);
 
-  // Trigger peel-and-stick cover sticker animation shortly after WebGL canvas is ready
+  // Trigger peel-and-stick cover sticker animation right after WebGL canvas & entrance land
   useEffect(() => {
     if (!webglReady) return;
-    const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-    const targetTime = (nav?.loadEventEnd || performance.now()) + 650;
-    const delay = Math.max(targetTime - performance.now(), 250);
+    const delay =
+      typeof stickerDelayMs === 'number'
+        ? Math.max(120, stickerDelayMs)
+        : Math.max(
+            ((performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.loadEventEnd || performance.now()) +
+              650 -
+              performance.now(),
+            250,
+          );
     const timer = setTimeout(() => apiRef.current?.stickOn(), delay);
     return () => clearTimeout(timer);
-  }, [webglReady]);
+  }, [webglReady, stickerDelayMs]);
 
-  // Lock page scroll & pause Lenis while journal is open
+  // Apply resting cover peek (e.g. 22% slightly cracked open on section entry)
+  useEffect(() => {
+    if (!webglReady) return;
+    apiRef.current?.setRestPeek(restPeek);
+  }, [webglReady, restPeek]);
+
+  // Apply gentle upward levitation toward viewer
+  useEffect(() => {
+    if (!webglReady) return;
+    apiRef.current?.setLevitate(levitate);
+  }, [webglReady, levitate]);
+
+  // React to pointer anywhere inside the surrounding About section (tilt + light + shadow)
+  useEffect(() => {
+    if (!webglReady || !hasFinePointer || !sectionRef?.current) return;
+    const el = sectionRef.current;
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse' || isOpenOrActive) return;
+      apiRef.current?.ambientHover({ x: e.clientX, y: e.clientY });
+    };
+    const onLeave = () => {
+      apiRef.current?.ambientHover(null);
+    };
+    el.addEventListener('pointermove', onMove, { passive: true });
+    el.addEventListener('pointerleave', onLeave, { passive: true });
+    return () => {
+      el.removeEventListener('pointermove', onMove);
+      el.removeEventListener('pointerleave', onLeave);
+    };
+  }, [webglReady, hasFinePointer, sectionRef]);
+
+  // Lock page scroll & pause Lenis while journal is open (without mutating body.position, preventing scroll jump)
   useEffect(() => {
     if (!isOpenOrActive) return;
     const lenis = getLenisInstance();
+    const savedScrollY = window.scrollY;
     lenis?.stop();
 
-    const scrollY = window.scrollY;
-    document.body.style.position = 'fixed';
-    document.body.style.top = `-${scrollY}px`;
-    document.body.style.width = '100%';
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevOverscroll = document.documentElement.style.overscrollBehavior;
     document.body.style.overflow = 'hidden';
-    document.body.style.touchAction = 'none';
     document.documentElement.style.overflow = 'hidden';
+    document.documentElement.style.overscrollBehavior = 'none';
 
-    const preventTouch = (e: TouchEvent) => e.preventDefault();
+    const preventTouch = (e: TouchEvent) => {
+      if (e.cancelable) e.preventDefault();
+    };
+    const preventWheel = (e: WheelEvent) => {
+      if (e.cancelable) e.preventDefault();
+    };
     document.addEventListener('touchmove', preventTouch, { passive: false });
+    document.addEventListener('wheel', preventWheel, { passive: false });
 
     return () => {
-      const top = document.body.style.top;
-      document.body.style.position = '';
-      document.body.style.top = '';
-      document.body.style.width = '';
-      document.body.style.overflow = '';
-      document.body.style.touchAction = '';
-      document.documentElement.style.overflow = '';
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.documentElement.style.overscrollBehavior = prevOverscroll;
       document.removeEventListener('touchmove', preventTouch);
-      if (top) window.scrollTo(0, -parseInt(top, 10) || 0);
-      lenis?.start();
+      document.removeEventListener('wheel', preventWheel);
+      if (Math.abs(window.scrollY - savedScrollY) > 4) {
+        window.scrollTo({ top: savedScrollY, behavior: 'instant' as ScrollBehavior });
+      }
+      if (lenis) {
+        if (Math.abs(window.scrollY - savedScrollY) > 4) {
+          lenis.scrollTo(savedScrollY, { immediate: true });
+        }
+        lenis.start();
+      }
     };
   }, [isOpenOrActive]);
 
   const openBook = useCallback(() => {
+    onBookClosed?.();
+    playBookOpenGentle();
+    playBookOpenSpine();
     apiRef.current?.open();
     setStageActive(true);
     setModalOpen(true);
-  }, []);
+  }, [onBookClosed]);
 
   const handleTriggerClick = () => {
     if (isOpenOrActive || fallbackMode) return;
@@ -174,14 +236,17 @@ export function InteractiveBook({
     if (!modalOpen || closingLockRef.current) return;
     closingLockRef.current = true;
     setClosingControls(true);
-    const finished = await apiRef.current?.close(() => setModalOpen(false));
+    const finished = await apiRef.current?.close(() => {
+      setModalOpen(false);
+    });
     closingLockRef.current = false;
     setClosingControls(false);
     if (finished !== false) {
       setStageActive(false);
       setModalOpen(false);
+      onBookClosed?.();
     }
-  }, [modalOpen]);
+  }, [modalOpen, onBookClosed]);
 
   const handleReopen = useCallback(() => {
     closingLockRef.current = false;
@@ -253,7 +318,7 @@ export function InteractiveBook({
                   data-journal-controls=""
                   role="toolbar"
                   aria-label="Journal controls"
-                  className="fixed left-1/2 top-6 z-[10000] inline-flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/14 bg-[#1c1c1e]/82 p-1 text-white/90 shadow-[0_12px_34px_rgba(0,0,0,0.44),inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-xl sm:top-9"
+                  className="fixed left-1/2 top-5 z-[10000] inline-flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/14 bg-[#1c1c1e]/82 p-1 text-white/90 shadow-[0_12px_34px_rgba(0,0,0,0.44),inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-xl sm:top-6"
                 >
                   <button
                     type="button"
@@ -333,7 +398,10 @@ export function InteractiveBook({
               pageWidth={pageWidth}
               pageHeight={pageHeight}
               glossAlpha={glossAlpha}
-              onReady={() => setWebglReady(true)}
+              onReady={() => {
+                setWebglReady(true);
+                onBookReady?.();
+              }}
               onError={handleEngineError}
               onDismiss={closeBook}
               onReopen={handleReopen}
@@ -394,19 +462,17 @@ export function InteractiveBook({
           />
         )}
 
-        {/* WebGL rest canvas mount point (oversized to allow tilt + drop shadows without clipping) */}
+        {/* WebGL rest canvas mount point (generous room for 1.11× elevated book + separated lifted shadow) */}
         <div
           ref={restHostRef}
           aria-hidden="true"
           className="pointer-events-none absolute"
           style={{
-            top: -104,
-            bottom: -116,
-            left: -104,
-            right: -128,
+            top: -165,
+            bottom: -195,
+            left: -185,
+            right: -195,
             visibility: webglReady ? 'visible' : 'hidden',
-            filter:
-              'drop-shadow(0 8px 14px rgba(0, 0, 0, 0.16)) drop-shadow(0 22px 38px rgba(0, 0, 0, 0.22)) drop-shadow(0 38px 60px rgba(0, 0, 0, 0.14))',
           }}
         />
       </div>

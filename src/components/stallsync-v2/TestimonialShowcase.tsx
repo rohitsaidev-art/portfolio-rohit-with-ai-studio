@@ -27,8 +27,40 @@ export function TestimonialShowcase({
 }: TestimonialShowcaseProps) {
   const [variant, setVariant] = useState<TestimonialVariant>('v1');
 
+  const renderV4 = () => (
+    <blockquote>
+      <p className="font-display max-w-[38ch] text-[20px] font-normal leading-[1.44] tracking-[-0.02em] text-[var(--apple-label-primary)] sm:text-[25px]">
+        “{quote}”
+      </p>
+      <footer className="mt-6 flex items-center gap-4">
+        <div className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-[6px] ring-1 ring-inset ring-black/[0.08] dark:ring-white/[0.1] sm:h-[88px] sm:w-[88px]">
+          <img
+            src={avatarSrc}
+            alt={avatarAlt}
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-cover object-[42%_20%]"
+          />
+        </div>
+        <div>
+          <p className="text-[15px] font-medium text-[var(--apple-label-primary)]">
+            {author}
+          </p>
+          <p className="mt-0.5 text-[13.5px] text-[var(--apple-label-tertiary)]">
+            {role}
+          </p>
+        </div>
+      </footer>
+    </blockquote>
+  );
+
   return (
     <div>
+      {/* Mobile (< sm): always use compact V4 layout */}
+      <div className="sm:hidden">{renderV4()}</div>
+
+      {/* Tablet / Desktop (sm+): selectable V1-V4 layouts */}
+      <div className="hidden sm:block">
       {variant === 'v1' && (
         <div className="grid grid-cols-1 items-stretch gap-6 sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-9">
           <div className="overflow-hidden rounded-[6px] ring-1 ring-inset ring-black/[0.08] dark:ring-white/[0.1]">
@@ -114,32 +146,7 @@ export function TestimonialShowcase({
         </div>
       )}
 
-      {variant === 'v4' && (
-        <blockquote>
-          <p className="font-display max-w-[38ch] text-[22px] font-normal leading-[1.42] tracking-[-0.02em] text-[var(--apple-label-primary)] sm:text-[25px]">
-            “{quote}”
-          </p>
-          <footer className="mt-6 flex items-center gap-4">
-            <div className="h-[88px] w-[88px] shrink-0 overflow-hidden rounded-[6px] ring-1 ring-inset ring-black/[0.08] dark:ring-white/[0.1]">
-              <img
-                src={avatarSrc}
-                alt={avatarAlt}
-                loading="lazy"
-                decoding="async"
-                className="h-full w-full object-cover object-[42%_20%]"
-              />
-            </div>
-            <div>
-              <p className="text-[15px] font-medium text-[var(--apple-label-primary)]">
-                {author}
-              </p>
-              <p className="mt-0.5 text-[13.5px] text-[var(--apple-label-tertiary)]">
-                {role}
-              </p>
-            </div>
-          </footer>
-        </blockquote>
-      )}
+      {variant === 'v4' && renderV4()}
 
       {/* Subtle variation selector to review & pick a direction */}
       <div className="mt-5 flex items-center justify-end gap-3 text-[11px] text-[var(--apple-label-tertiary)]">
@@ -168,6 +175,7 @@ export function TestimonialShowcase({
             </button>
           ))}
         </div>
+      </div>
       </div>
     </div>
   );

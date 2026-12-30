@@ -3,6 +3,47 @@ import type { CaseStudyProject } from '../data/projects';
 export type CardTextureAspect = 'widescreen' | 'landscape' | 'square' | 'portrait';
 export type CardTextureLayout = 'editorial-split' | 'bottom-anchor';
 
+export interface CardMetric {
+  value: string;
+  label: string;
+}
+
+/** Concise, scalable impact metrics rendered bottom-left above category pills on Featured Work cards */
+export const PROJECT_CARD_METRICS: Record<string, readonly CardMetric[]> = {
+  stallsync: [
+    { value: '62%', label: 'Faster setup' },
+    { value: '3.4×', label: 'Repeat bookings' },
+  ],
+  'stallsync-brand': [
+    { value: '140+', label: 'Touchpoints' },
+    { value: '6', label: 'Festivals' },
+  ],
+  'music-discovery-pwa': [
+    { value: '4.2×', label: 'Tracks / session' },
+    { value: '<1.2s', label: 'First play' },
+  ],
+  'curse-of-the-mudradhaar': [
+    { value: '94%', label: 'Accuracy' },
+    { value: '0', label: 'Tutorials' },
+  ],
+  'precognition-labs': [
+    { value: '48%', label: 'Faster triage' },
+    { value: '31%', label: 'Fewer alerts' },
+  ],
+  hubapps: [
+    { value: '42', label: 'Components' },
+    { value: '2.1×', label: 'Dev velocity' },
+  ],
+  mycroharvest: [
+    { value: '5.6×', label: 'Task speed' },
+    { value: '18%', label: 'Yield gain' },
+  ],
+  'kanso-roastery': [
+    { value: '12+', label: 'Origin SKUs' },
+    { value: '41%', label: 'Shelf recall' },
+  ],
+};
+
 // Match FlexCarousel's exact FIT_ASPECT ratios (plus 16:9 widescreen for natural full-size homepage cards)
 // so cardFragment performs zero unexpected aspect-ratio cropping.
 const DIMENSIONS: Record<CardTextureAspect, { width: number; height: number }> = {
@@ -459,6 +500,11 @@ export interface CardTextureOptions {
    *   Testimonial bottom-right.
    */
   layout?: CardTextureLayout;
+  /**
+   * Controls the midpoint opacity (0–0.85) of the smoked-glass testimonial box
+   * background on widescreen cards. Defaults to 0.27.
+   */
+  testimonialOpacity?: number;
 }
 
 /**
@@ -502,7 +548,16 @@ export async function renderCaseStudyCardTexture(
   // 1. Cover artwork (object-cover crop) — remember exact rect so the frosted testimonial box can sample real backdrop blur
   let coverDrawRect: { x: number; y: number; w: number; h: number } | null = null;
   if (coverImg) {
-    const imgRatio = coverImg.naturalWidth / Math.max(coverImg.naturalHeight, 1);
+    // For StallSync hero photography, the tagline occupies the left awning and gets
+    // cropped unevenly on card ratios; frame cleanly on the sunlit artisan portrait half.
+    const isStallSync = project.slug.startsWith('stallsync');
+    const sx = isStallSync ? Math.round(coverImg.naturalWidth * 0.43) : 0;
+    const sw = isStallSync
+      ? coverImg.naturalWidth - sx
+      : coverImg.naturalWidth;
+    const sh = coverImg.naturalHeight;
+
+    const imgRatio = sw / Math.max(sh, 1);
     const boxRatio = width / height;
     let drawW = width;
     let drawH = height;
@@ -516,10 +571,10 @@ export async function renderCaseStudyCardTexture(
     } else {
       drawW = width;
       drawH = width / imgRatio;
-      drawY = (height - drawH) / 2;
+      drawY = (height - drawH) / (isStallSync ? 3.2 : 2);
     }
     coverDrawRect = { x: drawX, y: drawY, w: drawW, h: drawH };
-    ctx.drawImage(coverImg, drawX, drawY, drawW, drawH);
+    ctx.drawImage(coverImg, sx, 0, sw, sh, drawX, drawY, drawW, drawH);
   }
 
   const isWidescreen = aspect === 'widescreen';
@@ -606,7 +661,7 @@ export async function renderCaseStudyCardTexture(
     ? Math.round((width - safeX * 2) * 0.68)
     : bottomLeftMaxW;
 
-  // Shared white-outlined uppercase category + industry chip helper (matches reference proportions & crisp stroke)
+  // Shared white-outlined uppercase category + industry chip helper (returns actual row width for scalable alignment)
   const drawCategoryChips = (yTop: number, maxW: number) => {
     const chipLabels = resolveCardChipLabels(project, isWidescreen);
     const chipFontSize = isWidescreen ? 22 : 20;
@@ -634,7 +689,8 @@ export async function renderCaseStudyCardTexture(
       drawTrackedText(ctx, label, chipX + chipPadX, yTop + chipHeight / 2 + 0.5, chipTracking);
       chipX += chipW + chipGap;
     }
-    return chipHeight;
+    const rowWidth = Math.max(0, chipX - chipGap - safeX);
+    return { chipHeight, rowWidth };
   };
 
   // Reference-calibrated editorial hierarchy: larger Regular 400 display title + crisp Regular 400 byline
@@ -708,7 +764,83 @@ export async function renderCaseStudyCardTexture(
 
     const chipHeight = 50;
     const chipsY = height - safeBottom - chipHeight;
-    drawCategoryChips(chipsY, bottomLeftMaxW);
+    const { rowWidth: chipRowW } = drawCategoryChips(chipsY, bottomLeftMaxW);
+
+    // Draw 1–2 scalable, optically aligned impact metrics directly above the category pills.
+    // Automatically adapts column spacing & label wrapping to harmonize with short OR wide chip rows.
+    const metrics = PROJECT_CARD_METRICS[project.slug];
+    if (metrics && metrics.length > 0) {
+      const shown = metrics.slice(0, 2);
+      const isNarrowChipRow = chipRowW > 0 && chipRowW < 270;
+      const valueSize = isNarrowChipRow ? 46 : 52;
+      const labelSize = isNarrowChipRow ? 20 : 21.5;
+      const labelLineH = Math.round(labelSize * 1.2);
+      const dividerGap = isNarrowChipRow ? 42 : 52;
+      const metricsToChipsGap = 36;
+
+      // Pre-measure values & wrapped labels (max 2 short lines when chip row is narrow)
+      const measured = shown.map((m) => {
+        ctx.font = `500 ${valueSize}px -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif`;
+        const valW = measureTrackedWidth(ctx, m.value, -1.1);
+        ctx.font = `400 ${labelSize}px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif`;
+        const maxColLabelW = isNarrowChipRow
+          ? Math.max(valW, Math.floor((Math.max(chipRowW, 220) - dividerGap) / shown.length) + 18)
+          : Math.max(valW, 185);
+        const labelLines = wrapBalancedTextLines(ctx, m.label, maxColLabelW, 2);
+        const lblW = labelLines.reduce((mx, ln) => Math.max(mx, ctx.measureText(ln).width), 0);
+        return {
+          metric: m,
+          valW,
+          labelLines,
+          colW: Math.max(valW, lblW),
+        };
+      });
+
+      const maxLines = measured.reduce((mx, m) => Math.max(mx, m.labelLines.length), 1);
+      const bottomLabelBaseline = chipsY - metricsToChipsGap;
+      const firstLabelBaseline = bottomLabelBaseline - (maxLines - 1) * labelLineH;
+      const valueBaselineY = firstLabelBaseline - (isNarrowChipRow ? 30 : 32);
+
+      // Compute balanced total span so narrow 1-2 chip rows stay tight & aligned to the chip edge
+      let naturalSpan =
+        measured.reduce((s, m) => s + m.colW, 0) + dividerGap * Math.max(0, measured.length - 1);
+      const alignedGap =
+        shown.length === 2 && chipRowW > naturalSpan + 16 && chipRowW <= bottomLeftMaxW
+          ? Math.min(82, dividerGap + Math.round((chipRowW - naturalSpan) * 0.6))
+          : dividerGap;
+
+      let cursorX = safeX;
+      ctx.save();
+      ctx.textBaseline = 'alphabetic';
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.34)';
+      ctx.shadowBlur = 14;
+      ctx.shadowOffsetY = 2;
+
+      measured.forEach((item, idx) => {
+        if (idx > 0) {
+          const dividerX = cursorX - Math.round(alignedGap / 2);
+          const dividerTop = valueBaselineY - Math.round(valueSize * 0.72);
+          const dividerH = bottomLabelBaseline - dividerTop + 2;
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+          ctx.shadowColor = 'transparent';
+          ctx.fillRect(dividerX, dividerTop, 1.4, dividerH);
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.34)';
+        }
+
+        ctx.font = `500 ${valueSize}px -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif`;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+        drawTrackedText(ctx, item.metric.value, cursorX, valueBaselineY, -1.1);
+
+        ctx.font = `400 ${labelSize}px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif`;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.74)';
+        item.labelLines.forEach((ln, li) => {
+          ctx.fillText(ln, cursorX, firstLabelBaseline + li * labelLineH);
+        });
+
+        cursorX += item.colW + alignedGap;
+      });
+      ctx.restore();
+    }
   } else {
     // --- LAYOUT A: BOTTOM-ANCHOR EDITORIAL LOCKUP (REFERENCE-CALIBRATED) ---
     if (!isWidescreen) {
@@ -840,15 +972,18 @@ export async function renderCaseStudyCardTexture(
     }
 
     // Sheer smoked-glass tint matching the reference's airy translucent surface
+    const midAlpha = Math.max(0, Math.min(0.85, options?.testimonialOpacity ?? 0.27));
+    const topAlpha = Math.min(0.92, midAlpha * (0.22 / 0.27));
+    const botAlpha = Math.min(0.96, midAlpha * (0.34 / 0.27));
     const glassGrad = ctx.createLinearGradient(
       cardX,
       cardY,
       cardX + quoteCardW * 0.85,
       cardY + cardH,
     );
-    glassGrad.addColorStop(0, 'rgba(20, 24, 30, 0.22)');
-    glassGrad.addColorStop(0.55, 'rgba(14, 18, 24, 0.27)');
-    glassGrad.addColorStop(1, 'rgba(10, 14, 20, 0.34)');
+    glassGrad.addColorStop(0, `rgba(20, 24, 30, ${topAlpha.toFixed(3)})`);
+    glassGrad.addColorStop(0.55, `rgba(14, 18, 24, ${midAlpha.toFixed(3)})`);
+    glassGrad.addColorStop(1, `rgba(10, 14, 20, ${botAlpha.toFixed(3)})`);
     ctx.fillStyle = glassGrad;
     ctx.fillRect(cardX, cardY, quoteCardW, cardH);
 

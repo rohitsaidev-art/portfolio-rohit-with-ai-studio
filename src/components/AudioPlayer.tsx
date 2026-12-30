@@ -45,9 +45,18 @@ import { EASE_APPLE } from '../utils/motion';
 import { scrollToElementById } from '../utils/scroll';
 import { AppleTooltip } from './AppleTooltip';
 import { AudioWaveform, MiniAudioEqualizer } from './AudioWaveform';
-import { HandTapIcon, SkipBack15Icon, SkipForward15Icon } from './icons/AudioSkipIcons';
+import {
+  HandTapIcon,
+  SkipBack10Icon,
+  SkipBack15Icon,
+  SkipForward10Icon,
+  SkipForward15Icon,
+} from './icons/AudioSkipIcons';
 
-export type AudioPlayerVariant = 'editorial' | 'contextual-floating';
+export type AudioPlayerVariant =
+  | 'editorial'
+  | 'contextual-floating'
+  | 'elevenlabs-minimal';
 
 export const AUDIO_PLAYER_VARIANTS: readonly {
   id: AudioPlayerVariant;
@@ -65,6 +74,12 @@ export const AUDIO_PLAYER_VARIANTS: readonly {
     name: 'Contextual Floating Pill',
     description:
       'Minimal pill-shaped persistent player with segmented chapter track and context-aware Jump to Speaker.',
+  },
+  {
+    id: 'elevenlabs-minimal',
+    name: 'ElevenLabs Minimal Strip',
+    description:
+      'Ultra-clean dotted scrubber strip that transitions from idle prompt to inline time, ±10s skip, and speed controls.',
   },
 ];
 
@@ -311,7 +326,7 @@ export function AudioPlayer({
     ? (activeSentenceState?.segmentId ?? activePosition?.segment.id ?? null)
     : null;
   const observedSpeakerSegmentId =
-    variant === 'contextual-floating'
+    variant === 'contextual-floating' || variant === 'elevenlabs-minimal'
       ? (activeSentenceState?.segmentId ?? activePosition?.segment.id ?? null)
       : activeSegmentId;
 
@@ -1297,10 +1312,19 @@ export function AudioPlayer({
     inlineOutOfView &&
     (isPlaying || showFloatingDock);
 
+  const shouldRenderElevenLabsDocked =
+    variant === 'elevenlabs-minimal' &&
+    autoFloatOnScroll &&
+    !floatingDismissed &&
+    inlineOutOfView &&
+    (isPlaying || showFloatingDock);
+
   const shouldRenderFloating =
     variant === 'contextual-floating'
       ? contextualDisplayMode === 'floating' || shouldRenderContextualDocked
-      : !floatingDismissed && (isPlaying || (showFloatingDock && inlineOutOfView));
+      : variant === 'elevenlabs-minimal'
+        ? shouldRenderElevenLabsDocked
+        : !floatingDismissed && (isPlaying || (showFloatingDock && inlineOutOfView));
 
   // Notify FloatingBackToTop & ToastViewport so they smoothly clear the active floating dock
   useEffect(() => {
@@ -1325,6 +1349,352 @@ export function AudioPlayer({
     forceOutOfContext !== undefined
       ? forceOutOfContext
       : isPlaying && speakerSectionOutOfView;
+
+  if (variant === 'elevenlabs-minimal') {
+    const isActiveState = hasInteracted || isPlaying || displayedTime > 0;
+    const formattedRate = `${Number.isInteger(rate) ? `${rate}.0` : rate}x`;
+    const isCompactFloating = compressed && !manualExpanded;
+    const showJumpControl = !isCompactFloating && isJumpOutOfContext;
+
+    const seekFromPointer = (clientX: number, trackEl: HTMLDivElement) => {
+      const rect = trackEl.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+      commitSeek(ratio * timeline.totalDurationSec, false);
+    };
+
+    const renderSegmentedDottedTrack = (compactTrack = false) => (
+      <div
+        role="slider"
+        tabIndex={0}
+        aria-label="Audio narration progress"
+        aria-valuemin={0}
+        aria-valuemax={Math.round(timeline.totalDurationSec)}
+        aria-valuenow={Math.round(displayedTime)}
+        onClick={(e) => seekFromPointer(e.clientX, e.currentTarget)}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            handleSkip(-10);
+          } else if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            handleSkip(10);
+          }
+        }}
+        className={`group/track relative flex w-full cursor-pointer items-center gap-[5px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] focus-visible:rounded ${
+          compactTrack ? 'h-3' : 'h-4'
+        }`}
+      >
+        {timeline.segments.map((seg) => {
+          const segPct =
+            timeline.totalDurationSec > 0
+              ? (seg.durationSec / timeline.totalDurationSec) * 100
+              : 100 / Math.max(1, timeline.segments.length);
+          const segProgress =
+            seg.durationSec > 0
+              ? Math.min(
+                  1,
+                  Math.max(0, (displayedTime - seg.startSec) / seg.durationSec),
+                )
+              : 0;
+          const isCurrentSeg =
+            activePosition?.segment.id === seg.id && isActiveState;
+
+          return (
+            <div
+              key={seg.id}
+              title={`${seg.num} · ${seg.title}`}
+              style={{ width: `${segPct}%` }}
+              className="relative flex h-full items-center"
+            >
+              {/* Base dotted segment */}
+              <div
+                aria-hidden="true"
+                style={{
+                  backgroundImage:
+                    'radial-gradient(circle, currentColor 1px, transparent 1px)',
+                  backgroundSize: '5px 2px',
+                  backgroundRepeat: 'repeat-x',
+                  backgroundPosition: 'left center',
+                }}
+                className={`h-[2px] w-full transition-colors duration-150 ${
+                  isCurrentSeg
+                    ? 'text-[var(--apple-label-primary)]/35'
+                    : 'text-[var(--apple-label-primary)]/20 group-hover/track:text-[var(--apple-label-primary)]/30'
+                }`}
+              />
+
+              {/* Filled dotted progress inside segment */}
+              {segProgress > 0 && (
+                <div
+                  aria-hidden="true"
+                  style={{
+                    width: `${segProgress * 100}%`,
+                    backgroundImage:
+                      'radial-gradient(circle, currentColor 1.1px, transparent 1.1px)',
+                    backgroundSize: '5px 2px',
+                    backgroundRepeat: 'repeat-x',
+                    backgroundPosition: 'left center',
+                  }}
+                  className="pointer-events-none absolute left-0 h-[2px] text-[var(--apple-label-primary)] transition-[width] duration-150 ease-linear"
+                />
+              )}
+            </div>
+          );
+        })}
+
+        {/* Subtle active scrubber dot */}
+        {isActiveState && (
+          <span
+            aria-hidden="true"
+            style={{ left: `${progressRatio * 100}%` }}
+            className="pointer-events-none absolute top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--apple-label-primary)] opacity-0 transition-opacity duration-150 group-hover/track:opacity-100 group-focus-visible/track:opacity-100"
+          />
+        )}
+      </div>
+    );
+
+    return (
+      <>
+        <div
+          id={anchorId}
+          ref={inlineRef}
+          role="region"
+          aria-label={`Read aloud player for ${title}`}
+          data-audio-variant="elevenlabs-minimal"
+          data-state={isActiveState ? 'active' : 'idle'}
+          className="w-full py-1"
+        >
+          {renderSegmentedDottedTrack(false)}
+
+          {/* Transport & metadata row */}
+          <div className="mt-2.5 flex items-center gap-3.5">
+            <button
+              type="button"
+              onClick={handleTogglePlay}
+              aria-label={isPlaying ? 'Pause read aloud' : 'Play read aloud'}
+              className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--apple-separator-subtle)] bg-[var(--apple-surface-elevated)] text-[var(--apple-label-primary)] shadow-[0_1px_4px_rgba(0,0,0,0.08)] transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-[1.03] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)] dark:shadow-[0_2px_8px_rgba(0,0,0,0.5)]"
+            >
+              {isPlaying ? (
+                <Pause size={14} fill="currentColor" strokeWidth={0} aria-hidden="true" />
+              ) : (
+                <Play
+                  size={14}
+                  fill="currentColor"
+                  strokeWidth={0}
+                  className="translate-x-[1px]"
+                  aria-hidden="true"
+                />
+              )}
+            </button>
+
+            <AnimatePresence mode="wait" initial={false}>
+              {!isActiveState ? (
+                <motion.div
+                  key="idle"
+                  initial={{ opacity: 0, y: 2 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -2 }}
+                  transition={{ duration: 0.16, ease: EASE_APPLE }}
+                  className="flex flex-col"
+                >
+                  <span className="text-[14px] font-medium leading-[1.3] tracking-[-0.01em] text-[var(--apple-label-primary)]">
+                    {idleLabel ?? 'Listen to this article'}
+                  </span>
+                  <span className="text-[13px] font-normal leading-[1.3] tabular-nums text-[var(--apple-label-tertiary)]">
+                    {formatAudioTime(timeline.totalDurationSec)}
+                  </span>
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="active"
+                  initial={{ opacity: 0, y: 2 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -2 }}
+                  transition={{ duration: 0.16, ease: EASE_APPLE }}
+                  className="flex flex-wrap items-center gap-3.5 sm:gap-4"
+                >
+                  <div className="flex items-center gap-1.5 text-[14px] tabular-nums tracking-[-0.01em]">
+                    <span className="font-medium text-[var(--apple-label-primary)]">
+                      {formatAudioTime(displayedTime)}
+                    </span>
+                    <span aria-hidden="true" className="text-[var(--apple-label-tertiary)]/60">
+                      /
+                    </span>
+                    <span className="font-normal text-[var(--apple-label-secondary)]">
+                      {formatAudioTime(timeline.totalDurationSec)}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleSkip(-10)}
+                      aria-label="Skip back 10 seconds"
+                      title="Back 10 seconds"
+                      className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--apple-label-secondary)] transition-colors duration-150 hover:bg-[var(--apple-control-hover)] hover:text-[var(--apple-label-primary)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)]"
+                    >
+                      <SkipBack10Icon size={18} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSkip(10)}
+                      aria-label="Skip forward 10 seconds"
+                      title="Forward 10 seconds"
+                      className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--apple-label-secondary)] transition-colors duration-150 hover:bg-[var(--apple-control-hover)] hover:text-[var(--apple-label-primary)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)]"
+                    >
+                      <SkipForward10Icon size={18} />
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleCycleRate}
+                    aria-label={`Playback speed ${formattedRate}, click to change`}
+                    className="inline-flex h-7 cursor-pointer items-center rounded-md px-1.5 text-[13.5px] font-medium tabular-nums tracking-[-0.01em] text-[var(--apple-label-primary)] transition-colors duration-150 hover:bg-[var(--apple-control-hover)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)]"
+                  >
+                    {formattedRate}
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
+
+        {/* Laid-back ElevenLabs-styled floating pill when scrolled past inline bar */}
+        <AnimatePresence>
+          {shouldRenderElevenLabsDocked && (
+            <motion.div
+              initial={{ opacity: 0, y: 18, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 14, scale: 0.97 }}
+              transition={{ duration: 0.28, ease: EASE_APPLE }}
+              className={`pointer-events-none fixed inset-x-0 z-40 flex justify-center px-3 print:hidden ${floatingBottomClass}`}
+            >
+              <div
+                role="region"
+                aria-label={`Floating read aloud player for ${title}`}
+                data-audio-variant="elevenlabs-minimal-floating"
+                data-compact={isCompactFloating ? 'true' : 'false'}
+                className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-[var(--apple-separator)] bg-[var(--apple-surface-ios-bar)] px-3 py-2 backdrop-blur-xl shadow-[0_8px_28px_-6px_rgba(0,0,0,0.14)] dark:shadow-[0_12px_34px_-6px_rgba(0,0,0,0.68)]"
+              >
+                <button
+                  type="button"
+                  onClick={handleTogglePlay}
+                  aria-label={isPlaying ? 'Pause read aloud' : 'Play read aloud'}
+                  className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--apple-separator-subtle)] bg-[var(--apple-surface-elevated)] text-[var(--apple-label-primary)] shadow-[0_1px_3px_rgba(0,0,0,0.08)] transition-transform duration-150 hover:scale-[1.03] active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--apple-focus-ring)]"
+                >
+                  {isPlaying ? (
+                    <Pause size={12.5} fill="currentColor" strokeWidth={0} aria-hidden="true" />
+                  ) : (
+                    <Play
+                      size={12.5}
+                      fill="currentColor"
+                      strokeWidth={0}
+                      className="translate-x-[0.5px]"
+                      aria-hidden="true"
+                    />
+                  )}
+                </button>
+
+                {isCompactFloating ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playTick();
+                      setManualExpanded(true);
+                    }}
+                    aria-label="Expand audio player controls"
+                    className="flex items-center gap-2.5 rounded-full px-1.5 py-0.5 text-left hover:bg-[var(--apple-control-hover)]"
+                  >
+                    <span className="max-w-[140px] truncate text-[12.5px] font-medium text-[var(--apple-label-primary)]">
+                      {title}
+                    </span>
+                    <span className="text-[11.5px] tabular-nums text-[var(--apple-label-tertiary)]">
+                      {formatAudioTime(displayedTime)}
+                    </span>
+                  </button>
+                ) : (
+                  <>
+                    <div className="w-[min(240px,calc(100vw-240px))] sm:w-[280px]">
+                      <div className="flex items-center justify-between gap-2 text-[11.5px] leading-none">
+                        <span className="truncate font-medium text-[var(--apple-label-primary)]">
+                          {activePosition
+                            ? `${activePosition.segment.num} · ${activePosition.segment.title}`
+                            : title}
+                        </span>
+                        <span className="shrink-0 tabular-nums text-[var(--apple-label-tertiary)]">
+                          {formatAudioTime(displayedTime)} / {formatAudioTime(timeline.totalDurationSec)}
+                        </span>
+                      </div>
+                      <div className="mt-1">{renderSegmentedDottedTrack(true)}</div>
+                    </div>
+
+                    <div className="hidden items-center gap-0.5 sm:flex">
+                      <button
+                        type="button"
+                        onClick={() => handleSkip(-10)}
+                        aria-label="Skip back 10 seconds"
+                        className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[var(--apple-label-secondary)] hover:bg-[var(--apple-control-hover)] hover:text-[var(--apple-label-primary)]"
+                      >
+                        <SkipBack10Icon size={16} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleSkip(10)}
+                        aria-label="Skip forward 10 seconds"
+                        className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[var(--apple-label-secondary)] hover:bg-[var(--apple-control-hover)] hover:text-[var(--apple-label-primary)]"
+                      >
+                        <SkipForward10Icon size={16} />
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleCycleRate}
+                      aria-label={`Playback speed ${formattedRate}, click to change`}
+                      className="inline-flex h-7 cursor-pointer items-center rounded-md px-1.5 text-[12px] font-medium tabular-nums text-[var(--apple-label-primary)] hover:bg-[var(--apple-control-hover)]"
+                    >
+                      {formattedRate}
+                    </button>
+
+                    {showJumpControl && (
+                      <AppleTooltip label="Jump to speaker" placement="top">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.currentTarget.blur();
+                            handleJumpBackToSpeaker();
+                          }}
+                          aria-label="Jump to speaker"
+                          className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--apple-control-tonal)] text-[var(--apple-link)] hover:bg-[var(--apple-control-tonal-hover)] hover:text-[var(--apple-label-primary)]"
+                        >
+                          <HandTapIcon size={15} />
+                        </button>
+                      </AppleTooltip>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playTick();
+                        setFloatingDismissed(true);
+                        if (compressed) setManualExpanded(false);
+                      }}
+                      aria-label="Dismiss floating audio player"
+                      className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--apple-label-tertiary)] hover:bg-[var(--apple-control-hover)] hover:text-[var(--apple-label-primary)]"
+                    >
+                      <X size={13.5} strokeWidth={1.8} aria-hidden="true" />
+                    </button>
+                  </>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </>
+    );
+  }
 
   if (variant === 'contextual-floating') {
     const isCompressedDocked = compressed && !manualExpanded;

@@ -2,14 +2,7 @@ export const COPIER_DESK_W = 420;
 export const COPIER_DESK_H = 640;
 
 const DPR_SCALE = 3;
-const ORIG_W = 250;
-const ORIG_H = 92;
-const COPY_W = 280;
-const COPY_H = 108;
-const COPY_PAD_X = 15;
-const COPY_PAD_Y = 8;
 const GLASS_W = 374;
-const GLASS_H = 136;
 
 export interface ResolvedFont {
   family: string;
@@ -26,11 +19,13 @@ export interface CopierEngineConfig {
   ink: [number, number, number];
   live: boolean;
   canvasState: 'rest' | 'tray';
+  paperFormat?: 'card' | 'a4';
   keepCopies: boolean;
   reduced: () => boolean;
   sound: () => boolean;
   haptics: () => boolean;
   onCopy?: () => void;
+  onSlipClick?: () => void;
   valueFont: ResolvedFont;
   labelFont: ResolvedFont;
 }
@@ -311,6 +306,14 @@ export function mountCopierEngine(root: HTMLElement, cfg: CopierEngineConfig): (
   const q = <T extends Element>(sel: string) => root.querySelector(sel) as T;
 
   const machineEl = q<HTMLDivElement>('.cp-machine');
+  const isA4 = cfg.paperFormat === 'a4';
+  const ORIG_W = isA4 ? 128 : 250;
+  const ORIG_H = isA4 ? 178 : 92;
+  const COPY_W = isA4 ? 158 : 280;
+  const COPY_H = isA4 ? 218 : 108;
+  const COPY_PAD_X = 15;
+  const COPY_PAD_Y = isA4 ? 20 : 8;
+  const GLASS_H = isA4 ? 196 : 136;
   const carriageEl = q<HTMLDivElement>('.cp-carriage');
   const beamEl = q<HTMLDivElement>('.cp-beam');
   const beamInEl = q<HTMLDivElement>('.cp-beam-in');
@@ -363,6 +366,154 @@ export function mountCopierEngine(root: HTMLElement, cfg: CopierEngineConfig): (
     ctx: CanvasRenderingContext2D,
     style: { label: string; ink: string; alpha: number; spread?: boolean },
   ) {
+    if (cfg.label.toLowerCase() === 'resume') {
+      ctx.save();
+      ctx.textBaseline = 'alphabetic';
+      ctx.globalAlpha = style.alpha;
+      const w = ORIG_W;
+      const pad = 10.5;
+      const innerW = w - pad * 2;
+
+      // Clean edge-to-edge white resume — balanced left/right/bottom margins, zero inner box
+      ctx.fillStyle = '#0F172A';
+      ctx.font = `700 ${isA4 ? 9.8 : 11.2}px ${cfg.labelFont.family}`;
+      ctx.fillText('G. ROHIT SAI', pad, isA4 ? 19 : 20);
+
+      ctx.fillStyle = '#2563EB';
+      ctx.font = `600 ${isA4 ? 4.4 : 5.6}px ${cfg.labelFont.family}`;
+      ctx.fillText('UX & PRODUCT DESIGNER', pad, isA4 ? 25 : 27);
+
+      ctx.fillStyle = '#64748B';
+      ctx.font = `400 ${isA4 ? 3.2 : 4.0}px ${cfg.valueFont.family}`;
+      ctx.fillText('Hyderabad, IN · rohitsaidev@gmail.com', pad, isA4 ? 30.2 : 33);
+
+      // Subtle hairline rule beneath header
+      ctx.fillStyle = '#2563EB';
+      ctx.fillRect(pad, isA4 ? 33.6 : 36, 24, 1.3);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.12)';
+      ctx.fillRect(pad + 26, isA4 ? 34.0 : 36.4, innerW - 26, 0.6);
+
+      if (isA4) {
+        const drawSectionLabel = (title: string, y: number) => {
+          ctx.globalAlpha = style.alpha;
+          ctx.fillStyle = '#1D4ED8';
+          ctx.font = `700 3.85px ${cfg.labelFont.family}`;
+          ctx.fillText(title, pad, y);
+        };
+
+        // Summary
+        drawSectionLabel('SUMMARY', 42.2);
+        ctx.globalAlpha = style.alpha * 0.82;
+        ctx.fillStyle = '#334155';
+        ctx.font = `400 3.15px ${cfg.valueFont.family}`;
+        ctx.fillText('Independent designer crafting calm SaaS products,', pad, 47.0);
+        ctx.fillText('brand systems, and tactile React & WebGL sites.', pad, 51.2);
+
+        // Experience
+        drawSectionLabel('EXPERIENCE', 60.0);
+
+        const drawRole = (
+          role: string,
+          dates: string,
+          bullet1: string,
+          bullet2: string,
+          y: number,
+        ) => {
+          ctx.globalAlpha = style.alpha * 0.94;
+          ctx.fillStyle = '#0F172A';
+          ctx.font = `600 3.6px ${cfg.labelFont.family}`;
+          ctx.fillText(role, pad, y);
+          ctx.fillStyle = '#64748B';
+          ctx.font = `400 2.95px ${cfg.valueFont.family}`;
+          ctx.textAlign = 'right';
+          ctx.fillText(dates, w - pad, y);
+          ctx.textAlign = 'left';
+
+          ctx.globalAlpha = style.alpha * 0.78;
+          ctx.fillStyle = '#475569';
+          ctx.font = `400 2.9px ${cfg.valueFont.family}`;
+          ctx.fillText(`· ${bullet1}`, pad, y + 4.5);
+          ctx.fillText(`· ${bullet2}`, pad, y + 8.4);
+        };
+
+        drawRole(
+          'Lead Designer · StallSync',
+          '2025 – Now',
+          'Led UX, brand system & merch identity',
+          'Cut booth setup 62% across 140+ touchpoints',
+          65.6,
+        );
+        drawRole(
+          'Senior UX · Precognition Labs',
+          '2023 – 2025',
+          'Designed risk triage consoles for enterprise',
+          'Cut escalations 31% via calm evidence UI',
+          82.6,
+        );
+        drawRole(
+          'Product Designer · HubApps',
+          '2021 – 2023',
+          'Shipped 42-component token design system',
+          'Doubled handoff velocity across 3 squads',
+          99.6,
+        );
+
+        // Selected Work
+        drawSectionLabel('SELECTED WORK', 117.5);
+        const drawProject = (name: string, note: string, y: number) => {
+          ctx.globalAlpha = style.alpha * 0.92;
+          ctx.fillStyle = '#0F172A';
+          ctx.font = `600 3.45px ${cfg.labelFont.family}`;
+          ctx.fillText(name, pad, y);
+          ctx.globalAlpha = style.alpha * 0.74;
+          ctx.fillStyle = '#475569';
+          ctx.font = `400 2.9px ${cfg.valueFont.family}`;
+          ctx.fillText(note, pad, y + 3.9);
+        };
+        drawProject('The Curse of the Mudradhaar', 'Webcam hand-mudra game · 94% accuracy', 123.0);
+        drawProject('Kanso Roastery', 'Split-ring identity & origin packaging', 132.8);
+        drawProject('MycroHarvest', 'Mobile monitoring · 5.6× faster tasks', 142.6);
+
+        // Education + Skills split row
+        drawSectionLabel('EDUCATION', 154.5);
+        ctx.globalAlpha = style.alpha * 0.88;
+        ctx.fillStyle = '#0F172A';
+        ctx.font = `600 3.35px ${cfg.labelFont.family}`;
+        ctx.fillText('B.Des · Interaction Design', pad, 159.4);
+        ctx.fillStyle = '#64748B';
+        ctx.font = `400 2.85px ${cfg.valueFont.family}`;
+        ctx.fillText('Systems · Motion · HCI', pad, 163.2);
+
+        const col2X = w * 0.54;
+        ctx.globalAlpha = style.alpha;
+        ctx.fillStyle = '#1D4ED8';
+        ctx.font = `700 3.85px ${cfg.labelFont.family}`;
+        ctx.fillText('SKILLS', col2X, 154.5);
+        ctx.globalAlpha = style.alpha * 0.82;
+        ctx.fillStyle = '#334155';
+        ctx.font = `400 2.85px ${cfg.valueFont.family}`;
+        ctx.fillText('Figma · React · TypeScript', col2X, 159.4);
+        ctx.fillText('WebGL · Motion · Systems', col2X, 163.2);
+
+        // Footer CTA cleanly padded above bottom edge
+        ctx.globalAlpha = style.alpha * 0.16;
+        ctx.fillStyle = '#0F172A';
+        ctx.fillRect(pad, 169.5, innerW, 0.55);
+        ctx.globalAlpha = style.alpha * 0.92;
+        ctx.fillStyle = '#2563EB';
+        ctx.font = `600 3.7px ${cfg.valueFont.family}`;
+        ctx.fillText('TAP TO EXPAND RESUME ↗', pad, 176.2);
+      } else {
+        ctx.fillStyle = '#334155';
+        ctx.font = `400 4.1px ${cfg.valueFont.family}`;
+        ctx.fillText('Lead Designer · StallSync (2025 – Present)', pad, 46);
+        ctx.fillText('Senior UX · Precognition Labs (2023 – 2025)', pad, 53);
+        ctx.fillText('Product Designer · HubApps (2021 – 2023)', pad, 60);
+      }
+      ctx.restore();
+      return;
+    }
+
     const rand = mulberry32(11);
     ctx.save();
     ctx.textBaseline = 'alphabetic';
@@ -392,10 +543,12 @@ export function mountCopierEngine(root: HTMLElement, cfg: CopierEngineConfig): (
   }
 
   function makeMirroredMask(blurPx: number, alpha: number): HTMLCanvasElement {
-    const c = makeCanvas(750, 276);
+    const mw = ORIG_W * DPR_SCALE;
+    const mh = ORIG_H * DPR_SCALE;
+    const c = makeCanvas(mw, mh);
     const ctx = c.getContext('2d')!;
     ctx.filter = blurPx ? `blur(${blurPx * DPR_SCALE}px)` : 'none';
-    ctx.setTransform(-3, 0, 0, DPR_SCALE, 750, 0);
+    ctx.setTransform(-DPR_SCALE, 0, 0, DPR_SCALE, mw, 0);
     drawCardTypography(ctx, { label: '#000', ink: '#000', alpha });
     return c;
   }
@@ -408,8 +561,8 @@ export function mountCopierEngine(root: HTMLElement, cfg: CopierEngineConfig): (
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, ORIG_W, ORIG_H);
     };
-    gradEdge(ORIG_W, 0, 243, 0, 0.12);
-    gradEdge(0, ORIG_H, 0, 86, 0.14);
+    gradEdge(ORIG_W, 0, ORIG_W - 7, 0, 0.12);
+    gradEdge(0, ORIG_H, 0, ORIG_H - 6, 0.14);
     gradEdge(0, 0, 5, 0, 0.06);
   }
 
@@ -519,11 +672,30 @@ export function mountCopierEngine(root: HTMLElement, cfg: CopierEngineConfig): (
   }
 
   function buildCopySheet(copyNum: number, lidWasOpen: boolean): HTMLCanvasElement {
+    const isResumePrint = cfg.label.toLowerCase() === 'resume';
     const rand = mulberry32(1000 + copyNum * 17);
     const pw = COPY_W * DPR_SCALE;
     const ph = COPY_H * DPR_SCALE;
     const c = makeCanvas(pw, ph);
     const ctx = c.getContext('2d')!;
+
+    if (isResumePrint) {
+      ctx.save();
+      ctx.scale(DPR_SCALE, DPR_SCALE);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, COPY_W, COPY_H);
+      // Scale edge-to-edge onto the full printed sheet with ZERO border box or extra COPY_PAD margin
+      const scaleX = COPY_W / ORIG_W;
+      const scaleY = COPY_H / ORIG_H;
+      const s = Math.min(scaleX, scaleY);
+      const offsetX = (COPY_W - ORIG_W * s) / 2;
+      const offsetY = (COPY_H - ORIG_H * s) / 2;
+      ctx.translate(offsetX, offsetY);
+      ctx.scale(s, s);
+      drawCardTypography(ctx, { label: '#1E293B', ink: '#0F172A', alpha: 1 });
+      ctx.restore();
+      return c;
+    }
 
     ctx.drawImage(getCopyPaperBase(), 0, 0);
     if (lidWasOpen) {
@@ -538,15 +710,15 @@ export function mountCopierEngine(root: HTMLElement, cfg: CopierEngineConfig): (
     ctx.scale(DPR_SCALE, DPR_SCALE);
     ctx.strokeStyle = lidWasOpen ? 'rgba(35,35,37,0.4)' : 'rgba(60,60,62,0.22)';
     ctx.lineWidth = lidWasOpen ? 0.7 : 0.5;
-    ctx.strokeRect(15.35, 8.35, 249.3, 91.3);
+    ctx.strokeRect(COPY_PAD_X + 0.35, COPY_PAD_Y + 0.35, ORIG_W - 0.7, ORIG_H - 0.7);
 
     if (!lidWasOpen) {
       ctx.fillStyle = 'rgba(60,60,62,0.10)';
-      ctx.fillRect(264, 10, 1.4, ORIG_H);
-      ctx.fillRect(17, 99.4, ORIG_W, 1.2);
+      ctx.fillRect(COPY_PAD_X + ORIG_W - 1, COPY_PAD_Y + 2, 1.4, ORIG_H);
+      ctx.fillRect(COPY_PAD_X + 2, COPY_PAD_Y + ORIG_H - 0.6, ORIG_W, 1.2);
     }
 
-    const creaseGrad = ctx.createLinearGradient(COPY_PAD_X, COPY_PAD_Y, 265, COPY_PAD_Y);
+    const creaseGrad = ctx.createLinearGradient(COPY_PAD_X, COPY_PAD_Y, COPY_PAD_X + ORIG_W, COPY_PAD_Y);
     creaseGrad.addColorStop(0, 'rgba(0,0,0,0.06)');
     creaseGrad.addColorStop(0.25, 'rgba(0,0,0,0)');
     creaseGrad.addColorStop(1, 'rgba(0,0,0,0.04)');
@@ -554,7 +726,7 @@ export function mountCopierEngine(root: HTMLElement, cfg: CopierEngineConfig): (
     ctx.fillRect(COPY_PAD_X, COPY_PAD_Y, ORIG_W, ORIG_H);
     ctx.restore();
 
-    const tonerText = makeCanvas(750, 276);
+    const tonerText = makeCanvas(ORIG_W * DPR_SCALE, ORIG_H * DPR_SCALE);
     const tCtx = tonerText.getContext('2d')!;
     tCtx.scale(DPR_SCALE, DPR_SCALE);
     drawCardTypography(tCtx, { label: '#1d1d1f', ink: '#121214', alpha: 1, spread: true });
@@ -572,7 +744,7 @@ export function mountCopierEngine(root: HTMLElement, cfg: CopierEngineConfig): (
     tCtx.drawImage(grainMask, 0, 0);
 
     ctx.save();
-    ctx.translate(45, 24);
+    ctx.translate(COPY_PAD_X * DPR_SCALE, COPY_PAD_Y * DPR_SCALE);
     ctx.rotate((rand() - 0.5) * 0.004);
     ctx.drawImage(tonerText, 0, 0);
     ctx.restore();
@@ -669,18 +841,18 @@ export function mountCopierEngine(root: HTMLElement, cfg: CopierEngineConfig): (
       ctx.fillStyle = idx % 5 === 0 ? major : minor;
       ctx.fillRect(x, 0, 0.55, idx % 5 === 0 ? 5 : 2.5);
     }
-    for (let y = 6, idx = 1; y < 132; y += 6, idx++) {
+    for (let y = 6, idx = 1; y < GLASS_H - 4; y += 6, idx++) {
       ctx.fillStyle = idx % 5 === 0 ? major : minor;
       ctx.fillRect(0, y, idx % 5 === 0 ? 5 : 2.5, 0.55);
     }
     ctx.font = '600 5px "Inter", sans-serif';
     ctx.fillStyle = rgbaStr(lcdGlow, 0.38);
-    ctx.fillText('A6', 258, 10);
+    ctx.fillText(isA4 ? 'A4' : 'A6', isA4 ? 148 : 258, 10);
     ctx.fillText('A5', 330, 10);
     ctx.save();
-    ctx.translate(10, 112);
+    ctx.translate(10, isA4 ? 172 : 112);
     ctx.rotate(-Math.PI / 2);
-    ctx.fillText('A6', 0, 0);
+    ctx.fillText(isA4 ? 'A4' : 'A6', 0, 0);
     ctx.restore();
   }
 
@@ -1040,7 +1212,7 @@ export function mountCopierEngine(root: HTMLElement, cfg: CopierEngineConfig): (
     later(() => {
       busy = false;
       machineEl.classList.add('cp-ready');
-      setLcdText('TAKE COPY ↓');
+      setLcdText(cfg.onSlipClick ? 'OPEN RESUME ↓' : 'TAKE COPY ↓');
     }, feedMs);
   }
 
@@ -1158,7 +1330,12 @@ export function mountCopierEngine(root: HTMLElement, cfg: CopierEngineConfig): (
       drag = null;
       el.classList.remove('cp-held');
       if (!active.moved) {
-        triggerCopyToClipboard();
+        if (cfg.onSlipClick) {
+          sfx.copied();
+          cfg.onSlipClick();
+        } else {
+          triggerCopyToClipboard();
+        }
         el.animate(
           [
             { transform: formatPageTransform(page) },

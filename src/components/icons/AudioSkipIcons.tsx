@@ -65,6 +65,54 @@ export function SkipForward15Icon({ size = 21, className = '' }: AudioSkipIconPr
 }
 
 /**
+ * Clean SF-Symbols-inspired Skip Back 10s vector icon matching SkipBack15Icon.
+ */
+export function SkipBack10Icon({ size = 20, className = '' }: AudioSkipIconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={`shrink-0 ${className}`}
+    >
+      <path d="M13.3 2.5L11 4.8L13.3 7.1" strokeWidth="1.65" />
+      <path d="M11.3 4.8A8.2 8.2 0 1 1 4.6 9.5" strokeWidth="1.65" />
+      <path d="M8.9 11.7L10 10.8V15.8" strokeWidth="1.45" />
+      <rect x="12.2" y="10.8" width="3.1" height="5" rx="1.55" strokeWidth="1.45" />
+    </svg>
+  );
+}
+
+/**
+ * Clean SF-Symbols-inspired Skip Forward 10s vector icon matching SkipForward15Icon.
+ */
+export function SkipForward10Icon({ size = 20, className = '' }: AudioSkipIconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={`shrink-0 ${className}`}
+    >
+      <path d="M10.7 2.5L13 4.8L10.7 7.1" strokeWidth="1.65" />
+      <path d="M12.7 4.8A8.2 8.2 0 1 0 19.4 9.5" strokeWidth="1.65" />
+      <path d="M8.9 11.7L10 10.8V15.8" strokeWidth="1.45" />
+      <rect x="12.2" y="10.8" width="3.1" height="5" rx="1.55" strokeWidth="1.45" />
+    </svg>
+  );
+}
+
+/**
  * Clean outlined hand-tap gesture icon with concentric tap arc over the
  * pointing fingertip, matching the reference hand-tap icon geometry.
  */

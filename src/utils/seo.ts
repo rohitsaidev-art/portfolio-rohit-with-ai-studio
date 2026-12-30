@@ -187,6 +187,41 @@ export function resolveRouteSeo(options: {
     };
   }
 
+  // 2c. V2 Working Canvas, V2 About & V2 StallSync Brand Case Study
+  if (
+    route.page === 'v2' ||
+    route.page === 'v2-about' ||
+    route.page === 'v2-stallsync-brand'
+  ) {
+    const isAbout = route.page === 'v2-about';
+    const isBrand = route.page === 'v2-stallsync-brand';
+    const path = isBrand
+      ? '/v2/work/stallsync-brand'
+      : isAbout
+        ? '/v2/about'
+        : '/v2';
+    const canonicalUrl = buildAbsoluteUrl(origin, path);
+    return {
+      title: `${isBrand ? 'StallSync Brand | V2' : isAbout ? 'About | V2' : 'V2'} | ${SITE_CONFIG.name}`,
+      description: isBrand
+        ? 'Visual identity case study for StallSync (V2).'
+        : isAbout
+          ? 'V2 About page.'
+          : 'Clean V2 working canvas.',
+      canonicalPath: path,
+      canonicalUrl,
+      robots: 'noindex, nofollow',
+      ogType: isBrand ? 'article' : 'website',
+      ogImage: buildAbsoluteUrl(
+        origin,
+        isBrand
+          ? '/src/assets/images/stallsync-bring-to-life.jpg'
+          : '/images/rohit-portrait.jpg',
+      ),
+      jsonLd: null,
+    };
+  }
+
   // 4. Notes Index — noindex while all essays are unpublished working drafts
   if (route.page === 'notes') {
     const hasPublishedNotes = notes.some((item) => item.status === 'published');

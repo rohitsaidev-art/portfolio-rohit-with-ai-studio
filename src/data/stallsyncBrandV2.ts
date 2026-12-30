@@ -28,6 +28,7 @@ export interface BrandPaletteSwatch {
   role: string;
   hex: string;
   rgb: string;
+  hsl: string;
   textColor: string;
   colClass: string;
   heightClass: string;
@@ -66,25 +67,37 @@ export const STALLSYNC_V2_META = {
 export const STALLSYNC_V2_OVERVIEW = {
   heading: 'Overview',
   paragraphs: [
-    'StallSync connects independent vendors with pop-up festivals, flea markets, and neighborhood showcases. While the product handles floor-plan logistics, the brand needed to feel credible to makers who spend their weekends outdoors surrounded by craft.',
-    'Rather than leaning on cold software aesthetics, the visual system pairs natural daylight photography and warm paper tones with a geometric mark built around human exchange.',
+    'StallSync connects independent vendors with local pop-up markets and weekend fairs. The product handles booth booking and floor plans, so the brand needed to feel grounded for makers selling handmade goods outdoors.',
+    'The visual system pairs natural daylight photography and warm paper tones with a geometric mark drawn from two people meeting.',
   ],
 };
 
 export const STALLSYNC_V2_LOGO_SYSTEM = {
   heading: 'Logo & Concept',
+  conceptIntro:
+    'A vendor and an organizer sit on opposite sides of every market. The mark pairs a tilted diamond for the vendor and a circle for the organizer, joined by twin curves that form a Namaste gesture and repeat into a stall awning.',
+  lockupsIntro:
+    'Once the mark stayed legible down to 16px, the wordmark and symbol were set across light Cream stock and Forest Green backgrounds.',
   rejectedArchiveNote:
     '[Rejected logo iterations and early sketchbook explorations will be added here.]',
 };
 
 export const STALLSYNC_V2_IDENTITY = {
   colorHeading: 'Color System',
+  colorIntro:
+    'StallSync shows up outdoors at weekend markets, so the palette leads with warm Cream and Off White paper tones anchored by deep Forest Green.',
   typographyHeading: 'Typography',
+  typographyIntro:
+    'Plus Jakarta Sans works well for large display headlines while keeping Indian Rupee pricing and dense booth tables easy to scan.',
   patternHeading: 'Brand Patterns',
+  patternIntro:
+    'Repeating the mark curve and diamond dot wraps booth backdrops and event signage in a recognizable StallSync pattern.',
 };
 
 export const STALLSYNC_V2_DIGITAL = {
   heading: 'Digital Applications',
+  intro:
+    'Every digital touchpoint tests the same silhouette under tight crops, from 16px browser tabs and mobile app drawers to lock-screen booking alerts.',
   festiveHeading: 'Festive Icon Series',
   festiveIntro:
     'Pop-up markets peak around seasonal celebrations, so the core mark stays fixed while surrounding textures adapt for major Indian and holiday festivals.',
@@ -92,6 +105,8 @@ export const STALLSYNC_V2_DIGITAL = {
 
 export const STALLSYNC_V2_PHYSICAL = {
   heading: 'Merchandise & Print',
+  intro:
+    'On event grounds, organizers and vendors carry the identity on washed cotton twill caps, pattern-printed canvas tote bags, and linen-stock visiting cards beside printed floor plans.',
 };
 
 export const STALLSYNC_V2_PALETTE: BrandPaletteSwatch[] = [
@@ -100,58 +115,63 @@ export const STALLSYNC_V2_PALETTE: BrandPaletteSwatch[] = [
     role: 'Primary Ink & Canopy',
     hex: '#0F3D2E',
     rgb: '15, 61, 46',
+    hsl: '160 / 61 / 15',
     textColor: '#FAFAF7',
-    colClass: 'sm:col-span-6',
-    heightClass: 'h-[196px] sm:h-[264px]',
+    colClass: 'col-span-2 sm:col-span-6',
+    heightClass: 'h-[96px] sm:h-[264px]',
   },
   {
     name: 'Leaf Green',
     role: 'Interactive Accent',
     hex: '#2E7D56',
     rgb: '46, 125, 86',
+    hsl: '150 / 46 / 34',
     textColor: '#FAFAF7',
-    colClass: 'sm:col-span-3',
-    heightClass: 'h-[172px] sm:h-[264px]',
+    colClass: 'col-span-1 sm:col-span-3',
+    heightClass: 'h-[88px] sm:h-[264px]',
   },
   {
     name: 'Fresh Sage',
     role: 'Soft Foliage',
     hex: '#9DBF9A',
     rgb: '157, 191, 154',
+    hsl: '115 / 22 / 68',
     textColor: '#0F3D2E',
-    colClass: 'sm:col-span-3',
-    heightClass: 'h-[164px] sm:h-[264px]',
+    colClass: 'col-span-1 sm:col-span-3',
+    heightClass: 'h-[88px] sm:h-[264px]',
   },
   {
     name: 'Cream',
     role: 'Warm Canvas',
     hex: '#F6F2E8',
     rgb: '246, 242, 232',
+    hsl: '43 / 44 / 94',
     textColor: '#0F3D2E',
-    colClass: 'sm:col-span-4',
-    heightClass: 'h-[180px] sm:h-[236px]',
+    colClass: 'col-span-1 sm:col-span-4',
+    heightClass: 'h-[88px] sm:h-[236px]',
   },
   {
     name: 'Off White',
     role: 'Editorial Paper',
     hex: '#FAFAF7',
     rgb: '250, 250, 247',
+    hsl: '60 / 23 / 97',
     textColor: '#0F3D2E',
-    colClass: 'sm:col-span-8',
-    heightClass: 'h-[180px] sm:h-[236px]',
+    colClass: 'col-span-1 sm:col-span-8',
+    heightClass: 'h-[88px] sm:h-[236px]',
   },
 ];
 
 export const STALLSYNC_V2_ASSETS = {
   conceptReveal: {
     id: 'v2-concept-reveal',
-    src: '/src/assets/images/stallsync-logo-concept-reveal-v4.jpg',
+    src: '/src/assets/images/stallsync-logo-concept-reveal-v6.jpg',
     caption: 'Logo concept breakdown',
     alt: 'Four-stage diagrammatic reveal showing how a tilted diamond (Vendor) and circle (Organizer) unite with twin sweeping curves to form Namaste hands on a warm Cream canvas',
     ariaLabel: 'Inspect StallSync logo concept diagram fullscreen',
     width: 4982,
     height: 2500,
-    bgTone: '#f6f2e8',
+    bgTone: '#fafaf8',
   } satisfies BrandVisualAsset,
 
   logoGrid: {
@@ -340,9 +360,9 @@ export const STALLSYNC_V2_ASSETS = {
   capCrown: {
     id: 'v2-cap-crown',
     src: '/src/assets/images/stallsync-cap-merch.jpg',
-    caption: 'Embroidered field cap',
-    alt: 'Macro view of Cream chain-stitched StallSync logo embroidered on washed dark Forest Green cotton twill cap',
-    ariaLabel: 'Inspect embroidered StallSync cap crown fullscreen',
+    caption: 'Brushed brass clasp',
+    alt: 'Tactile close-up of antique brass clasp and woven Forest Green strap on the event organizer cap',
+    ariaLabel: 'Inspect cap brass strap detail fullscreen',
     width: 2192,
     height: 1752,
     bgTone: '#162b21',
@@ -351,9 +371,9 @@ export const STALLSYNC_V2_ASSETS = {
   capHardware: {
     id: 'v2-cap-hardware',
     src: '/src/assets/images/stallsync-cap-merch-2.jpg',
-    caption: 'Brushed brass clasp',
-    alt: 'Tactile close-up of antique brass clasp and woven Forest Green strap on the event organizer cap',
-    ariaLabel: 'Inspect cap brass strap detail fullscreen',
+    caption: 'Embroidered field caps',
+    alt: 'Macro view of Cream and Forest Green chain-stitched StallSync logos embroidered on washed cotton twill caps',
+    ariaLabel: 'Inspect embroidered StallSync cap crowns fullscreen',
     width: 1903,
     height: 2048,
     bgTone: '#162b21',
@@ -379,6 +399,28 @@ export const STALLSYNC_V2_ASSETS = {
     width: 1872,
     height: 1596,
     bgTone: '#e8e4dc',
+  } satisfies BrandVisualAsset,
+
+  businessCardsAlt: {
+    id: 'v2-business-cards-flatlay',
+    src: '/src/assets/images/stallsync-business-card-2.jpg',
+    caption: 'Workspace visiting cards',
+    alt: 'Overhead desk flat-lay showing StallSync Forest Green and Off White visiting cards on linen beside architectural stall floor plans',
+    ariaLabel: 'Inspect overhead StallSync business card workspace flat-lay fullscreen',
+    width: 1958,
+    height: 1481,
+    bgTone: '#cbbba3',
+  } satisfies BrandVisualAsset,
+
+  toteBag: {
+    id: 'v2-tote-bag',
+    src: '/src/assets/images/stallsync-totebag-mockup.jpg',
+    caption: 'Canvas market tote',
+    alt: 'Market visitor carrying a Forest Green and Cream geometric-patterned StallSync canvas tote bag outdoors among pop-up stalls',
+    ariaLabel: 'Inspect StallSync geometric canvas tote bag mockup fullscreen',
+    width: 1627,
+    height: 2240,
+    bgTone: '#25332a',
   } satisfies BrandVisualAsset,
 
   organizerPush: {

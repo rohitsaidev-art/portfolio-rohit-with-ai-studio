@@ -16,6 +16,14 @@ export type DesignWorkshopSection =
   | 'effects'
   | 'toc-lab'
   | 'carousel-lab'
+  | 'animated-icons'
+  | 'match-cut'
+  | 'moments-lab'
+  | 'sticky-notes'
+  | 'about-stickers'
+  | 'category-icons'
+  | 'sound-architecture'
+  | 'resume-lab'
   | 'experiments'
   | 'documentation'
   | 'decisions';
@@ -189,14 +197,14 @@ export const STUDIO_NAV_GROUPS: readonly StudioNavGroup[] = [
       },
       {
         id: 'icons-sound',
-        label: 'Icons & Sound',
+        label: 'Sound Studio & Architecture',
         path: '/design-system/icons-sound',
         groupId: 'behaviour',
         groupLabel: 'Behaviour',
         status: 'live',
         supportsSandboxContext: false,
         description:
-          'SF-proportioned SVG symbols, animated Lucide icons, optical sizes, and tactile Web Audio cues.',
+          'Unified tactile Web Audio sound library, three-tier architecture, active cues, and 12 new audition options (Lucide icons removed).',
       },
     ],
   },
@@ -236,6 +244,83 @@ export const STUDIO_NAV_GROUPS: readonly StudioNavGroup[] = [
         supportsSandboxContext: false,
         description:
           'Interactive WebGL2 optical playground for tuning FlexCarousel and Liquid Lens parameters in real time.',
+      },
+      {
+        id: 'animated-icons',
+        label: 'Animated Icons',
+        path: '/design-system/animated-icons',
+        groupId: 'exploration',
+        groupLabel: 'Exploration',
+        status: 'live',
+        supportsSandboxContext: true,
+        description:
+          'Live audit of zdhxiong/material.io-design animated-icons.html plus 12 interactive Material 2 SVG motion specimens.',
+      },
+      {
+        id: 'match-cut',
+        label: 'Match Cut Studio',
+        path: '/design-system/match-cut',
+        groupId: 'exploration',
+        groupLabel: 'Exploration',
+        status: 'live',
+        supportsSandboxContext: true,
+        description:
+          'Hard-cut StallSync emblem match-cut reel with per-frame alignment, speed, aspect ratio, and sequence controls.',
+      },
+      {
+        id: 'moments-lab',
+        label: 'Moments Hover Lab',
+        path: '/design-system/moments-lab',
+        groupId: 'exploration',
+        groupLabel: 'Exploration',
+        status: 'live',
+        supportsSandboxContext: true,
+        description:
+          'Preview & edit Gochi Hand hover captions, hand-sketched doodle icons, and the animated hover/tap corner badge across all 21 Life Moments.',
+      },
+      {
+        id: 'sticky-notes',
+        label: 'Sticky Notes V2',
+        path: '/design-system/sticky-notes',
+        groupId: 'exploration',
+        groupLabel: 'Exploration',
+        status: 'live',
+        supportsSandboxContext: true,
+        description:
+          'Side-by-side V1 vs V2 realistic sticky note lab: portrait legibility, natural ink & handwriting fonts, paper texture, and corner curl.',
+      },
+      {
+        id: 'about-stickers',
+        label: 'About Stickers Archive',
+        path: '/design-system/about-stickers',
+        groupId: 'exploration',
+        groupLabel: 'Exploration',
+        status: 'live',
+        supportsSandboxContext: true,
+        description:
+          'Archived custom watercolor die-cut stickers saved for future iteration alongside the About journal collage.',
+      },
+      {
+        id: 'category-icons',
+        label: 'Category Icon Picker',
+        path: '/design-system/category-icons',
+        groupId: 'exploration',
+        groupLabel: 'Exploration',
+        status: 'live',
+        supportsSandboxContext: true,
+        description:
+          'Interactive Kubai line-icon picker for all Work categories plus full 1,463-icon Kubai line library browser.',
+      },
+      {
+        id: 'resume-lab',
+        label: 'Resume Lab',
+        path: '/design-system/resume-lab',
+        groupId: 'exploration',
+        groupLabel: 'Exploration',
+        status: 'live',
+        supportsSandboxContext: true,
+        description:
+          'Live editable borderless A4 resume playground with margin tuning and JSON export.',
       },
       {
         id: 'experiments',

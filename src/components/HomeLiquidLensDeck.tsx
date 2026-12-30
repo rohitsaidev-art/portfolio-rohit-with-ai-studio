@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CaseStudyProject } from '../data/projects';
 import { startCaseStudyTransition } from '../utils/caseStudyTransition';
 import { prefersReducedMotion } from '../utils/scroll';
-import { playTap, playTick } from '../utils/soundEngine';
+import { useCardRadius } from '../utils/cardRadius';
+import { playCardClick, playTick } from '../utils/soundEngine';
 import {
   LiquidLens,
   type LiquidLensAxis,
@@ -16,6 +17,11 @@ export interface HomeLiquidLensDeckHandle {
   next: () => void;
 }
 
+export interface DeckLiveState {
+  hoveringStage: boolean;
+  scrollDir: -1 | 0 | 1;
+}
+
 export interface HomeLiquidLensDeckProps {
   projects: readonly CaseStudyProject[];
   styledTextureMap: Record<string, string>;
@@ -23,6 +29,7 @@ export interface HomeLiquidLensDeckProps {
   texturesReady?: boolean;
   paused?: boolean;
   controlsRef?: React.MutableRefObject<HomeLiquidLensDeckHandle | null>;
+  onLiveStateChange?: (state: DeckLiveState) => void;
   onNavigate: (path: string) => void;
   onPrefetchCaseStudy?: () => void;
 }
@@ -107,6 +114,7 @@ export function HomeLiquidLensDeck({
   texturesReady = true,
   paused = false,
   controlsRef,
+  onLiveStateChange,
   onNavigate,
   onPrefetchCaseStudy,
 }: HomeLiquidLensDeckProps) {
@@ -171,9 +179,53 @@ export function HomeLiquidLensDeck({
   const horizontalLockUntilRef = useRef(0);
   const verticalIntentAccumRef = useRef(0);
   const lastWheelTsRef = useRef(0);
+  const scrollDirRef = useRef<-1 | 0 | 1>(0);
+  const scrollDirResetTimerRef = useRef<number | null>(null);
+  const onLiveStateChangeRef = useRef(onLiveStateChange);
+  onLiveStateChangeRef.current = onLiveStateChange;
+
+  const emitLiveState = useCallback(
+    (nextHover: boolean, nextDir: -1 | 0 | 1) => {
+      onLiveStateChangeRef.current?.({
+        hoveringStage: nextHover,
+        scrollDir: nextDir,
+      });
+    },
+    [],
+  );
+
+  const pulseScrollDirection = useCallback(
+    (dir: -1 | 1) => {
+      if (scrollDirResetTimerRef.current !== null) {
+        window.clearTimeout(scrollDirResetTimerRef.current);
+      }
+      if (scrollDirRef.current !== dir) {
+        scrollDirRef.current = dir;
+        emitLiveState(isHoveringStageRef.current, dir);
+      }
+      scrollDirResetTimerRef.current = window.setTimeout(() => {
+        scrollDirResetTimerRef.current = null;
+        if (scrollDirRef.current !== 0) {
+          scrollDirRef.current = 0;
+          emitLiveState(isHoveringStageRef.current, 0);
+        }
+      }, 360);
+    },
+    [emitLiveState],
+  );
+
+  useEffect(
+    () => () => {
+      if (scrollDirResetTimerRef.current !== null) {
+        window.clearTimeout(scrollDirResetTimerRef.current);
+      }
+    },
+    [],
+  );
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [isDragSuppressed, setIsDragSuppressed] = useState(false);
+  const [cardRadius] = useCardRadius();
   const [haloActive, setHaloActive] = useState(
     () =>
       typeof document !== 'undefined' &&
@@ -277,16 +329,20 @@ export function HomeLiquidLensDeck({
     return () => window.cancelAnimationFrame(rafId);
   }, [applyCardTransforms, count]);
 
-  const stepByCard = useCallback((delta: number) => {
-    playTick();
-    const s = strideRef.current;
-    const baseSlot =
-      targetSnapRef.current !== null
-        ? Math.round(targetSnapRef.current / s)
-        : Math.round(offsetRef.current / s);
-    targetSnapRef.current = (baseSlot + delta) * s;
-    velocityRef.current = 0;
-  }, []);
+  const stepByCard = useCallback(
+    (delta: number) => {
+      playTick();
+      pulseScrollDirection(delta < 0 ? -1 : 1);
+      const s = strideRef.current;
+      const baseSlot =
+        targetSnapRef.current !== null
+          ? Math.round(targetSnapRef.current / s)
+          : Math.round(offsetRef.current / s);
+      targetSnapRef.current = (baseSlot + delta) * s;
+      velocityRef.current = 0;
+    },
+    [pulseScrollDirection],
+  );
 
   useEffect(() => {
     if (!controlsRef) return;
@@ -338,6 +394,7 @@ export function HomeLiquidLensDeck({
           verticalIntentAccumRef.current = 0;
           targetSnapRef.current = null;
           offsetRef.current += e.deltaX * 0.92;
+          pulseScrollDirection(e.deltaX < 0 ? -1 : 1);
         }
         return;
       }
@@ -394,6 +451,9 @@ export function HomeLiquidLensDeck({
     const now = performance.now();
     const dt = Math.max(0.008, (now - lastPointerTimeRef.current) / 1000);
     offsetRef.current -= delta;
+    if (Math.abs(delta) > 1.2) {
+      pulseScrollDirection(delta > 0 ? -1 : 1);
+    }
     velocityRef.current = (-delta / dt) * 0.42;
     lastPointerXRef.current = e.clientX;
     lastPointerTimeRef.current = now;
@@ -438,7 +498,7 @@ export function HomeLiquidLensDeck({
       if (navigatingRef.current) return;
       navigatingRef.current = true;
 
-      playTap();
+      playCardClick();
       onPrefetchCaseStudy?.();
 
       if (prefersReducedMotion()) {
@@ -464,7 +524,7 @@ export function HomeLiquidLensDeck({
           width: bounds.width,
           height: bounds.height,
         },
-        borderRadius: HOME_LIQUID_LENS_DECK.cardRadius,
+        borderRadius: cardRadius,
         coverBleedScale: 1.08,
         onNavigateNow: () => {
           onNavigate(`/work/${project.slug}`);
@@ -490,10 +550,10 @@ export function HomeLiquidLensDeck({
         },
         near: ringDist <= 2,
         priority: ringDist,
-        borderRadius: HOME_LIQUID_LENS_DECK.cardRadius,
+        borderRadius: cardRadius,
       };
     });
-  }, [ringSlots, activeIndex, count, styledTextureMap, cardLayout]);
+  }, [ringSlots, activeIndex, count, styledTextureMap, cardLayout, cardRadius]);
 
   return (
     <CursorFollowScope
@@ -513,10 +573,12 @@ export function HomeLiquidLensDeck({
         onPointerCancel={handlePointerUp}
         onMouseEnter={() => {
           isHoveringStageRef.current = true;
+          emitLiveState(true, scrollDirRef.current);
           onPrefetchCaseStudy?.();
         }}
         onMouseLeave={() => {
           isHoveringStageRef.current = false;
+          emitLiveState(false, scrollDirRef.current);
         }}
         style={{
           height: metrics.stageHeight,
@@ -539,7 +601,7 @@ export function HomeLiquidLensDeck({
                 style={{
                   width: metrics.cardW,
                   height: metrics.cardH,
-                  borderRadius: HOME_LIQUID_LENS_DECK.cardRadius,
+                  borderRadius: cardRadius,
                 }}
                 className="group absolute top-1/2 left-1/2 overflow-hidden bg-[var(--apple-bg-secondary)]"
               >

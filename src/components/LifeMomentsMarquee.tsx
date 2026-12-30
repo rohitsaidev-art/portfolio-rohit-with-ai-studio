@@ -1,4 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { motion } from 'motion/react';
+import {
+  HandHintBadge,
+  LIFE_MOMENT_NOTE_BY_SRC,
+  MomentDoodleIcon,
+} from '../data/lifeMomentNotes';
+import { playMicroHover } from '../utils/soundEngine';
 import { prefersReducedMotion } from '../utils/scroll';
 
 export interface LifeMomentItem {
@@ -250,40 +257,104 @@ const CLUSTER_C_ROW3: readonly LifeMomentItem[] = [
 function MasonryTile({
   item,
   sizeOverride,
+  notePlacement = 'above',
+  onHoverChange,
 }: {
   item: LifeMomentItem;
   sizeOverride?: string;
+  notePlacement?: 'above' | 'below';
+  onHoverChange?: (hovering: boolean) => void;
 }) {
   const isVideo = /\.(mp4|webm|mov)(\?.*)?$/i.test(item.src);
   const objPos = item.objectClass ?? 'object-center';
+  const noteSpec = LIFE_MOMENT_NOTE_BY_SRC.get(item.src);
+  const hasNote = Boolean(noteSpec && noteSpec.note.trim().length > 0);
+  const [revealed, setRevealed] = useState(false);
 
   return (
     <figure
-      className={`group relative shrink-0 overflow-hidden rounded-[16px] border border-[var(--apple-separator-subtle)] bg-[var(--apple-bg-secondary)] shadow-[0_6px_22px_-10px_rgba(0,0,0,0.14)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-[1.015] ${sizeOverride ?? item.sizeClass}`}
+      onMouseEnter={() => {
+        setRevealed(true);
+        onHoverChange?.(true);
+        playMicroHover();
+      }}
+      onMouseLeave={() => {
+        setRevealed(false);
+        onHoverChange?.(false);
+      }}
+      onClick={(e) => {
+        if (!hasNote) return;
+        e.stopPropagation();
+        setRevealed((prev) => !prev);
+      }}
+      className={`group relative shrink-0 rounded-[16px] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-[1.015] ${
+        revealed ? 'z-30' : 'z-0'
+      } ${sizeOverride ?? item.sizeClass}`}
     >
-      <div className={`h-full w-full ${item.cropScaleClass ?? ''}`}>
-        {isVideo ? (
-          <video
-            src={item.src}
-            autoPlay
-            loop
-            muted
-            playsInline
-            preload="metadata"
-            aria-label={item.alt}
-            className={`pointer-events-none h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03] ${objPos}`}
-          />
-        ) : (
-          <img
-            src={item.src}
-            alt={item.alt}
-            loading="lazy"
-            decoding="async"
-            draggable={false}
-            className={`pointer-events-none h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03] ${objPos}`}
-          />
-        )}
+      {/* Inner clipped media container so floating notes outside are never clipped */}
+      <div className="h-full w-full overflow-hidden rounded-[16px] border border-[var(--apple-separator-subtle)] bg-[var(--apple-bg-secondary)] shadow-[0_6px_22px_-10px_rgba(0,0,0,0.14)]">
+        <div className={`h-full w-full ${item.cropScaleClass ?? ''}`}>
+          {isVideo ? (
+            <video
+              src={item.src}
+              autoPlay
+              loop
+              muted
+              playsInline
+              preload="metadata"
+              aria-label={item.alt}
+              className={`pointer-events-none h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03] ${objPos}`}
+            />
+          ) : (
+            <img
+              src={item.src}
+              alt={item.alt}
+              loading="lazy"
+              decoding="async"
+              draggable={false}
+              className={`pointer-events-none h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03] ${objPos}`}
+            />
+          )}
+        </div>
       </div>
+
+      {/* Bare frameless subtle Gochi Hand + continuously animated doodle icon */}
+      {hasNote && noteSpec && (
+        <figcaption
+          className={`pointer-events-none absolute left-1/2 z-40 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap text-[var(--apple-label-secondary)] transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            notePlacement === 'below' ? 'top-full mt-2' : 'bottom-full mb-2'
+          } ${
+            revealed
+              ? 'translate-y-0 opacity-100'
+              : notePlacement === 'below'
+                ? '-translate-y-1 opacity-0'
+                : 'translate-y-1 opacity-0'
+          }`}
+        >
+          <motion.span
+            className="inline-flex shrink-0 scale-[0.88] text-[var(--apple-label-secondary)]"
+            animate={
+              revealed
+                ? { rotate: [0, -8, 6, -3, 0], y: [0, -1.5, 0] }
+                : { rotate: 0, y: 0 }
+            }
+            transition={{
+              duration: 1.9,
+              repeat: revealed ? Infinity : 0,
+              repeatDelay: 0.35,
+              ease: 'easeInOut',
+            }}
+          >
+            <MomentDoodleIcon kind={noteSpec.doodle} />
+          </motion.span>
+          <span
+            style={{ fontFamily: '"Gochi Hand", cursive' }}
+            className="text-[14.5px] leading-none tracking-[0.015em] sm:text-[15px]"
+          >
+            {noteSpec.note.trim()}
+          </span>
+        </figcaption>
+      )}
     </figure>
   );
 }
@@ -294,31 +365,48 @@ function MasonryCluster({
   row3,
   rows,
   keyPrefix,
+  onTileHoverChange,
 }: {
   top: readonly LifeMomentItem[];
   bottom: readonly LifeMomentItem[];
   row3?: readonly LifeMomentItem[];
   rows: 1 | 2 | 3;
   keyPrefix: string;
+  onTileHoverChange?: (hovering: boolean) => void;
 }) {
   return (
     <div className="flex shrink-0 flex-col gap-2">
       <div className="flex items-center gap-2">
         {top.map((item) => (
-          <MasonryTile key={`${keyPrefix}-t-${item.id}`} item={item} />
+          <MasonryTile
+            key={`${keyPrefix}-t-${item.id}`}
+            item={item}
+            notePlacement="above"
+            onHoverChange={onTileHoverChange}
+          />
         ))}
       </div>
       {rows >= 2 && (
         <div className="flex items-center gap-2">
           {bottom.map((item) => (
-            <MasonryTile key={`${keyPrefix}-b-${item.id}`} item={item} />
+            <MasonryTile
+              key={`${keyPrefix}-b-${item.id}`}
+              item={item}
+              notePlacement="below"
+              onHoverChange={onTileHoverChange}
+            />
           ))}
         </div>
       )}
       {rows === 3 && row3 && (
         <div className="flex items-center gap-2">
           {row3.map((item) => (
-            <MasonryTile key={`${keyPrefix}-r3-${item.id}`} item={item} />
+            <MasonryTile
+              key={`${keyPrefix}-r3-${item.id}`}
+              item={item}
+              notePlacement="below"
+              onHoverChange={onTileHoverChange}
+            />
           ))}
         </div>
       )}
@@ -330,10 +418,12 @@ function MasonryTrackSegment({
   segmentKey,
   rows,
   segmentRef,
+  onTileHoverChange,
 }: {
   segmentKey: string;
   rows: 1 | 2 | 3;
   segmentRef?: React.Ref<HTMLDivElement>;
+  onTileHoverChange?: (hovering: boolean) => void;
 }) {
   const tallSizeOverride =
     rows === 1
@@ -360,6 +450,7 @@ function MasonryTrackSegment({
           <MasonryTile
             key={`${segmentKey}-single-${item.id}`}
             item={item}
+            onHoverChange={onTileHoverChange}
             sizeOverride={
               item.id === MDES_MATES_TALL.id || item.id === STUDIO_CRITIQUE_TALL.id
                 ? tallSizeOverride
@@ -382,14 +473,15 @@ function MasonryTrackSegment({
         row3={CLUSTER_A_ROW3}
         rows={rows}
         keyPrefix={`${segmentKey}-a`}
+        onTileHoverChange={onTileHoverChange}
       />
       {rows === 3 ? (
         <div className="flex shrink-0 flex-col gap-2">
-          <MasonryTile item={MDES_MATES_TALL} />
-          <MasonryTile item={MDES_ROW3_CAP} />
+          <MasonryTile item={MDES_MATES_TALL} onHoverChange={onTileHoverChange} />
+          <MasonryTile item={MDES_ROW3_CAP} onHoverChange={onTileHoverChange} />
         </div>
       ) : (
-        <MasonryTile item={MDES_MATES_TALL} />
+        <MasonryTile item={MDES_MATES_TALL} onHoverChange={onTileHoverChange} />
       )}
       <MasonryCluster
         top={CLUSTER_B_TOP}
@@ -397,6 +489,7 @@ function MasonryTrackSegment({
         row3={CLUSTER_B_ROW3}
         rows={rows}
         keyPrefix={`${segmentKey}-b`}
+        onTileHoverChange={onTileHoverChange}
       />
       <MasonryCluster
         top={CLUSTER_C_TOP}
@@ -404,14 +497,15 @@ function MasonryTrackSegment({
         row3={CLUSTER_C_ROW3}
         rows={rows}
         keyPrefix={`${segmentKey}-c`}
+        onTileHoverChange={onTileHoverChange}
       />
       {rows === 3 ? (
         <div className="flex shrink-0 flex-col gap-2">
-          <MasonryTile item={STUDIO_ROW1_CAP} />
-          <MasonryTile item={STUDIO_CRITIQUE_TALL} />
+          <MasonryTile item={STUDIO_ROW1_CAP} onHoverChange={onTileHoverChange} />
+          <MasonryTile item={STUDIO_CRITIQUE_TALL} onHoverChange={onTileHoverChange} />
         </div>
       ) : (
-        <MasonryTile item={STUDIO_CRITIQUE_TALL} />
+        <MasonryTile item={STUDIO_CRITIQUE_TALL} onHoverChange={onTileHoverChange} />
       )}
     </div>
   );
@@ -427,19 +521,24 @@ const AUTO_GLIDE_PX_PER_SEC = 64;
 export interface LifeMomentsMarqueeProps {
   defaultRows?: 1 | 2 | 3;
   allowRowToggle?: boolean;
+  showHeader?: boolean;
 }
 
 export function LifeMomentsMarquee({
   defaultRows = 2,
   allowRowToggle = false,
+  showHeader = false,
 }: LifeMomentsMarqueeProps) {
   const [rows, setRows] = useState<1 | 2 | 3>(defaultRows);
+  const [handEffect, setHandEffect] = useState<'ripple' | 'sparks'>('ripple');
   const sectionRef = useRef<HTMLElement | null>(null);
+  const trackViewportRef = useRef<HTMLDivElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const firstSegmentRef = useRef<HTMLDivElement | null>(null);
   const offsetRef = useRef(0);
   const velocityRef = useRef(0);
   const isDraggingRef = useRef(false);
+  const isHoveringTileRef = useRef(false);
   const isInViewportRef = useRef(true);
   const activePointerIdRef = useRef<number | null>(null);
   const lastPointerXRef = useRef(0);
@@ -468,6 +567,26 @@ export function LifeMomentsMarquee({
 
     io.observe(section);
     return () => io.disconnect();
+  }, []);
+
+  // Horizontal trackpad/mouse wheel scrolling (works even while hovering & paused!)
+  useEffect(() => {
+    const viewport = trackViewportRef.current;
+    if (!viewport) return;
+    const handleWheel = (e: WheelEvent) => {
+      const horizDelta =
+        Math.abs(e.deltaX) > Math.abs(e.deltaY)
+          ? e.deltaX
+          : e.shiftKey
+            ? e.deltaY
+            : 0;
+      if (Math.abs(horizDelta) < 0.5) return;
+      e.preventDefault();
+      offsetRef.current += horizDelta;
+      velocityRef.current = horizDelta * 3;
+    };
+    viewport.addEventListener('wheel', handleWheel, { passive: false });
+    return () => viewport.removeEventListener('wheel', handleWheel);
   }, []);
 
   useEffect(() => {
@@ -499,7 +618,7 @@ export function LifeMomentsMarquee({
         } else {
           velocityRef.current = 0;
         }
-        if (!reduced) {
+        if (!reduced && !isHoveringTileRef.current) {
           offsetRef.current += AUTO_GLIDE_PX_PER_SEC * dt;
         }
       }
@@ -564,49 +683,59 @@ export function LifeMomentsMarquee({
     <section
       ref={sectionRef}
       aria-label="Life, travel, and community moments"
-      className="relative overflow-hidden bg-[var(--apple-bg)] pb-16 pt-8 sm:pb-20 sm:pt-12"
+      className="relative overflow-x-clip overflow-y-visible bg-[var(--apple-bg)] pb-16 pt-14 sm:pb-24 sm:pt-16"
     >
-      <div className="mx-auto mb-4 flex max-w-[1320px] flex-wrap items-end justify-between gap-3 px-5 sm:px-8">
-        <div>
-          <p className="type-eyebrow text-[var(--apple-label-secondary)]">
-            Life Outside Work
-          </p>
-          <p className="mt-1 text-[15px] tracking-[-0.01em] text-[var(--apple-label-tertiary)]">
-            Friends, studio nights, and slow miles.
-          </p>
-        </div>
-
-        {allowRowToggle && (
-          <div
-            role="group"
-            aria-label="Gallery rows"
-            className="inline-flex items-center rounded-full border border-[var(--apple-separator-subtle)] bg-[var(--apple-bg-secondary)]/75 p-0.5"
-          >
-            {([1, 2] as const).map((count) => {
-              const active = rows === count;
-              return (
-                <button
-                  key={count}
-                  type="button"
-                  onClick={() => setRows(count)}
-                  aria-pressed={active}
-                  className={`cursor-pointer rounded-full px-3 py-1 text-[12px] font-medium tracking-[-0.01em] transition-[background-color,color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                    active
-                      ? 'bg-[var(--apple-bg)] text-[var(--apple-label-primary)] shadow-[0_1px_3px_rgba(0,0,0,0.08)]'
-                      : 'text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)]'
-                  }`}
-                >
-                  {count === 1 ? '1 Row' : '2 Rows'}
-                </button>
-              );
-            })}
+      {showHeader && (
+        <div className="mx-auto mb-4 flex max-w-[1320px] flex-wrap items-end justify-between gap-3 px-5 sm:px-8">
+          <div>
+            <p className="type-eyebrow text-[var(--apple-label-secondary)]">
+              Life Outside Work
+            </p>
+            <p className="mt-1 text-[15px] tracking-[-0.01em] text-[var(--apple-label-tertiary)]">
+              Friends, studio nights, and slow miles.
+            </p>
           </div>
-        )}
-      </div>
 
-      {/* Masked + edge-blurred draggable 2-row masonry carousel */}
+          {allowRowToggle && (
+            <div
+              role="group"
+              aria-label="Gallery rows"
+              className="inline-flex items-center rounded-full border border-[var(--apple-separator-subtle)] bg-[var(--apple-bg-secondary)]/75 p-0.5"
+            >
+              {([1, 2] as const).map((count) => {
+                const active = rows === count;
+                return (
+                  <button
+                    key={count}
+                    type="button"
+                    onClick={() => setRows(count)}
+                    aria-pressed={active}
+                    className={`cursor-pointer rounded-full px-3 py-1 text-[12px] font-medium tracking-[-0.01em] transition-[background-color,color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      active
+                        ? 'bg-[var(--apple-bg)] text-[var(--apple-label-primary)] shadow-[0_1px_3px_rgba(0,0,0,0.08)]'
+                        : 'text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)]'
+                    }`}
+                  >
+                    {count === 1 ? '1 Row' : '2 Rows'}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Masked + edge-blurred draggable & horizontally scrollable 2-row masonry carousel */}
       <div className="relative">
+        {/* Original animated Hand hover/tap badge with exterior ripple or radial sparks */}
+        <HandHintBadge
+          mode="responsive"
+          effect={handEffect}
+          className="absolute right-5 top-6 sm:right-10"
+        />
+
         <div
+          ref={trackViewportRef}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={endDrag}
@@ -618,7 +747,7 @@ export function LifeMomentsMarquee({
             WebkitMaskImage:
               'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.6) 2.5%, black 6%, black 94%, rgba(0,0,0,0.6) 97.5%, transparent 100%)',
           }}
-          className={`relative w-full select-none overflow-hidden ${
+          className={`relative w-full select-none overflow-x-clip overflow-y-visible py-10 ${
             isDragging ? 'cursor-grabbing' : 'cursor-grab'
           }`}
         >
@@ -630,8 +759,17 @@ export function LifeMomentsMarquee({
               segmentKey="seg1"
               rows={rows}
               segmentRef={firstSegmentRef}
+              onTileHoverChange={(hovering) => {
+                isHoveringTileRef.current = hovering;
+              }}
             />
-            <MasonryTrackSegment segmentKey="seg2" rows={rows} />
+            <MasonryTrackSegment
+              segmentKey="seg2"
+              rows={rows}
+              onTileHoverChange={(hovering) => {
+                isHoveringTileRef.current = hovering;
+              }}
+            />
           </div>
         </div>
 
@@ -652,6 +790,38 @@ export function LifeMomentsMarquee({
             WebkitMaskImage: 'linear-gradient(to left, black 0%, transparent 100%)',
           }}
         />
+      </div>
+
+      {/* Subtle toggle between Exterior Ripple vs Circular Radiating Sparks */}
+      <div className="mt-2 flex justify-center px-5">
+        <div
+          role="group"
+          aria-label="Hand tap effect"
+          className="inline-flex items-center gap-1.5 text-[11px] text-[var(--apple-label-tertiary)]"
+        >
+          {(
+            [
+              { id: 'ripple', label: 'Ripple' },
+              { id: 'sparks', label: 'Sparks' },
+            ] as const
+          ).map((opt, idx) => (
+            <span key={opt.id} className="inline-flex items-center gap-1.5">
+              {idx > 0 && <span aria-hidden="true">·</span>}
+              <button
+                type="button"
+                onClick={() => setHandEffect(opt.id)}
+                aria-pressed={handEffect === opt.id}
+                className={`cursor-pointer transition-colors ${
+                  handEffect === opt.id
+                    ? 'font-medium text-[var(--apple-label-primary)]'
+                    : 'hover:text-[var(--apple-label-secondary)]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            </span>
+          ))}
+        </div>
       </div>
     </section>
   );

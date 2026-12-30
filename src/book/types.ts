@@ -62,6 +62,12 @@ export interface BookEngineApi {
   stickOn: () => void;
   /** Updates resting hover pointer position, or null when leaving */
   hover: (point: { x: number; y: number } | null) => void;
+  /** Ambient pointer tracking across the surrounding section (tilts book & light/shadow) */
+  ambientHover: (point: { x: number; y: number } | null) => void;
+  /** Sets resting cover peek ratio (e.g. 0.22 on section enter) */
+  setRestPeek: (ratio: number) => void;
+  /** Gently levitates the closed/cracked book slightly upward toward viewer */
+  setLevitate: (active: boolean) => void;
   /** Opens the book into full-stage reading mode */
   open: () => void;
   /** Closes the book back to the resting cover; resolves true when fully closed */

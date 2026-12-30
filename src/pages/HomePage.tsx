@@ -1,27 +1,19 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { PROJECTS } from '../data/projects';
 import { SITE_CONFIG } from '../data/site';
 import { CloudAtlas } from '../components/CloudAtlas';
 import { FeaturedWorkRail } from '../components/FeaturedWorkRail';
 import { StickyTestimonialsWall } from '../components/StickyTestimonialsWall';
-import { PlayExperimentsGallery } from '../components/PlayExperimentsGallery';
 import { LifeMomentsMarquee } from '../components/LifeMomentsMarquee';
-import { DesignerPortrait } from '../components/DesignerPortrait';
+import { AboutStickerShowcase } from '../components/AboutStickerShowcase';
 import { WarpTextHeading } from '../components/WarpText';
 import { isHaloTransitionActive } from '../transition/haloTransition';
 import {
   DEFAULT_CLOUD_ATLAS_CONFIG,
   type CloudAtlasConfig,
 } from '../utils/cloudAtlasConfig';
-import { ChevronRight } from 'lucide-react';
-import { EASE_APPLE, VIEWPORT_REVEAL } from '../utils/motion';
-
-const LazyAboutJournalBook = lazy(() =>
-  import('../components/AboutJournalBook').then((m) => ({
-    default: m.AboutJournalBook,
-  })),
-);
+import { EASE_APPLE } from '../utils/motion';
 
 interface HomePageProps {
   onNavigate: (path: string) => void;
@@ -223,133 +215,18 @@ export function HomePage({ onNavigate }: HomePageProps) {
         />
       </motion.div>
 
-      {/* About Preview — Clean Primary Editorial Band with 3D Interactive Journal */}
-      <section
-        aria-labelledby="about-preview-heading"
-        className="relative z-20 overflow-visible bg-[var(--apple-bg)] py-24 sm:py-32"
-      >
-        <div className="mx-auto grid max-w-[1320px] grid-cols-1 items-center gap-12 px-5 sm:px-8 lg:grid-cols-12 lg:gap-12">
-          <div className="lg:col-span-7">
-            <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:gap-6">
-              <DesignerPortrait className="w-[136px] shrink-0 rounded-[14px] sm:w-[152px]" />
-              <div>
-                <p className="type-eyebrow text-[var(--apple-label-secondary)]">
-                  About
-                </p>
-                <h2
-                  id="about-preview-heading"
-                  className="type-title-2 measure-title mt-2"
-                >
-                  {SITE_CONFIG.aboutPreview.heading}
-                </h2>
-              </div>
-            </div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 14 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={VIEWPORT_REVEAL}
-              transition={{ duration: 0.54, ease: EASE_APPLE }}
-              className="prose-stack type-body measure-prose mt-6"
-            >
-              {SITE_CONFIG.aboutPreview.paragraphs.map((paragraph) => (
-                <p key={paragraph}>{paragraph}</p>
-              ))}
-
-              <div className="pt-3">
-                <a
-                  href="/about"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onNavigate('/about');
-                  }}
-                  className="apple-link group inline-flex items-center gap-1 text-[17px] font-medium tracking-[-0.016em] text-[var(--apple-link)]"
-                >
-                  <span className="group-hover:underline">
-                    {SITE_CONFIG.aboutPreview.ctaLabel}
-                  </span>
-                  <ChevronRight
-                    size={15}
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                    className="transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1"
-                  />
-                </a>
-              </div>
-            </motion.div>
-          </div>
-
-          <div
-            ref={bookTriggerRef}
-            className="flex justify-center pt-4 lg:col-span-5 lg:justify-center lg:pt-0"
-          >
-            {bookVisible ? (
-              <Suspense
-                fallback={
-                  <div
-                    aria-hidden="true"
-                    className="h-[347px] w-[260px] rounded-[18px] bg-transparent"
-                  />
-                }
-              >
-                <LazyAboutJournalBook />
-              </Suspense>
-            ) : (
-              <div
-                aria-hidden="true"
-                className="h-[347px] w-[260px] rounded-[18px] bg-transparent"
-              />
-            )}
-          </div>
-        </div>
-      </section>
+      {/* About Preview — Watercolor Die-Cut Sticker Collage flanking the 3D Interactive Journal */}
+      <AboutStickerShowcase
+        bookVisible={bookVisible}
+        bookTriggerRef={bookTriggerRef}
+        onNavigate={onNavigate}
+      />
 
       {/* Organic Sticky-Note Wall — Uncategorized notes from collaborators, founders & friends */}
       <StickyTestimonialsWall />
 
-      {/* Tactile & UX Experiments Showcase */}
-      <section
-        aria-labelledby="home-experiments-heading"
-        className="bg-[var(--apple-bg)] py-20 sm:py-24"
-      >
-        <div className="mx-auto max-w-[1320px] px-5 sm:px-8">
-          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="type-eyebrow text-[var(--apple-label-secondary)]">
-                Interactive Lab
-              </p>
-              <h2
-                id="home-experiments-heading"
-                className="type-title-2 mt-2 [text-wrap:balance]"
-              >
-                Tactile studies &amp; interface experiments.
-              </h2>
-            </div>
-            <a
-              href="/play"
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate('/play');
-              }}
-              className="apple-link group inline-flex items-center gap-1 text-[15px] font-medium tracking-[-0.014em] text-[var(--apple-link)]"
-            >
-              <span className="group-hover:underline">
-                Open the interactive lab
-              </span>
-              <ChevronRight
-                size={15}
-                strokeWidth={1.85}
-                aria-hidden="true"
-                className="transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1"
-              />
-            </a>
-          </div>
-
-          <PlayExperimentsGallery showIterationPicker={false} className="w-full" />
-        </div>
-      </section>
-
-      <LifeMomentsMarquee defaultRows={2} allowRowToggle />
+      {/* Hidden for final review: Interactive Lab section (PlayExperimentsGallery) */}
+      <LifeMomentsMarquee defaultRows={2} allowRowToggle={false} showHeader={false} />
     </div>
   );
 }

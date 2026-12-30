@@ -30,6 +30,8 @@ const LEATHER_STUDIO_TEXTURES: readonly { id: BookCoverTexture; label: string }[
   { id: 'suede', label: 'Suede' },
 ];
 
+const SHOW_DEFERRED_ABOUT_SECTIONS = false;
+
 interface AboutPageProps {
   onNavigate: (path: string) => void;
 }
@@ -158,7 +160,10 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
 
             {/* Compact interactive Leatherette / Suede / PU texture tuner + Page 1 V1/V2 switcher */}
             <div className="mt-2 flex flex-col items-center">
-              <div className="flex flex-wrap items-center justify-center gap-1.5">
+              <div
+                data-variant-control=""
+                className="flex flex-wrap items-center justify-center gap-1.5"
+              >
                 <button
                   type="button"
                   aria-expanded={showLeatherStudio}
@@ -365,7 +370,127 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
         </div>
       </section>
 
-      {/* 3. Design Philosophy — Interactive Editorial Principle Deck (Primary Canvas) */}
+      {/* 2B. Community & Events — Two Distinct Personas (Placeholder assets ready for final photos & links) */}
+      <section
+        aria-labelledby="createe-community-heading"
+        className="bg-[var(--apple-bg)] py-16 sm:py-24 print:py-6"
+      >
+        <div className="mx-auto max-w-[1320px] px-5 sm:px-8 print:px-0">
+          <div className="grid grid-cols-1 items-end gap-5 lg:grid-cols-12 lg:gap-10">
+            <div className="lg:col-span-7">
+              <p className="type-eyebrow text-[var(--apple-label-secondary)]">
+                Creative Community
+              </p>
+              <h2
+                id="createe-community-heading"
+                className="type-title-2 mt-2 [text-wrap:balance]"
+              >
+                CREATEE — workshops, art &amp; making together.
+              </h2>
+            </div>
+            <div className="lg:col-span-5">
+              <p className="type-body text-[var(--apple-label-secondary)]">
+                A community of designers and creatives coming together offline for hands-on
+                workshops, sit-and-paint / sip-and-paint evenings, and open creative sessions.
+              </p>
+              <p className="type-footnote mt-2.5 text-[var(--apple-label-tertiary)]">
+                Community link &amp; event gallery coming soon.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-3 sm:gap-6">
+            {[
+              { title: 'Sip & Paint Evening', meta: 'Workshop · Hyderabad' },
+              { title: 'Creative Jam & Sketching', meta: 'Community · Hyderabad' },
+              { title: 'Hands-on Craft Workshop', meta: 'Gathering · Hyderabad' },
+            ].map((event) => (
+              <figure
+                key={event.title}
+                className="group overflow-hidden rounded-[16px] border border-dashed border-[var(--apple-separator-strong)] bg-[var(--apple-bg-secondary)]/55"
+              >
+                <div className="flex aspect-[4/3] w-full flex-col items-center justify-center px-6 text-center">
+                  <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--apple-label-tertiary)]">
+                    Event photo placeholder
+                  </span>
+                </div>
+                <figcaption className="border-t border-[var(--apple-separator-subtle)] bg-[var(--apple-bg)] px-4 py-3">
+                  <p className="text-[14px] font-medium tracking-[-0.012em] text-[var(--apple-label-primary)]">
+                    {event.title}
+                  </p>
+                  <p className="mt-0.5 text-[12px] text-[var(--apple-label-tertiary)]">
+                    {event.meta}
+                  </p>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section
+        aria-labelledby="framer-community-heading"
+        className="bg-[var(--apple-bg-secondary)] py-16 sm:py-24 print:bg-white print:py-6"
+      >
+        <div className="mx-auto max-w-[1320px] px-5 sm:px-8 print:px-0">
+          <div className="grid grid-cols-1 items-end gap-5 lg:grid-cols-12 lg:gap-10">
+            <div className="lg:col-span-7">
+              <p className="type-eyebrow text-[var(--apple-label-secondary)]">
+                Design &amp; Tech Community
+              </p>
+              <h2
+                id="framer-community-heading"
+                className="type-title-2 mt-2 [text-wrap:balance]"
+              >
+                Framer Pro Expert &amp; City Host, Hyderabad.
+              </h2>
+            </div>
+            <div className="lg:col-span-5">
+              <p className="type-body text-[var(--apple-label-secondary)]">
+                On the technical side of design, I host Framer meetups in collaboration with
+                Microsoft Garage — two in Hyderabad and one in Bangalore — alongside AI and
+                design community talks like Women in AI.
+              </p>
+              <p className="type-footnote mt-2.5 text-[var(--apple-label-tertiary)]">
+                3 Framer × Microsoft Garage events organized · Photos &amp; links coming soon.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6">
+            {[
+              { title: 'Framer × Microsoft Garage', meta: 'Hyderabad · Edition 01' },
+              { title: 'Framer × Microsoft Garage', meta: 'Hyderabad · Edition 02' },
+              { title: 'Framer × Microsoft Garage', meta: 'Bangalore · Edition 01' },
+              { title: 'Women in AI & Design Meetups', meta: 'Talks · AI & Design Community' },
+            ].map((event) => (
+              <figure
+                key={`${event.title}-${event.meta}`}
+                className="overflow-hidden rounded-[16px] border border-dashed border-[var(--apple-separator-strong)] bg-[var(--apple-bg)]/60"
+              >
+                <div className="flex aspect-[16/10] w-full flex-col items-center justify-center px-6 text-center">
+                  <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--apple-label-tertiary)]">
+                    Event photo placeholder
+                  </span>
+                </div>
+                <figcaption className="flex items-baseline justify-between gap-4 border-t border-[var(--apple-separator-subtle)] bg-[var(--apple-bg)] px-4 py-3">
+                  <p className="text-[14px] font-medium tracking-[-0.012em] text-[var(--apple-label-primary)]">
+                    {event.title}
+                  </p>
+                  <p className="shrink-0 text-[12px] text-[var(--apple-label-tertiary)]">
+                    {event.meta}
+                  </p>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 3–6. Deferred About sections (hidden cleanly for later review; see REVIEW_BACKLOG.md) */}
+      {SHOW_DEFERRED_ABOUT_SECTIONS && (
+        <>
+          {/* 3. Design Philosophy — Interactive Editorial Principle Deck (Primary Canvas) */}
       <section
         aria-labelledby="design-philosophy-heading"
         className="bg-[var(--apple-bg)] py-16 sm:py-24 print:py-6"
@@ -689,18 +814,16 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
               </p>
             </div>
             <a
-              href="/contact"
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate('/contact');
-              }}
+              href={`mailto:${SITE_CONFIG.email}`}
               className="apple-btn-primary shrink-0"
             >
-              Get in touch
+              Say hi · {SITE_CONFIG.email}
             </a>
           </div>
         </div>
       </section>
+        </>
+      )}
 
       {/* Dual opposite-moving life, travel & community moments marquee */}
       <LifeMomentsMarquee defaultRows={3} />

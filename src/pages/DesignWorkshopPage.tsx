@@ -64,6 +64,14 @@ import {
 import type { ArchiveOriginRect } from '../components/workshop/WorkbenchCanvasView';
 import { TocLabPage } from './TocLabPage';
 import { FlexCarouselLabPage } from './FlexCarouselLabPage';
+import { AnimatedIconsSection } from '../components/workshop/AnimatedIconsSection';
+import { MatchCutStudioSection } from '../components/workshop/MatchCutStudioSection';
+import { MomentsHoverLabSection } from '../components/workshop/MomentsHoverLabSection';
+import { StickyNotesLabSection } from '../components/design-system/StickyNotesLabSection';
+import { AboutStickersArchiveSection } from '../components/design-system/AboutStickersArchiveSection';
+import { CategoryIconsPickerSection } from '../components/design-system/CategoryIconsPickerSection';
+import { SoundArchitectureSection } from '../components/design-system/SoundArchitectureSection';
+import { ResumeLabSection } from '../components/design-system/ResumeLabSection';
 import { ChevronLeft, Moon, PanelLeft, Sun, X } from 'lucide-react';
 
 interface DesignWorkshopPageProps {
@@ -514,7 +522,7 @@ export function DesignWorkshopPage({
   return (
     <div className="min-h-[calc(100vh-64px)] bg-transparent text-[var(--apple-label-primary)]">
       {/* Mobile / Tablet Sticky Studio Bar (< lg) */}
-      <div className="editorial-nav-surface sticky top-[64px] z-30 border-b border-[var(--apple-separator)] lg:hidden">
+      <div className="sticky top-[64px] z-30 border-b border-[var(--apple-separator)] bg-[var(--apple-bg)]/90 backdrop-blur-xl lg:hidden">
         <div className="flex h-[48px] items-center justify-between gap-2 px-3 sm:px-6">
           <button
             ref={mobileMenuTriggerRef}
@@ -894,12 +902,16 @@ export function DesignWorkshopPage({
                 />
               )}
 
-              {(section === 'motion' || section === 'icons-sound') && (
+              {section === 'motion' && (
                 <MotionIconsSoundSection
-                  view={section}
+                  view="motion"
                   sandboxPalette={sandboxPrefs.palette}
                   sandboxTheme={sandboxPrefs.theme}
                 />
+              )}
+
+              {(section === 'icons-sound' || section === 'sound-architecture') && (
+                <SoundArchitectureSection />
               )}
 
               {section === 'effects' && (
@@ -940,6 +952,20 @@ export function DesignWorkshopPage({
               {section === 'carousel-lab' && (
                 <FlexCarouselLabPage embedded onNavigate={onNavigate} />
               )}
+
+              {section === 'animated-icons' && <AnimatedIconsSection />}
+
+              {section === 'match-cut' && <MatchCutStudioSection />}
+
+              {section === 'moments-lab' && <MomentsHoverLabSection />}
+
+              {section === 'sticky-notes' && <StickyNotesLabSection />}
+
+              {section === 'about-stickers' && <AboutStickersArchiveSection />}
+
+              {section === 'category-icons' && <CategoryIconsPickerSection />}
+
+              {section === 'resume-lab' && <ResumeLabSection />}
 
               {section === 'experiments' && (
                 <ExperimentsSection

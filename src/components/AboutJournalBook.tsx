@@ -16,6 +16,12 @@ export interface AboutJournalBookProps {
   caption?: string;
   customization?: Partial<BookCustomizationConfig>;
   page1ArtworkMode?: BookPage1ArtworkMode;
+  sectionRef?: React.RefObject<HTMLElement | null>;
+  restPeek?: number;
+  levitate?: boolean;
+  stickerDelayMs?: number;
+  onBookReady?: () => void;
+  onBookClosed?: () => void;
 }
 
 export function AboutJournalBook({
@@ -24,6 +30,12 @@ export function AboutJournalBook({
   caption = 'Click to know more about me',
   customization,
   page1ArtworkMode = 'painted',
+  sectionRef,
+  restPeek = 0,
+  levitate = false,
+  stickerDelayMs,
+  onBookReady,
+  onBookClosed,
 }: AboutJournalBookProps) {
   const [assets, setAssets] = useState<GeneratedBookAssets | null>(null);
 
@@ -139,6 +151,12 @@ export function AboutJournalBook({
             emailToCopy={SITE_CONFIG.email}
             stickerAlt={`Hello, my name is ${mergedConfig.stickerName}`}
             onEmailCopied={handleEmailCopied}
+            sectionRef={sectionRef}
+            restPeek={restPeek}
+            levitate={levitate}
+            stickerDelayMs={stickerDelayMs}
+            onBookReady={onBookReady}
+            onBookClosed={onBookClosed}
           />
         ) : (
           <div

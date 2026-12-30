@@ -303,10 +303,10 @@ function drawPaperBase(
 ) {
   const palette =
     paperTone === 'aged-vellum'
-      ? ['#e8decb', '#f4ecdc', '#f6efe0', '#ede2ce']
+      ? ['#ece3d2', '#f7f1e4', '#f9f4e9', '#f2e8d7']
       : paperTone === 'crisp-ivory'
-        ? ['#f0f0ee', '#fbfbfa', '#fdfdfc', '#f5f5f3']
-        : ['#eeece6', '#f8f6f1', '#faf8f4', '#f3f0ea'];
+        ? ['#f3f3f2', '#fdfdfd', '#ffffff', '#fafaf9']
+        : ['#f1efea', '#faf9f5', '#fcfbf8', '#f6f4ef'];
 
   const grad = ctx.createLinearGradient(
     side === 'right' ? 0 : W,
@@ -321,11 +321,11 @@ function drawPaperBase(
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, W, H);
 
-  // Subtle paper fibers / grain
+  // Ultra-subtle archival paper fiber grain (keeps pages crisp & close to pure white)
   ctx.fillStyle =
     paperTone === 'aged-vellum'
-      ? 'rgba(120, 96, 68, 0.045)'
-      : 'rgba(120, 113, 108, 0.035)';
+      ? 'rgba(120, 96, 68, 0.03)'
+      : 'rgba(120, 113, 108, 0.012)';
   for (let i = 0; i < 450; i++) {
     const x = (Math.sin(i * 97.3) * 0.5 + 0.5) * W;
     const y = (Math.cos(i * 43.1) * 0.5 + 0.5) * H;
@@ -734,18 +734,18 @@ function drawCoverBase(
   ctx.fillStyle = edgeVig;
   ctx.fillRect(0, 0, W, H);
 
-  // Spine indentation groove along binding edge
+  // Subtle bookbinding hinge groove along spine edge (balanced so edge never reads black)
   const spineX = isBack ? W - 40 : 0;
   const spineGrad = ctx.createLinearGradient(spineX, 0, spineX + 40, 0);
   if (isBack) {
     spineGrad.addColorStop(0, 'rgba(0,0,0,0)');
-    spineGrad.addColorStop(0.52, isLight ? 'rgba(60,38,18,0.22)' : 'rgba(0,0,0,0.45)');
-    spineGrad.addColorStop(0.75, isLight ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.06)');
-    spineGrad.addColorStop(1, isLight ? 'rgba(60,38,18,0.16)' : 'rgba(0,0,0,0.32)');
+    spineGrad.addColorStop(0.54, isLight ? 'rgba(60,38,18,0.14)' : 'rgba(0,0,0,0.22)');
+    spineGrad.addColorStop(0.76, isLight ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.045)');
+    spineGrad.addColorStop(1, isLight ? 'rgba(60,38,18,0.08)' : 'rgba(0,0,0,0.08)');
   } else {
-    spineGrad.addColorStop(0, isLight ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.07)');
-    spineGrad.addColorStop(0.36, isLight ? 'rgba(60,38,18,0.22)' : 'rgba(0,0,0,0.42)');
-    spineGrad.addColorStop(0.68, isLight ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.05)');
+    spineGrad.addColorStop(0, isLight ? 'rgba(60,38,18,0.06)' : 'rgba(0,0,0,0.06)');
+    spineGrad.addColorStop(0.32, isLight ? 'rgba(60,38,18,0.14)' : 'rgba(0,0,0,0.22)');
+    spineGrad.addColorStop(0.62, isLight ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.04)');
     spineGrad.addColorStop(1, 'rgba(0,0,0,0)');
   }
   ctx.fillStyle = spineGrad;
@@ -908,9 +908,41 @@ function drawNameStickerCanvas(
   ctx.font = '600 18px "Inter", sans-serif';
   ctx.fillText('my name is', sw / 2, 102);
 
-  ctx.fillStyle = '#1c1917';
-  ctx.font = '400 76px "Gochi Hand", cursive';
-  ctx.fillText(stickerName, sw / 2, 224);
+  // Bigger, bolder, lighter charcoal, eccentrically handwritten marker signature
+  ctx.save();
+  ctx.translate(sw / 2 - 4, 232);
+  ctx.rotate(-0.072);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '400 112px "Gochi Hand", cursive';
+  const charColor = '#434348';
+  ctx.fillStyle = charColor;
+  ctx.strokeStyle = charColor;
+  ctx.lineWidth = 3.2;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  const chars = [...stickerName];
+  const widths = chars.map((ch) => ctx.measureText(ch).width);
+  const tracking = -1.5;
+  const totalW = widths.reduce((sum, w) => sum + w, 0) + tracking * Math.max(0, chars.length - 1);
+  let cursorX = -totalW / 2;
+  const yOffsets = [2, -6, 3, -5, 4, -3, 2, -4];
+  const tilts = [-0.07, 0.05, -0.04, 0.08, -0.05, 0.04, -0.06, 0.05];
+  const scales = [1.08, 0.98, 1.04, 0.96, 1.05, 1.0, 1.02, 0.98];
+
+  chars.forEach((ch, i) => {
+    const cw = widths[i];
+    ctx.save();
+    ctx.translate(cursorX + cw / 2, yOffsets[i % yOffsets.length]);
+    ctx.rotate(tilts[i % tilts.length]);
+    ctx.scale(scales[i % scales.length], scales[(i + 1) % scales.length]);
+    ctx.strokeText(ch, 0, 0);
+    ctx.fillText(ch, 0, 0);
+    ctx.restore();
+    cursorX += cw + tracking;
+  });
+  ctx.restore();
 
   return c;
 }

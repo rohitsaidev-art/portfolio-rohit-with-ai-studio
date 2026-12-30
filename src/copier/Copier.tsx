@@ -109,8 +109,9 @@ const COPIER_CSS = `
     radial-gradient(60% 50% at 85% 10%, rgba(255,255,255,0.035), rgba(255,255,255,0) 70%);
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), inset 1px 0 0 rgba(255,255,255,0.025); }
 
-.cp-lid { position: absolute; left: 11px; right: 11px; top: 13px; height: 162px; z-index: 6; transform-origin: 50% 0; transform-style: preserve-3d; transition: transform 0.62s cubic-bezier(.3,.75,.25,1); }
-.cp-open .cp-lid { transform: rotateX(104deg); }
+.cp-lid { position: absolute; left: 10px; right: 10px; top: 10px; height: 166px; z-index: 6; transform-origin: 50% 0px; transform-style: preserve-3d; transform: rotateX(var(--cp-lid-angle, 0deg)); transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1); }
+.cp-machine:hover .cp-lid { transform: rotateX(90deg); }
+.cp-open .cp-lid { transform: rotateX(90deg); }
 .cp-lid-face { position: absolute; inset: 0; border-radius: 19px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .cp-lid-top { transition: filter 0.62s;
   background: radial-gradient(110% 90% at 12% -10%, rgba(255,255,255,0.085), rgba(255,255,255,0) 55%), linear-gradient(180deg, color-mix(in srgb, var(--cp-b) 100%, white 5%) 0%, var(--cp-b) 60%, color-mix(in srgb, var(--cp-b) 92%, black) 100%);
@@ -121,7 +122,21 @@ const COPIER_CSS = `
 .cp-lid-under { transform: rotateX(180deg); background: color-mix(in srgb, var(--cp-b) 92%, black); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.04); }
 .cp-lid-under::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(0deg, rgba(0,0,0,0.25), rgba(0,0,0,0) 60%); }
 .cp-pad { position: absolute; inset: 7px; border-radius: 13px; background-color: #dedcd6; background-image: var(--cp-foam); background-size: 120px 120px; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.12), inset 0 2px 6px rgba(0,0,0,0.12); }
-.cp-hinge { position: absolute; top: 8px; width: 44px; height: 6px; z-index: 7; border-radius: 3px; background: linear-gradient(180deg, color-mix(in srgb, var(--cp-b) 45%, black), color-mix(in srgb, var(--cp-b) 30%, black)); box-shadow: inset 0 1px 1.5px rgba(0,0,0,0.85), 0 1px 0 rgba(255,255,255,0.06); }
+.cp-hinge { position: absolute; top: 6px; width: 44px; height: 7px; z-index: 7; border-radius: 3.5px; background: linear-gradient(180deg, color-mix(in srgb, var(--cp-b) 55%, black), color-mix(in srgb, var(--cp-b) 25%, black)); box-shadow: inset 0 1px 1.5px rgba(0,0,0,0.85), 0 1px 0 rgba(255,255,255,0.08); }
+
+/* A4 Portrait Resume format modifier */
+.cp-desk.cp-a4 .cp-machine { top: 96px; height: 492px; }
+.cp-desk.cp-a4 .cp-front { top: 16px; height: 298px; }
+.cp-desk.cp-a4 .cp-top { height: 298px; }
+.cp-desk.cp-a4 .cp-recess { height: 206px; }
+.cp-desk.cp-a4 .cp-beam-in { height: 206px; }
+.cp-desk.cp-a4 .cp-slip { left: 16px; top: 9px; width: 128px; height: 178px; }
+.cp-desk.cp-a4 .cp-lit-slip { left: 21px; top: 14px; width: 128px; height: 178px; }
+.cp-desk.cp-a4 .cp-lid { height: 226px; top: 10px; }
+.cp-desk.cp-a4 .cp-panel { top: 244px; }
+.cp-desk.cp-a4 .cp-tray { top: 274px; height: 218px; }
+.cp-desk.cp-a4 .cp-overhang { top: 310px; }
+.cp-desk.cp-a4 .cp-page { left: 131px; top: 306px; width: 158px; height: 218px; }
 .cp-leak { position: absolute; left: 0; width: 70px; height: 3px; z-index: 7; border-radius: 2px; opacity: 0; pointer-events: none; will-change: transform; transition: opacity 0.15s;
   background: radial-gradient(50% 50% at 50% 50%, color-mix(in srgb, var(--cp-a) 55%, white), color-mix(in srgb, var(--cp-a) 0%, transparent) 100%); filter: blur(0.6px); }
 .cp-scanning.cp-shut .cp-leak { opacity: 1; }
@@ -239,9 +254,11 @@ export function Copier({
   haptics = true,
   keepCopies = true,
   canvasState = 'rest',
+  paperFormat = 'card',
   valueFont,
   labelFont,
   onCopy,
+  onSlipClick,
   className = '',
 }: CopierProps) {
   const [sysDark, setSysDark] = useState(false);
@@ -267,9 +284,11 @@ export function Copier({
   const soundRef = useRef(sound);
   const hapticsRef = useRef(haptics);
   const onCopyRef = useRef(onCopy);
+  const onSlipClickRef = useRef(onSlipClick);
   soundRef.current = sound;
   hapticsRef.current = haptics;
   onCopyRef.current = onCopy;
+  onSlipClickRef.current = onSlipClick;
 
   const containerRef = useRef<HTMLDivElement>(null);
   const deskRef = useRef<HTMLDivElement>(null);
@@ -377,11 +396,13 @@ export function Copier({
         ink: inkRgb,
         live: true,
         canvasState,
+        paperFormat,
         keepCopies,
         reduced: () => reducedRef.current,
         sound: () => soundRef.current,
         haptics: () => hapticsRef.current,
         onCopy: () => onCopyRef.current?.(value),
+        onSlipClick: onSlipClickRef.current ? () => onSlipClickRef.current?.() : undefined,
         valueFont: resolvedValueFont,
         labelFont: resolvedLabelFont,
       });
@@ -403,7 +424,7 @@ export function Copier({
       <style>{COPIER_CSS}</style>
       <div
         ref={deskRef}
-        className="cp-desk"
+        className={`cp-desk ${paperFormat === 'a4' ? 'cp-a4' : ''}`}
         style={{
           ...cssVars,
           transform: `translate(${scaleBox.x}px, ${scaleBox.y}px) scale(${scaleBox.k})`,

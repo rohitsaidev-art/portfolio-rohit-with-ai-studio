@@ -1,5 +1,12 @@
 import * as THREE from 'three';
 import type { BookEngineApi, BookEngineOptions, BookHotspot } from './types';
+import {
+  playBookCloseLeather,
+  playBookLevitate,
+  playBookThud,
+  playPageFlipRag,
+  playStickerPasteSoft,
+} from '../utils/soundEngine';
 
 // Tuning constants preserved from the WebGL2 journal engine
 const CURL = {
@@ -38,23 +45,23 @@ const HOLD = {
 };
 
 const CREASE = {
-  glow: 0.22,
-  glowWidth: 0.09,
-  shade: 0.04,
-  shadeCentre: 0.2,
-  shadeWidth: 0.12,
+  glow: 0.045,
+  glowWidth: 0.08,
+  shade: 0.125,
+  shadeCentre: 0.0,
+  shadeWidth: 0.115,
 };
 
 const OPEN_COVER = {
-  stiffness: 68,
-  delayMs: 85,
+  stiffness: 76,
+  delayMs: 55,
   curlPoint: { x: 0.92, y: -0.22 },
 };
 
 const CLOSE_CASCADE = {
-  stiffness: 200,
-  staggerMs: 40,
-  maxStaggerTotalMs: 250,
+  stiffness: 225,
+  staggerMs: 32,
+  maxStaggerTotalMs: 180,
 };
 
 const SINGLE_LAYOUT = {
@@ -73,8 +80,10 @@ const SINGLE_LAYOUT = {
 };
 
 const STAGE_SPRING = {
-  stiffness: 170,
-  damping: 26,
+  stiffness: 205,
+  damping: 25,
+  closeStiffness: 215,
+  closeDamping: 22,
 };
 
 const TILT = {
@@ -84,11 +93,11 @@ const TILT = {
 };
 
 const REST = {
-  rotation: THREE.MathUtils.degToRad(3),
-  hoverRotation: THREE.MathUtils.degToRad(-3),
+  rotation: THREE.MathUtils.degToRad(4.5),
+  hoverRotation: THREE.MathUtils.degToRad(-2.5),
   rotationSmoothTime: 0.5,
   tilt: 2.8,
-  peekProgress: 0.34,
+  peekProgress: 0.38,
 };
 
 const CACHE = {
@@ -123,7 +132,265 @@ const STICKER = {
   clearance: 0.002,
 };
 
-const LIGHT_DIR = new THREE.Vector3(-2.2, 1.6, 4);
+const LIGHT_DIR = new THREE.Vector3(-0.22, 0.35, 4.8);
+
+function createContactShadowTexture(): THREE.CanvasTexture {
+  const w = 512;
+  const h = 640;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d')!;
+  ctx.clearRect(0, 0, w, h);
+
+  // Plane size is (1.42, aspect * 1.42), so exact closed book (1 x aspect) sits at:
+  const bw = (1 / 1.42) * w;
+  const bh = (1 / 1.42) * h;
+  const bx = (w - bw) / 2;
+  const by = (h - bh) / 2;
+  const br = 12 * (bw / 420);
+
+  const traceRoundRect = (x: number, y: number, rw: number, rh: number, r: number) => {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + rw, y, x + rw, y + rh, r);
+    ctx.arcTo(x + rw, y + rh, x, y + rh, r);
+    ctx.arcTo(x, y + rh, x, y, r);
+    ctx.arcTo(x, y, x + rw, y, r);
+    ctx.closePath();
+  };
+
+  // Layer 1: soft grounded contact penumbra hugging the resting hardcover
+  ctx.save();
+  ctx.shadowColor = 'rgba(20, 14, 10, 0.30)';
+  ctx.shadowBlur = 28;
+  ctx.shadowOffsetX = 4;
+  ctx.shadowOffsetY = 8;
+  traceRoundRect(bx, by, bw, bh, br);
+  ctx.fillStyle = 'rgba(20, 14, 10, 0.36)';
+  ctx.fill();
+  ctx.restore();
+
+  // Layer 2: crisp 2-6px ambient occlusion rim right beneath the bottom & right edge
+  ctx.save();
+  ctx.shadowColor = 'rgba(18, 12, 8, 0.50)';
+  ctx.shadowBlur = 7;
+  ctx.shadowOffsetX = 2;
+  ctx.shadowOffsetY = 4;
+  traceRoundRect(bx + 1, by + 1, bw - 2, bh - 2, br);
+  ctx.fillStyle = 'rgba(18, 12, 8, 0.48)';
+  ctx.fill();
+  ctx.restore();
+
+  // Soft outer fade guard so alpha hits 0 well before plane edges (zero rectangular cut)
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-in';
+  const fade = ctx.createRadialGradient(
+    w * 0.5,
+    h * 0.5,
+    Math.min(w, h) * 0.33,
+    w * 0.5,
+    h * 0.5,
+    Math.max(w, h) * 0.49,
+  );
+  fade.addColorStop(0, 'rgba(0,0,0,1)');
+  fade.addColorStop(0.76, 'rgba(0,0,0,1)');
+  fade.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = fade;
+  ctx.fillRect(0, 0, w, h);
+  ctx.restore();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createDustWispTexture(): THREE.CanvasTexture {
+  const s = 128;
+  const c = document.createElement('canvas');
+  c.width = s;
+  c.height = s;
+  const ctx = c.getContext('2d')!;
+  ctx.clearRect(0, 0, s, s);
+
+  // Soft warm alabaster-taupe feathered air puff (reads as delicate displaced paper dust, never soot)
+  const g = ctx.createRadialGradient(s * 0.5, s * 0.5, 2, s * 0.5, s * 0.5, s * 0.48);
+  g.addColorStop(0, 'rgba(164, 154, 140, 0.36)');
+  g.addColorStop(0.38, 'rgba(176, 167, 154, 0.18)');
+  g.addColorStop(0.72, 'rgba(186, 178, 166, 0.05)');
+  g.addColorStop(1, 'rgba(186, 178, 166, 0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, s, s);
+
+  // Tiny subtle wispy off-center lobe for organic asymmetry
+  const g2 = ctx.createRadialGradient(s * 0.62, s * 0.42, 1, s * 0.62, s * 0.42, s * 0.28);
+  g2.addColorStop(0, 'rgba(154, 144, 130, 0.22)');
+  g2.addColorStop(1, 'rgba(154, 144, 130, 0)');
+  ctx.fillStyle = g2;
+  ctx.fillRect(0, 0, s, s);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createGroundShadowTexture(): THREE.CanvasTexture {
+  const w = 512;
+  const h = 512;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d')!;
+  ctx.clearRect(0, 0, w, h);
+
+  // Wide soft ambient desk halo revealed as the book levitates off the ground
+  const drawRadial = (
+    cx: number,
+    cy: number,
+    rx: number,
+    ry: number,
+    innerAlpha: number,
+  ) => {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(rx, ry);
+    const g = ctx.createRadialGradient(0, 0, 0.02, 0, 0, 1);
+    g.addColorStop(0, `rgba(22, 16, 12, ${innerAlpha})`);
+    g.addColorStop(0.45, `rgba(22, 16, 12, ${innerAlpha * 0.58})`);
+    g.addColorStop(0.76, `rgba(22, 16, 12, ${innerAlpha * 0.16})`);
+    g.addColorStop(1, 'rgba(22, 16, 12, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, 1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  };
+
+  drawRadial(w * 0.5, h * 0.52, w * 0.44, h * 0.44, 0.42);
+  drawRadial(w * 0.5, h * 0.50, w * 0.30, h * 0.34, 0.46);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+interface SrgbRgb {
+  r: number;
+  g: number;
+  b: number;
+}
+
+function sampleCoverSpineRgb(img: CanvasImageSource): SrgbRgb {
+  const fallback: SrgbRgb = { r: 62, g: 44, b: 33 };
+  try {
+    const sample = document.createElement('canvas');
+    sample.width = 48;
+    sample.height = 48;
+    const sCtx = sample.getContext('2d');
+    if (!sCtx) return fallback;
+    // Sample leather region clear of the hinge groove so spine matches front board in true sRGB
+    sCtx.drawImage(img, 56, 220, 104, 680, 0, 0, 48, 48);
+    const pixels = sCtx.getImageData(0, 0, 48, 48).data;
+    let r = 0;
+    let g = 0;
+    let b = 0;
+    let count = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i + 3] < 200) continue;
+      r += pixels[i];
+      g += pixels[i + 1];
+      b += pixels[i + 2];
+      count += 1;
+    }
+    if (!count) return fallback;
+    return {
+      r: Math.round(r / count),
+      g: Math.round(g / count),
+      b: Math.round(b / count),
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+function createSpineLeatherTexture(rgb: SrgbRgb): THREE.CanvasTexture {
+  const w = 128;
+  const h = 256;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d')!;
+  const clampB = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
+  const fmt = (dr: number, dg: number, db: number) =>
+    `rgb(${clampB(rgb.r + dr)}, ${clampB(rgb.g + dg)}, ${clampB(rgb.b + db)})`;
+
+  // True sRGB bytes written directly to canvas — eliminates double-gamma wash-out!
+  const g = ctx.createLinearGradient(0, 0, w, 0);
+  g.addColorStop(0, fmt(-12, -10, -8));
+  g.addColorStop(0.28, fmt(-3, -2, -2));
+  g.addColorStop(0.55, fmt(9, 7, 5));
+  g.addColorStop(0.84, fmt(-2, -2, -1));
+  g.addColorStop(1, fmt(-12, -10, -8));
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle organic leather grain matching front cover texture
+  for (let y = 0; y < h; y += 2) {
+    for (let x = 0; x < w; x += 2) {
+      const n = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+      const frac = n - Math.floor(n);
+      ctx.fillStyle =
+        frac > 0.5
+          ? `rgba(255,244,230,${(frac - 0.5) * 0.08})`
+          : `rgba(6,3,1,${(0.5 - frac) * 0.14})`;
+      ctx.fillRect(x, y, 2, 2);
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createSpreadShadowTexture(): THREE.CanvasTexture {
+  const w = 512;
+  const h = 384;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d')!;
+  ctx.clearRect(0, 0, w, h);
+
+  const drawLobe = (cx: number, cy: number, rx: number, ry: number, alpha: number) => {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(rx, ry);
+    const g = ctx.createRadialGradient(0, 0, 0.04, 0, 0, 1);
+    g.addColorStop(0, `rgba(10, 8, 6, ${alpha})`);
+    g.addColorStop(0.55, `rgba(10, 8, 6, ${alpha * 0.42})`);
+    g.addColorStop(0.84, `rgba(10, 8, 6, ${alpha * 0.08})`);
+    g.addColorStop(1, 'rgba(10, 8, 6, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, 1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  };
+
+  // Soft dual-page shadow lobes with subtle tighter dip under center spine
+  drawLobe(w * 0.31, h * 0.54, w * 0.25, h * 0.42, 0.48);
+  drawLobe(w * 0.69, h * 0.54, w * 0.25, h * 0.42, 0.48);
+  drawLobe(w * 0.5, h * 0.56, w * 0.14, h * 0.36, 0.36);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
 
 const easeCosine = (t: number) => 0.5 * (1 - Math.cos(Math.PI * t));
 const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
@@ -231,6 +498,7 @@ interface SheetUniforms {
   uLift: { value: number };
   uDepth: { value: number };
   uHover: { value: THREE.Vector2 };
+  uSheetInset: { value: THREE.Vector4 };
   uRoll: { value: THREE.Vector2 };
   uSkew: { value: number };
   uCrease: { value: number };
@@ -301,7 +569,8 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
   const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 14.6);
   camera.position.set(0, 0, 4.6);
 
-  const hemiLight = new THREE.HemisphereLight('#ffffff', '#bdb7ae', 2.2);
+  // Clean neutral bounce light so inner white pages render luminous & true white
+  const hemiLight = new THREE.HemisphereLight('#ffffff', '#e9e8e5', 2.35);
   hemiLight.position.set(0, 0, 1);
   scene.add(hemiLight);
 
@@ -317,15 +586,119 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
   dirLight.shadow.camera.near = 2;
   dirLight.shadow.camera.far = 10;
   dirLight.shadow.bias = -0.0015;
-  dirLight.shadow.radius = 6;
+  dirLight.shadow.radius = 14;
   scene.add(dirLight, dirLight.target);
 
   const shadowGeo = new THREE.PlaneGeometry(8, 8);
-  const shadowMat = new THREE.ShadowMaterial({ opacity: 0.22 });
+  const shadowMat = new THREE.ShadowMaterial({ opacity: 0.08 });
+  shadowMat.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      'varying vec2 vShadowUv;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', 'vShadowUv = uv;\n#include <begin_vertex>');
+    shader.fragmentShader =
+      'varying vec2 vShadowUv;\n' +
+      shader.fragmentShader.replace(
+        '#include <dithering_fragment>',
+        `#include <dithering_fragment>\ngl_FragColor.a *= smoothstep(0.42, 0.08, length(vShadowUv - 0.5));`,
+      );
+  };
   const shadowFloor = new THREE.Mesh(shadowGeo, shadowMat);
   shadowFloor.position.z = -0.004 * (sheetCount + 1);
   shadowFloor.receiveShadow = true;
   scene.add(shadowFloor);
+
+  // Layered grounded WebGL desk shadow (zero static rectangular cutout edges):
+  // 1) contactShadowMesh: tight rounded-rect AO rim hugging the resting book flat on the ground
+  // 2) groundShadowMesh: wide soft ambient shadow revealed as the book levitates upward
+  // 3) spreadShadowMesh: dual-lobe soft shadow under the open modal spread
+  const contactShadowTex = createContactShadowTexture();
+  const contactShadowGeo = new THREE.PlaneGeometry(1.42, aspect * 1.42);
+  const contactShadowMat = new THREE.MeshBasicMaterial({
+    map: contactShadowTex,
+    transparent: true,
+    depthWrite: false,
+    opacity: 0.62,
+  });
+  const contactShadowMesh = new THREE.Mesh(contactShadowGeo, contactShadowMat);
+  contactShadowMesh.renderOrder = -2;
+  scene.add(contactShadowMesh);
+
+  const groundShadowTex = createGroundShadowTexture();
+  const groundShadowGeo = new THREE.PlaneGeometry(1.65, aspect * 1.65);
+  const groundShadowMat = new THREE.MeshBasicMaterial({
+    map: groundShadowTex,
+    transparent: true,
+    depthWrite: false,
+    opacity: 0.22,
+  });
+  const groundShadowMesh = new THREE.Mesh(groundShadowGeo, groundShadowMat);
+  groundShadowMesh.renderOrder = -3;
+  scene.add(groundShadowMesh);
+
+  const spreadShadowTex = createSpreadShadowTexture();
+  const spreadShadowGeo = new THREE.PlaneGeometry(2.75, aspect * 1.68);
+  const spreadShadowMat = new THREE.MeshBasicMaterial({
+    map: spreadShadowTex,
+    transparent: true,
+    depthWrite: false,
+    opacity: 0,
+  });
+  const spreadShadowMesh = new THREE.Mesh(spreadShadowGeo, spreadShadowMat);
+  spreadShadowMesh.renderOrder = -2;
+  scene.add(spreadShadowMesh);
+
+  // Ultra-subtle displaced air/paper dust wisps emitted strictly beneath the book edges on landing
+  const dustTex = createDustWispTexture();
+  const dustGeo = new THREE.PlaneGeometry(1, 1);
+  interface DustWisp {
+    mesh: THREE.Mesh;
+    mat: THREE.MeshBasicMaterial;
+    startX: number;
+    startY: number;
+    dirX: number;
+    dirY: number;
+    dist: number;
+    baseScale: number;
+    peakOpacity: number;
+    duration: number;
+    delay: number;
+  }
+  const dustDefs: Array<[number, number, number, number, number, number, number, number, number]> = [
+    // [startX, startY, dirX, dirY, dist, baseScale, peakOpacity, duration, delay]
+    [-0.42, -0.58, -0.88, -0.42, 0.20, 0.34, 0.34, 0.56, 0.0],
+    [-0.24, -0.64, -0.42, -0.90, 0.17, 0.38, 0.30, 0.62, 0.015],
+    [0.02, -0.65, 0.06, -0.99, 0.16, 0.42, 0.28, 0.64, 0.01],
+    [0.24, -0.64, 0.44, -0.89, 0.18, 0.36, 0.30, 0.58, 0.02],
+    [0.44, -0.56, 0.88, -0.46, 0.21, 0.34, 0.34, 0.55, 0.0],
+    [-0.48, -0.32, -0.98, -0.10, 0.18, 0.30, 0.24, 0.50, 0.025],
+    [0.48, -0.28, 0.98, -0.14, 0.19, 0.32, 0.26, 0.52, 0.02],
+    [-0.47, 0.04, -0.98, 0.16, 0.14, 0.28, 0.18, 0.48, 0.035],
+    [0.47, 0.08, 0.98, 0.14, 0.15, 0.28, 0.18, 0.48, 0.035],
+    [-0.10, -0.64, -0.18, -0.98, 0.22, 0.26, 0.22, 0.68, 0.03],
+    [0.14, -0.63, 0.26, -0.96, 0.23, 0.24, 0.22, 0.66, 0.035],
+    [0.36, -0.60, 0.72, -0.68, 0.24, 0.22, 0.24, 0.64, 0.025],
+  ];
+  const dustWisps: DustWisp[] = dustDefs.map(
+    ([startX, startY, dirX, dirY, dist, baseScale, peakOpacity, duration, delay]) => {
+      const mat = new THREE.MeshBasicMaterial({
+        map: dustTex,
+        transparent: true,
+        depthWrite: false,
+        opacity: 0,
+      });
+      const mesh = new THREE.Mesh(dustGeo, mat);
+      mesh.renderOrder = -1;
+      mesh.visible = false;
+      scene.add(mesh);
+      return { mesh, mat, startX, startY, dirX, dirY, dist, baseScale, peakOpacity, duration, delay };
+    },
+  );
+  let dustActive = false;
+  let dustStartMs = 0;
+  let dustOriginX = 0;
+  let dustOriginY = 0;
+  let dustOriginScale = 1;
+  let dustOriginRot = 0;
 
   const bookRoot = new THREE.Group();
   const spineGroup = new THREE.Group();
@@ -356,14 +729,15 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
     uniform vec2 uHover;
     uniform vec2 uRoll;
     uniform float uSkew;
+    uniform vec4 uSheetInset;
     varying vec2 vSheetUv;
 
     const float SHEET_ASPECT = ${aspect.toFixed(5)};
     const float NORMAL_EPSILON = 0.02;
 
     vec3 sheetPosition(vec2 st) {
-      float flatX = st.x;
-      float flatY = (st.y - 0.5) * SHEET_ASPECT;
+      float flatX = mix(uSheetInset.x, uSheetInset.y, st.x);
+      float flatY = (st.y - 0.5) * SHEET_ASPECT * uSheetInset.z;
 
       float rise = sin(min(flatX / 0.14, 1.0) * 1.57079633);
       float lift = uLift * rise * mix(1.0, 0.4, smoothstep(0.14, 1.0, flatX));
@@ -410,6 +784,12 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
   const pageSizeVec = new THREE.Vector2(pageWidth, pageHeight);
   const glossRangeVal = 1 - options.glossAlpha / 255;
 
+  let spineLeatherTex: THREE.CanvasTexture | null = null;
+  let spineCapMatRef: THREE.MeshBasicMaterial | null = null;
+  let slabMatRef: THREE.MeshLambertMaterial | null = null;
+  let slabGeoRef: THREE.PlaneGeometry | null = null;
+  let spineCapGeoRef: THREE.CylinderGeometry | null = null;
+
   const sheets: SheetState[] = Array.from({ length: sheetCount }, (_, index) => {
     const isCover = index === 0 || (!isSingle && index === sheetCount - 1);
     const uniforms: SheetUniforms = {
@@ -424,6 +804,11 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
       uRoll: { value: new THREE.Vector2(0, 1) },
       uSkew: { value: 0 },
       uCrease: { value: 0 },
+      uSheetInset: {
+        value: isCover
+          ? new THREE.Vector4(0, 1, 1, 0)
+          : new THREE.Vector4(0.018, 0.978, 0.986, 0),
+      },
       uFrontMap: { value: blankTexture },
       uBackMap: { value: blankTexture },
       uPageSize: { value: pageSizeVec },
@@ -469,11 +854,13 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
           diffuseColor.rgb *= sheetColor.rgb;
           float sheetGloss = clamp((1.0 - sheetColor.a) / uGlossRange, 0.0, 1.0);
 
-          float crease = gl_FrontFacing ? uCrease : 0.0;
-          float creaseGlow = exp(-pow(vSheetUv.x / ${CREASE.glowWidth.toFixed(3)}, 2.0));
-          float creaseShade = exp(-pow((vSheetUv.x - ${CREASE.shadeCentre.toFixed(3)}) / ${CREASE.shadeWidth.toFixed(3)}, 2.0));
-          diffuseColor.rgb = min(diffuseColor.rgb * (1.0 + ${CREASE.glow.toFixed(3)} * creaseGlow * crease), vec3(1.0));
-          diffuseColor.rgb *= 1.0 - ${CREASE.shade.toFixed(3)} * creaseShade * crease;
+          // Symmetric sewn-gutter valley shading across BOTH left & right open pages
+          // (vSheetUv.x = 0 is ALWAYS the spine edge on both front and back faces)
+          float spineDist = vSheetUv.x;
+          float creaseShade = exp(-pow(spineDist / ${CREASE.shadeWidth.toFixed(3)}, 2.0));
+          float crownSheen = exp(-pow((spineDist - 0.14) / ${CREASE.glowWidth.toFixed(3)}, 2.0));
+          diffuseColor.rgb *= 1.0 - ${CREASE.shade.toFixed(3)} * creaseShade * uCrease;
+          diffuseColor.rgb = min(diffuseColor.rgb * (1.0 + ${CREASE.glow.toFixed(3)} * crownSheen * uCrease), vec3(1.0));
         `,
           )
           .replace(
@@ -537,6 +924,79 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
     mesh.frustumCulled = false;
     spineGroup.add(mesh);
 
+    // Physical 3D hardcover board backing + color-matched semicircular leather spine wrap.
+    // Tucked slightly behind sheets[0] at x=+0.0022, z=-0.0018 to eliminate subpixel white slivers
+    // and Z-fighting across every DPR, hover peek angle, and tilt.
+    if (isCover && index === 0) {
+      const slabGeo = new THREE.PlaneGeometry(1, aspect, 48, 24);
+      const slabUv = slabGeo.attributes.uv;
+      for (let i = 0; i < slabUv.count; i++) {
+        slabUv.setX(i, Math.pow(slabUv.getX(i), 2));
+      }
+      slabGeoRef = slabGeo;
+      const slabUniforms: SheetUniforms = {
+        ...uniforms,
+        uDepth: { value: 0.0032 },
+      };
+      const slabMat = new THREE.MeshLambertMaterial({
+        color: '#3b2418',
+        side: THREE.DoubleSide,
+      });
+      slabMatRef = slabMat;
+      slabMat.onBeforeCompile = (shader) => {
+        Object.assign(shader.uniforms, slabUniforms);
+        shader.vertexShader =
+          sheetVertexCommon +
+          shader.vertexShader.replace(
+            '#include <begin_vertex>',
+            `vec3 transformed = sheetPosition(uv); vSheetUv = uv;`,
+          );
+        shader.fragmentShader =
+          FRAGMENT_UNIFORMS +
+          shader.fragmentShader.replace(
+            'void main() {',
+            `void main() {\n${ROUNDED_CORNER_DISCARD}\n`,
+          );
+      };
+      const slabMesh = new THREE.Mesh(slabGeo, slabMat);
+      slabMesh.castShadow = false;
+      slabMesh.receiveShadow = true;
+      slabMesh.frustumCulled = false;
+      slabMesh.name = 'coverThicknessSlab';
+      slabMesh.userData.slabUniforms = slabUniforms;
+      spineGroup.add(slabMesh);
+
+      // Exact stack span covering sheet[0] (z=0) all the way through sheet[last] (z=-0.0075*(n-1))
+      const stackDepth = 0.0075 * Math.max(sheetCount - 1, 1) + 0.002;
+      const spineRadius = stackDepth * 0.5;
+      // theta in [0.5π, 1.5π] after rotation.y = +π/2 maps strictly to x' ∈ [-r, 0], z' ∈ [-r, +r]
+      const spineCapGeo = new THREE.CylinderGeometry(
+        spineRadius,
+        spineRadius,
+        aspect * 0.996,
+        24,
+        1,
+        false,
+        Math.PI * 0.5,
+        Math.PI,
+      );
+      spineCapGeoRef = spineCapGeo;
+      const initSpineRgb: SrgbRgb = { r: 62, g: 44, b: 33 };
+      spineLeatherTex = createSpineLeatherTexture(initSpineRgb);
+      // MeshBasicMaterial with baked cylindrical roll gradient prevents Lambert side-normal darkening
+      // so the spine matches the warm front leather tone naturally instead of rendering nearly black.
+      const spineCapMat = new THREE.MeshBasicMaterial({
+        map: spineLeatherTex,
+        side: THREE.DoubleSide,
+      });
+      spineCapMatRef = spineCapMat;
+      const spineCapMesh = new THREE.Mesh(spineCapGeo, spineCapMat);
+      spineCapMesh.position.set(0.0022, 0, -0.0018 - spineRadius);
+      spineCapMesh.rotation.y = Math.PI / 2;
+      spineCapMesh.name = 'spineCapMesh';
+      spineGroup.add(spineCapMesh);
+    }
+
     return {
       mesh,
       material,
@@ -554,6 +1014,19 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
       skewJitter: (2 * Math.random() - 1) * SINGLE_LAYOUT.skewJitter,
     };
   });
+
+  // Subtle warm white sewn-gutter backing strip visible only inside open spread
+  // so zero 1px transparent gap ever splits left & right pages at x = 0.
+  const gutterBridgeGeo = new THREE.PlaneGeometry(0.022, aspect * 0.984);
+  const gutterBridgeMat = new THREE.MeshBasicMaterial({
+    color: '#e9e8e6',
+    side: THREE.DoubleSide,
+  });
+  const gutterBridgeMesh = new THREE.Mesh(gutterBridgeGeo, gutterBridgeMat);
+  gutterBridgeMesh.position.set(0, 0, -0.0018);
+  gutterBridgeMesh.name = 'gutterBridgeMesh';
+  gutterBridgeMesh.visible = false;
+  spineGroup.add(gutterBridgeMesh);
 
   const sticker: StickerMeshData = (() => {
     const { x, y, width, aspect: stAspect, rotation } = options.coverSticker;
@@ -645,7 +1118,26 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
   let openPagePxWidth = pageWidth;
 
   const pointer = { x: 0, y: 0, inside: false, isMouse: false };
+  const ambientPointer = { x: 0, y: 0, inside: false };
+  let requestedRestPeek = 0;
+  let requestedLevitate = false;
+  let levitateCurrent = 0;
+  let levitateSoundFired = false;
+  let closeLandingPhase: 'none' | 'dropping' | 'settled-hold' = 'none';
+  let postCloseHoldUntilMs = 0;
+  let postCloseHoldTimer: ReturnType<typeof setTimeout> | null = null;
+  let closeSnapFired = false;
+  let closeThudFired = false;
+  let closeThudAtMs = 0;
+  let closeThudActive = false;
   const tiltSmooth = { x: 0, y: 0 };
+
+  function clearPostCloseHoldTimer() {
+    if (postCloseHoldTimer) {
+      clearTimeout(postCloseHoldTimer);
+      postCloseHoldTimer = null;
+    }
+  }
 
   interface PointerDownState {
     x: number;
@@ -709,6 +1201,8 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
           return;
         }
         tex.colorSpace = THREE.SRGBColorSpace;
+        tex.wrapS = THREE.ClampToEdgeWrapping;
+        tex.wrapT = THREE.ClampToEdgeWrapping;
         tex.anisotropy = maxAnisotropy;
         renderer.initTexture(tex);
         onLoaded(tex);
@@ -729,6 +1223,8 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
         return;
       }
       tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
       tex.anisotropy = maxAnisotropy;
       backCoverTex = tex;
       sheets[sheetCount - 1].uniforms.uBackMap.value = tex;
@@ -755,6 +1251,8 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
                 return;
               }
               tex.colorSpace = THREE.SRGBColorSpace;
+              tex.wrapS = THREE.ClampToEdgeWrapping;
+              tex.wrapT = THREE.ClampToEdgeWrapping;
               tex.anisotropy = maxAnisotropy;
               renderer.initTexture(tex);
               sideTextures[sideIdx] = tex;
@@ -785,6 +1283,23 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
 
   loadStaticTexture(options.coverBare, (tex) => {
     bareCoverTex = tex;
+    // Match spine wrap & board slab hue dynamically in true sRGB color space
+    if (tex.image) {
+      const sampled = sampleCoverSpineRgb(tex.image as CanvasImageSource);
+      const nextTex = createSpineLeatherTexture(sampled);
+      if (spineCapMatRef) {
+        spineCapMatRef.map = nextTex;
+        spineCapMatRef.needsUpdate = true;
+      }
+      spineLeatherTex?.dispose();
+      spineLeatherTex = nextTex;
+      slabMatRef?.color.setRGB(
+        Math.max(0, sampled.r - 6) / 255,
+        Math.max(0, sampled.g - 5) / 255,
+        Math.max(0, sampled.b - 4) / 255,
+        THREE.SRGBColorSpace,
+      );
+    }
     if (stickerPhase !== 'done') {
       sheets[0].uniforms.uFrontMap.value = tex;
     }
@@ -878,6 +1393,7 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
     sheet.direction = forward ? 1 : -1;
     currentSheet = forward ? sheetIdx + 1 : sheetIdx;
     launchSheetFlight(sheetIdx, forward ? 1 : 0, DRAG.stiffness);
+    if (!reducedMotion) playPageFlipRag();
     updateTextureWindow();
     requestTick();
   }
@@ -909,6 +1425,9 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
   function onPointerDown(e: PointerEvent) {
     if (e.button === 0 && mode === 'closing') {
       if (hitTestZone(pickBookPlane(e.clientX, e.clientY))) {
+        clearPostCloseHoldTimer();
+        closeLandingPhase = 'none';
+        postCloseHoldUntilMs = 0;
         mode = 'opening';
         closeCallbackFired = false;
         midCloseCb = null;
@@ -1033,6 +1552,7 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
     sheets[activeDrag.index].direction = targetForward ? 1 : -1;
     currentSheet = targetForward ? activeDrag.index + 1 : activeDrag.index;
     launchSheetFlight(activeDrag.index, targetForward ? 1 : 0, DRAG.stiffness);
+    if (committed && !reducedMotion) playPageFlipRag();
     updateTextureWindow();
   }
 
@@ -1046,10 +1566,15 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
   function resize() {
     hostWidth = activeHost.clientWidth || 1;
     hostHeight = activeHost.clientHeight || 1;
+    // Generous desktop spread scale (fills ~78% of viewport height / ~88% of width
+    // while keeping clean clearance beneath the floating top toolbar).
+    const horizPad = stageHost.clientWidth >= 1024 ? 120 : 28;
+    // Always preserve generous breathing room beneath the floating top toolbar (even at ~746px height)
+    const vertPad = stageHost.clientHeight >= 660 ? 190 : 140;
     const scale = Math.min(
-      stageHost.clientHeight / 860,
-      (stageHost.clientWidth - 16) / (pageWidth * (isSingle ? 1 + SINGLE_LAYOUT.margin : 2)),
-      (stageHost.clientHeight - 16) / pageHeight,
+      (stageHost.clientWidth - horizPad) / (pageWidth * (isSingle ? 1 + SINGLE_LAYOUT.margin : 2)),
+      (stageHost.clientHeight - vertPad) / pageHeight,
+      1.18,
     );
     openPagePxWidth = pageWidth * Math.max(scale, 0.1);
     if (mode === 'rest') {
@@ -1112,7 +1637,15 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
     }
 
     const isRest = mode === 'rest';
-    const hoveringBook = (mode === 'open' || isRest) && pointer.inside;
+    const inPostCloseHold =
+      isRest && closeLandingPhase === 'settled-hold' && nowMs < postCloseHoldUntilMs;
+    if (isRest && closeLandingPhase === 'settled-hold' && nowMs >= postCloseHoldUntilMs) {
+      closeLandingPhase = 'none';
+      clearPostCloseHoldTimer();
+    }
+    const interactAllowed = !isRest || closeLandingPhase === 'none';
+
+    const hoveringBook = (mode === 'open' || (isRest && interactAllowed)) && pointer.inside;
     const hoverPt = hoveringBook ? pickBookPlane(pointer.x, pointer.y) : null;
     const hoverZone = isRest ? (hoverPt ? { sheet: 0, forward: true } : null) : hitTestZone(hoverPt);
     const overHotspot = !isRest && hoverPt && hoverZone ? hitTestHotspot(hoverPt, hoverZone) : null;
@@ -1122,9 +1655,30 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
     const canPeekDirection = hoverZone && (hoverZone.forward || !isSingle);
     const stickerDoneOrOpen = !isRest || stickerPhase === 'done';
     const activePeekZone =
-      hoverZone && canPeekDirection && stickerDoneOrOpen && !overHotspot && !downState && pointer.isMouse && !reducedMotion
+      hoverZone &&
+      canPeekDirection &&
+      stickerDoneOrOpen &&
+      interactAllowed &&
+      !overHotspot &&
+      !downState &&
+      pointer.isMouse &&
+      !reducedMotion
         ? hoverZone
         : null;
+
+    const effectiveRestPeek =
+      isRest && interactAllowed && !inPostCloseHold ? requestedRestPeek : 0;
+    const effectiveLevitateTarget =
+      isRest && interactAllowed && !inPostCloseHold && (requestedLevitate || ambientPointer.inside)
+        ? 1
+        : 0;
+
+    if (effectiveLevitateTarget === 1 && !levitateSoundFired && stickerPhase === 'done' && !reducedMotion) {
+      levitateSoundFired = true;
+      playBookLevitate();
+    } else if (effectiveLevitateTarget === 0 && levitateCurrent < 0.08) {
+      levitateSoundFired = false;
+    }
 
     const peekAmt = (isRest ? REST.peekProgress : IDLE.progress) * (isSingle ? SINGLE_LAYOUT.peekScale : 1);
     const idleLerp = 1 - Math.pow(0.001, dt / IDLE.smoothTime);
@@ -1136,6 +1690,9 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
       if (activePeekZone?.sheet === idx && hoverPt) {
         target = baseTarget === 0 ? peekAmt : 1 - peekAmt;
         setSheetCurve(sheet, computeCurlTarget(hoverPt), Math.abs(sheet.progress - baseTarget) < 1e-4);
+      } else if (isRest && idx === 0 && effectiveRestPeek > 0 && stickerDoneOrOpen && !reducedMotion) {
+        target = effectiveRestPeek;
+        setSheetCurve(sheet, { arc: 0.14, angleDeg: -10 }, Math.abs(sheet.progress - baseTarget) < 1e-4);
       }
       const diff = target - sheet.progress;
       if (Math.abs(diff) < 1e-4) {
@@ -1174,16 +1731,49 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
     let totalProgress = 0;
     for (const s of sheets) totalProgress += s.progress;
 
+    // Gate inner paper sheet spine inset strictly on the modal open transition (stageBlend),
+    // NOT totalProgress — so hovering/peeking closed NEVER lets a white sliver peek along the spine.
+    // Open target is 0 (flush sewn center crease — zero 1px gap between facing pages!).
+    const openT = smoothstep01(clamp((stageBlend.value - 0.08) / 0.34, 0, 1));
+    const innerSpineInset = lerp(0.018, 0.0, openT);
+    for (let i = 1; i < sheetCount; i++) {
+      const isBackCover = !isSingle && i === sheetCount - 1;
+      if (!isBackCover) {
+        sheets[i].uniforms.uSheetInset.value.x = innerSpineInset;
+      }
+    }
+
+    const gutterBridge = spineGroup.getObjectByName('gutterBridgeMesh');
+    if (gutterBridge) {
+      gutterBridge.visible = !isSingle && stageBlend.value > 0.35 && currentSheet > 0 && currentSheet < sheetCount;
+    }
+
+    // Keep hardcover board backing & semicircular leather spine wrap visible throughout
+    // closed resting & hover-peeking states, hiding smoothly only as modal spread opens.
+    const coverSlab = spineGroup.getObjectByName('coverThicknessSlab');
+    if (coverSlab) {
+      const slabUniforms = coverSlab.userData.slabUniforms as SheetUniforms | undefined;
+      if (slabUniforms) {
+        slabUniforms.uDepth.value = sheets[0].uniforms.uDepth.value + 0.0032;
+      }
+      coverSlab.visible = stageBlend.value < 0.24;
+    }
+    const spineCap = spineGroup.getObjectByName('spineCapMesh');
+    if (spineCap) {
+      spineCap.visible = stageBlend.value < 0.24;
+    }
+
     const openWeight = clamp(totalProgress, 0, 1) * (isSingle ? singleSquareUp : clamp(sheetCount - totalProgress, 0, 1));
-    const targetShadowFade = !isSingle || totalProgress < 1e-4 ? 1 : 0;
+    const targetShadowFade = (!isSingle || totalProgress < 1e-4) && (levitateCurrent > 0.02 || stageBlend.value > 0.05) ? 1 : 0;
     shadowFade += (targetShadowFade - shadowFade) * (1 - Math.pow(0.001, dt / 0.4));
     if (Math.abs(targetShadowFade - shadowFade) > 0.005) {
       needsMore = true;
     } else {
       shadowFade = targetShadowFade;
     }
-    shadowMat.opacity = 0.22 * shadowFade;
-    shadowFloor.visible = shadowFade > 0;
+    const activeShadowStrength = lerp(levitateCurrent * 0.032, 0.075, stageBlend.value);
+    shadowMat.opacity = activeShadowStrength * shadowFade;
+    shadowFloor.visible = shadowFade > 0.01 && activeShadowStrength > 0.002;
 
     // Sticker arrival & press-on animation
     const stickerAnimating = (() => {
@@ -1276,10 +1866,15 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
         THREE.MathUtils.degToRad(SINGLE_LAYOUT.skew + SINGLE_LAYOUT.skewStep * Math.min(leftOrder, SINGLE_LAYOUT.skewStepMax) + sheet.skewJitter);
 
       const singleArcLift = isSingle ? 0.75 * Math.sin(sheet.progress * Math.PI) : 0;
-      uniforms.uDepth.value = 0.004 * (depthStack - singleArcLift);
-      uniforms.uLift.value = 0.03 * openWeight * sheet.flex * (1 - rollProgress) * (0.3 + 0.7 * Math.exp(-0.4 * depthStack));
+      uniforms.uDepth.value = 0.0075 * (depthStack - singleArcLift);
+      // Natural sewn-book page arch: rises gently away from the center spine gutter
+      // and lowers cleanly into the binding valley.
+      const isRightSide = sheet.progress < 0.5;
+      const archLift = isSingle ? 0.025 : 0.052;
+      uniforms.uLift.value = archLift * openWeight * sheet.flex * (1 - rollProgress) * (0.35 + 0.65 * Math.exp(-0.35 * depthStack));
       uniforms.uHover.value.set(HOVER.lift * sheet.hover.amount * Math.max(sheet.flex, 0.5), HOVER.bias * sheet.hover.y);
-      uniforms.uCrease.value = openWeight * clamp(1 - 4 * sheet.progress, 0, 1);
+      // Symmetric gutter crease weight on BOTH left (turned) and right (resting) facing pages
+      uniforms.uCrease.value = openWeight * (isRightSide ? clamp(1 - 3 * sheet.progress, 0, 1) : clamp((sheet.progress - 0.5) * 2.5, 0, 1));
     });
 
     spineGroup.position.x = isSingle
@@ -1297,14 +1892,54 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
       stageBlend.value = stageBlend.target;
       stageBlend.velocity = 0;
     }
+    const isClosingSpring = mode === 'closing' || stageBlend.target === 0;
+    const activeStiff = isClosingSpring ? STAGE_SPRING.closeStiffness : STAGE_SPRING.stiffness;
+    const activeDamp = isClosingSpring ? STAGE_SPRING.closeDamping : STAGE_SPRING.damping;
     for (let rem = dt; rem > 0; rem -= 1 / 120) {
       const subDt = Math.min(rem, 1 / 120);
       stageBlend.velocity +=
-        (STAGE_SPRING.stiffness * (stageBlend.target - stageBlend.value) - STAGE_SPRING.damping * stageBlend.velocity) * subDt;
+        (activeStiff * (stageBlend.target - stageBlend.value) - activeDamp * stageBlend.velocity) * subDt;
       stageBlend.value += stageBlend.velocity * subDt;
     }
 
-    if (Math.abs(stageBlend.target - stageBlend.value) > 5e-4 || Math.abs(stageBlend.velocity) > 0.005) {
+    // Trigger soft leather cover snap right as front cover closes shut
+    if (mode === 'closing' && !closeSnapFired && sheets[0].progress <= 0.24) {
+      closeSnapFired = true;
+      if (!reducedMotion) playBookCloseLeather();
+    }
+
+    // Trigger tactile landing thud + real damped desk bounce + subtle dust wisp burst
+    if (mode === 'closing' && closeCallbackFired && !closeThudFired && stageBlend.value <= 0.14) {
+      closeThudFired = true;
+      closeThudActive = true;
+      closeThudAtMs = nowMs;
+      if (!reducedMotion) {
+        playBookThud();
+        dustActive = true;
+        dustStartMs = nowMs;
+        dustOriginX = (restTransform.x - hostWidth / 2) / openPagePxWidth;
+        dustOriginY = (hostHeight / 2 - restTransform.y) / openPagePxWidth;
+        dustOriginScale = restWidth / openPagePxWidth;
+        dustOriginRot = -restTransform.rotation;
+      }
+    }
+    let thudBounce = 0;
+    let thudImpact = 0;
+    if (closeThudActive) {
+      const elapsedSec = Math.max(0, (nowMs - closeThudAtMs) / 1000);
+      if (elapsedSec < 0.34) {
+        const decay = Math.exp(-elapsedSec * 9.5);
+        thudBounce = decay * Math.sin(elapsedSec * 22);
+        thudImpact = decay * Math.max(0, Math.sin(Math.min(1, elapsedSec / 0.12) * Math.PI));
+        needsMore = true;
+      } else {
+        closeThudActive = false;
+      }
+    }
+
+    const settleDist = isClosingSpring ? 0.012 : 5e-4;
+    const settleVel = isClosingSpring ? 0.09 : 0.005;
+    if (Math.abs(stageBlend.target - stageBlend.value) > settleDist || Math.abs(stageBlend.velocity) > settleVel) {
       needsMore = true;
     } else {
       stageBlend.value = stageBlend.target;
@@ -1315,10 +1950,17 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
       mode = 'open';
     }
 
-    const tiltActive = hoveringBook && pointer.isMouse && !reducedMotion;
+    const activePtr = !interactAllowed
+      ? null
+      : hoveringBook && pointer.isMouse
+        ? pointer
+        : ambientPointer.inside
+          ? ambientPointer
+          : null;
+    const tiltActive = activePtr !== null && !reducedMotion;
     const tiltFactor = isRest ? REST.tilt : 1;
-    const normY = clamp(((pointer.y - canvasTop) / hostHeight - 0.5) * 2, -1, 1);
-    const normX = clamp(((pointer.x - canvasLeft) / hostWidth - 0.5) * 2, -1, 1);
+    const normY = activePtr ? clamp(((activePtr.y - canvasTop) / hostHeight - 0.5) * 2, -1, 1) : 0;
+    const normX = activePtr ? clamp(((activePtr.x - canvasLeft) / hostWidth - 0.5) * 2, -1, 1) : 0;
     const targetTiltX = tiltActive ? normY * TILT.x * tiltFactor : 0;
     const targetTiltY = tiltActive ? normX * TILT.y * tiltFactor : 0;
     const tiltLerp = 1 - Math.pow(0.001, dt / TILT.smoothTime);
@@ -1330,22 +1972,129 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
     }
 
     if (isRest) {
-      const targetRot = pointer.inside && pointer.isMouse && !reducedMotion ? REST.hoverRotation : REST.rotation;
-      restTransform.rotation += (targetRot - restTransform.rotation) * (1 - Math.pow(0.001, dt / REST.rotationSmoothTime));
-      if (Math.abs(targetRot - restTransform.rotation) > 1e-4) needsMore = true;
+      const targetRot =
+        interactAllowed && ((pointer.inside && pointer.isMouse) || ambientPointer.inside)
+          ? pointer.inside
+            ? REST.hoverRotation
+            : REST.rotation * 0.35
+          : REST.rotation;
+      if (reducedMotion) {
+        restTransform.rotation = REST.rotation;
+      } else {
+        restTransform.rotation += (targetRot - restTransform.rotation) * (1 - Math.pow(0.001, dt / REST.rotationSmoothTime));
+        if (Math.abs(targetRot - restTransform.rotation) > 1e-4) needsMore = true;
+      }
     }
 
+    const levRate = effectiveLevitateTarget === 0 && mode === 'closing' ? 0.18 : 0.36;
+    const levLerp = 1 - Math.pow(0.001, dt / levRate);
+    levitateCurrent += (effectiveLevitateTarget - levitateCurrent) * levLerp;
+    if (Math.abs(effectiveLevitateTarget - levitateCurrent) > 1e-3) needsMore = true;
+
     const blend = stageBlend.value;
-    bookRoot.position.set(
-      lerp((restTransform.x - hostWidth / 2) / openPagePxWidth, 0, blend),
-      lerp((hostHeight / 2 - restTransform.y) / openPagePxWidth, 0, blend),
-      0,
-    );
-    bookRoot.scale.setScalar(lerp(restWidth / openPagePxWidth, 1, blend));
+    // Subtle, unmistakable physical elevation from calm idle desk rest (1.00×)
+    // to enlarged ready-to-interact hover (1.18× + levZ 0.24 ≈ ~1.24× perceived).
+    // Centered vertically (+0.004) so the elevated book never lunges up into the sticky navbar.
+    const levZ = lerp(0.24 * levitateCurrent, 0, blend);
+    const levYOffset = lerp(0.004 * levitateCurrent, 0, blend);
+    // Damped physical landing compression & micro-rebound when closing book hits the desk
+    const thudScaleDrop = thudImpact * 0.036 - Math.max(0, thudBounce) * 0.008;
+    const thudY = -thudImpact * 0.022 + Math.max(0, thudBounce) * 0.012;
+    const bookPosX = lerp((restTransform.x - hostWidth / 2) / openPagePxWidth, 0, blend);
+    const bookPosY = lerp((hostHeight / 2 - restTransform.y) / openPagePxWidth, 0, blend) + levYOffset + thudY;
+    const bookScale = lerp((restWidth / openPagePxWidth) * (1 + 0.18 * levitateCurrent - thudScaleDrop), 1, blend);
+    bookRoot.position.set(bookPosX, bookPosY, levZ);
+    bookRoot.scale.setScalar(bookScale);
     bookRoot.rotation.set(tiltSmooth.x, tiltSmooth.y, lerp(-restTransform.rotation, 0, blend));
 
+    // Unified real-world layered shadows matching physical height above the desk:
+    // 1) contactShadowMesh: tight grounded shadow framing the idle book flush on the white canvas
+    //    (fades smoothly away as the book rises off the desk or cracks open on hover)
+    // 2) groundShadowMesh: soft wide ambient shadow that clearly separates down-right & expands
+    //    as the book elevates (+24% perceived) so idle vs. hover read unmistakably apart!
+    // 3) spreadShadowMesh: dual-lobe soft shadow under the open spread
+    const closedFade = 1 - smoothstep01(blend);
+    const coverFlatFade = 1 - smoothstep01(clamp(sheets[0].progress / 0.14, 0, 1));
+    const contactOffX = lerp(0.008, 0.020, levitateCurrent) * bookScale;
+    const contactOffY = lerp(-0.012, -0.032, levitateCurrent) * bookScale;
+    const contactScale = lerp(1.0 - thudImpact * 0.02, 1.02, levitateCurrent) * bookScale;
+    const contactOpacity =
+      clamp(lerp(0.66 + thudImpact * 0.18, 0.0, levitateCurrent * 1.15), 0, 0.85) *
+      closedFade *
+      coverFlatFade;
+    contactShadowMesh.position.set(bookPosX + contactOffX, bookPosY + contactOffY, -0.075);
+    contactShadowMesh.scale.setScalar(contactScale);
+    contactShadowMesh.rotation.set(tiltSmooth.x * 0.28, tiltSmooth.y * 0.28, -restTransform.rotation);
+    contactShadowMat.opacity = contactOpacity;
+    contactShadowMesh.visible = contactOpacity > 0.005;
+
+    const haloOffX = lerp(0.014, 0.088, levitateCurrent) * bookScale;
+    const haloOffY = lerp(-0.022, -0.148, levitateCurrent) * bookScale;
+    const haloScaleX = lerp(0.88, 1.20, levitateCurrent) * bookScale;
+    const haloScaleY = lerp(0.92, 1.24, levitateCurrent) * bookScale;
+    const haloOpacity = clamp(lerp(0.24 + thudImpact * 0.12, 0.36, levitateCurrent), 0, 0.50) * closedFade;
+    groundShadowMesh.position.set(bookPosX + haloOffX, bookPosY + haloOffY, -0.095);
+    groundShadowMesh.scale.set(haloScaleX, haloScaleY, 1);
+    groundShadowMesh.rotation.set(tiltSmooth.x * 0.35, tiltSmooth.y * 0.35, -restTransform.rotation);
+    groundShadowMat.opacity = haloOpacity;
+    groundShadowMesh.visible = haloOpacity > 0.005;
+
+    // Update subtle warm-stone landing dust wisps beneath the resting book perimeter
+    if (dustActive) {
+      const elapsedSec = Math.max(0, (nowMs - dustStartMs) / 1000);
+      let anyAlive = false;
+      const cosR = Math.cos(dustOriginRot);
+      const sinR = Math.sin(dustOriginRot);
+      for (const w of dustWisps) {
+        const localT = (elapsedSec - w.delay) / w.duration;
+        if (localT < 0) {
+          w.mesh.visible = false;
+          anyAlive = true;
+          continue;
+        }
+        if (localT >= 1) {
+          w.mesh.visible = false;
+          continue;
+        }
+        anyAlive = true;
+        // Fast outward air displacement slowing under viscous drag
+        const travel = easeOutCubic(localT) * w.dist;
+        const lx = w.startX + w.dirX * travel;
+        const ly = w.startY + w.dirY * travel + localT * 0.018;
+        const rx = lx * cosR - ly * sinR;
+        const ry = lx * sinR + ly * cosR;
+        w.mesh.position.set(
+          dustOriginX + rx * dustOriginScale,
+          dustOriginY + ry * dustOriginScale,
+          -0.058,
+        );
+        const s = w.baseScale * lerp(0.45, 1.55, easeOutCubic(localT)) * dustOriginScale;
+        w.mesh.scale.setScalar(s);
+        // Whisper-soft appearance peaking early (~16%) then dissolving cleanly
+        const alpha =
+          localT < 0.16
+            ? smoothstep01(localT / 0.16)
+            : Math.pow(1 - (localT - 0.16) / 0.84, 1.65);
+        w.mat.opacity = w.peakOpacity * alpha * closedFade;
+        w.mesh.visible = w.mat.opacity > 0.003;
+      }
+      if (!anyAlive) {
+        dustActive = false;
+      }
+    }
+
+    spreadShadowMesh.position.set(0, -0.045, -0.14);
+    spreadShadowMesh.scale.set(1.0 + 0.06 * openWeight, 1.0, 1);
+    spreadShadowMesh.rotation.set(tiltSmooth.x * 0.2, tiltSmooth.y * 0.2, 0);
+    spreadShadowMat.opacity = 0.38 * smoothstep01(blend) * clamp(openWeight + 0.15, 0, 1);
+    spreadShadowMesh.visible = spreadShadowMat.opacity > 0.005;
+
     dirLight.target.position.copy(bookRoot.position);
-    dirLight.position.copy(keyDir).multiplyScalar(6).add(bookRoot.position);
+    const dynamicLightDir = keyDir
+      .clone()
+      .add(new THREE.Vector3(tiltSmooth.y * 2.4, -tiltSmooth.x * 2.0, 0))
+      .normalize();
+    dirLight.position.copy(dynamicLightDir).multiplyScalar(6).add(bookRoot.position);
 
     return needsMore;
   }
@@ -1364,14 +2113,30 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
       mode = 'rest';
       restTransform.rotation = REST.rotation;
       pointer.inside = false;
-      mountIntoHost(restHost);
+      levitateCurrent = 0;
+      levitateSoundFired = false;
+      // Crisp 280ms tactile grounded rest beat right after the thud before re-levitating
+      // (long enough to clearly read "landed on desk", short enough never to feel frozen!).
+      closeLandingPhase = 'settled-hold';
+      postCloseHoldUntilMs = performance.now() + 280;
+      clearPostCloseHoldTimer();
+      postCloseHoldTimer = setTimeout(() => {
+        postCloseHoldTimer = null;
+        if (disposed || mode !== 'rest') return;
+        closeLandingPhase = 'none';
+        if (requestedLevitate || ambientPointer.inside) {
+          requestTick();
+        }
+      }, 295);
+      mountIntoHost(restHost, false);
       lastFrameMs = 0;
       closeResolve?.(true);
       closeResolve = null;
+      if (dustActive) requestTick();
       return;
     }
 
-    if (more) {
+    if (more || dustActive) {
       requestTick();
     } else {
       lastFrameMs = 0;
@@ -1384,15 +2149,21 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
     }
   }
 
-  function mountIntoHost(host: HTMLElement) {
+  function mountIntoHost(host: HTMLElement, skipRedundantRender = false) {
     const moved = activeHost !== host;
+    const prevW = hostWidth;
+    const prevH = hostHeight;
     activeHost = host;
     host.appendChild(canvas);
     if (reducedMotion && moved) {
       canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
     }
     canvas.style.pointerEvents = activeHost === stageHost ? 'auto' : 'none';
-    resize();
+    const nextW = host.clientWidth || 1;
+    const nextH = host.clientHeight || 1;
+    if (!skipRedundantRender || nextW !== prevW || nextH !== prevH) {
+      resize();
+    }
     stepSimulation(0, performance.now());
     renderer.render(scene, camera);
   }
@@ -1427,6 +2198,7 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
       }
       stickerPhase = 'sticking';
       stickerStartMs = performance.now();
+      playStickerPasteSoft();
       requestTick();
     },
     hover(pt) {
@@ -1439,8 +2211,28 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
       }
       requestTick();
     },
+    ambientHover(pt) {
+      if (mode !== 'rest') return;
+      ambientPointer.inside = pt !== null;
+      if (pt) {
+        ambientPointer.x = pt.x;
+        ambientPointer.y = pt.y;
+      }
+      requestTick();
+    },
+    setRestPeek(ratio) {
+      requestedRestPeek = clamp(ratio, 0, 0.5);
+      requestTick();
+    },
+    setLevitate(active) {
+      requestedLevitate = active;
+      requestTick();
+    },
     open() {
       if (mode !== 'rest') return;
+      clearPostCloseHoldTimer();
+      closeLandingPhase = 'none';
+      postCloseHoldUntilMs = 0;
       finishSticker();
       const restRect = restHost.getBoundingClientRect();
       const stageRect = stageHost.getBoundingClientRect();
@@ -1452,6 +2244,9 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
       closeCallbackFired = false;
       stageBlend.target = 1;
       pointer.inside = false;
+      ambientPointer.inside = false;
+      requestedLevitate = false;
+      requestedRestPeek = 0;
       openCoverSheet(OPEN_COVER.delayMs);
       lastFrameMs = 0;
       mountIntoHost(stageHost);
@@ -1459,6 +2254,9 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
     },
     close(onMidClose) {
       if (mode === 'rest' || mode === 'closing') return Promise.resolve(true);
+      clearPostCloseHoldTimer();
+      closeLandingPhase = 'dropping';
+      postCloseHoldUntilMs = 0;
       const restRect = restHost.getBoundingClientRect();
       const stageRect = stageHost.getBoundingClientRect();
       restTransform.x = restRect.left + restRect.width / 2 - stageRect.left;
@@ -1469,6 +2267,16 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
       downState = null;
       dragState = null;
       closeCallbackFired = false;
+      closeSnapFired = false;
+      closeThudFired = false;
+      closeThudActive = false;
+      closeThudAtMs = 0;
+      levitateSoundFired = false;
+      // Reset hover/elevation intent so the book always lands back in its true flat idle state.
+      requestedLevitate = false;
+      requestedRestPeek = 0;
+      ambientPointer.inside = false;
+      pointer.inside = false;
       midCloseCb = onMidClose ?? null;
 
       const openCount = currentSheet;
@@ -1495,6 +2303,7 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
     dispose() {
       disposed = true;
       clearHoldTimer();
+      clearPostCloseHoldTimer();
       cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
       canvas.removeEventListener('pointerdown', onPointerDown);
@@ -1518,8 +2327,27 @@ export function createBookEngine(options: BookEngineOptions): BookEngineApi {
       backCoverTex?.dispose();
       blankTexture.dispose();
       sheetGeo.dispose();
+      gutterBridgeGeo.dispose();
+      gutterBridgeMat.dispose();
+      slabGeoRef?.dispose();
+      slabMatRef?.dispose();
+      spineCapGeoRef?.dispose();
+      spineCapMatRef?.dispose();
+      spineLeatherTex?.dispose();
       shadowGeo.dispose();
       shadowMat.dispose();
+      contactShadowGeo.dispose();
+      contactShadowMat.dispose();
+      contactShadowTex.dispose();
+      groundShadowGeo.dispose();
+      groundShadowMat.dispose();
+      groundShadowTex.dispose();
+      spreadShadowGeo.dispose();
+      spreadShadowMat.dispose();
+      spreadShadowTex.dispose();
+      for (const w of dustWisps) w.mat.dispose();
+      dustGeo.dispose();
+      dustTex.dispose();
       dirLight.shadow.map?.dispose();
       renderer.dispose();
       canvas.remove();

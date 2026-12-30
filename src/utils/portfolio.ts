@@ -18,6 +18,9 @@ export type RouteMatch =
   | { page: 'about' }
   | { page: 'contact' }
   | { page: 'stallsync-brand-v2' }
+  | { page: 'v2' }
+  | { page: 'v2-about' }
+  | { page: 'v2-stallsync-brand' }
   | { page: 'case-study'; slug: string }
   | { page: 'notes' }
   | { page: 'garden-v2' }
@@ -192,6 +195,18 @@ export function parseRoute(pathname: string): RouteMatch {
     return { page: 'design-system', section: 'carousel-lab' };
   }
 
+  if (normalized === '/v2') {
+    return { page: 'v2' };
+  }
+
+  if (normalized === '/v2/about') {
+    return { page: 'v2-about' };
+  }
+
+  if (normalized === '/v2/work/stallsync-brand') {
+    return { page: 'v2-stallsync-brand' };
+  }
+
   if (normalized === '/work/stallsync-brand-v2') {
     return { page: 'stallsync-brand-v2' };
   }
@@ -264,6 +279,30 @@ export function parseRoute(pathname: string): RouteMatch {
   }
   if (normalized === '/design-system/carousel-lab') {
     return { page: 'design-system', section: 'carousel-lab' };
+  }
+  if (normalized === '/design-system/animated-icons') {
+    return { page: 'design-system', section: 'animated-icons' };
+  }
+  if (normalized === '/design-system/match-cut') {
+    return { page: 'design-system', section: 'match-cut' };
+  }
+  if (normalized === '/design-system/moments-lab') {
+    return { page: 'design-system', section: 'moments-lab' };
+  }
+  if (normalized === '/design-system/sticky-notes') {
+    return { page: 'design-system', section: 'sticky-notes' };
+  }
+  if (normalized === '/design-system/about-stickers') {
+    return { page: 'design-system', section: 'about-stickers' };
+  }
+  if (normalized === '/design-system/category-icons') {
+    return { page: 'design-system', section: 'category-icons' };
+  }
+  if (normalized === '/design-system/sound-architecture') {
+    return { page: 'design-system', section: 'sound-architecture' };
+  }
+  if (normalized === '/design-system/resume-lab') {
+    return { page: 'design-system', section: 'resume-lab' };
   }
   if (normalized === '/design-system/experiments') {
     return { page: 'design-system', section: 'experiments' };

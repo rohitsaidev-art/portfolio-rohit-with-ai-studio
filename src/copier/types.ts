@@ -25,8 +25,10 @@ export interface CopierProps {
   haptics?: boolean;
   keepCopies?: boolean;
   canvasState?: 'rest' | 'tray';
+  paperFormat?: 'card' | 'a4';
   valueFont?: CopierFontSpec;
   labelFont?: CopierFontSpec;
   onCopy?: (copiedValue: string) => void;
+  onSlipClick?: () => void;
   className?: string;
 }

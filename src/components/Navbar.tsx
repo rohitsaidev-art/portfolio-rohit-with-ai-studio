@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowLeft, Check, Menu, X } from 'lucide-react';
+import ArrowLeft from 'kubai-icons-react/line/icons/arrow-left';
+import Check from 'kubai-icons-react/line/icons/check';
+import Menu from 'kubai-icons-react/line/icons/menu';
+import X from 'kubai-icons-react/line/icons/x';
 import { SITE_CONFIG } from '../data/site';
 import { EASE_APPLE } from '../utils/motion';
 import type { RouteMatch } from '../utils/portfolio';
-import { playSuccessChime, playTap, playTick } from '../utils/soundEngine';
+import { playNavClick, playSuccessChime, playTap, playTick } from '../utils/soundEngine';
 import { showToast } from '../utils/toast';
 import { getHeaderNavItems } from '../utils/studioNavigation';
 import { AppleTooltip } from './AppleTooltip';
@@ -38,6 +41,38 @@ export function Navbar({
   const [isNavHidden, setIsNavHidden] = useState(false);
   const lastScrollYRef = useRef(0);
   const [emailCopied, setEmailCopied] = useState(false);
+  const [navSolidOnScroll, setNavSolidOnScroll] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    try {
+      return window.localStorage.getItem('portfolio_nav_solid_scroll') !== 'false';
+    } catch {
+      return true;
+    }
+  });
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.dataset.navSurface = navSolidOnScroll ? 'solid' : 'glass';
+    try {
+      window.localStorage.setItem('portfolio_nav_solid_scroll', String(navSolidOnScroll));
+    } catch {
+      // Ignore storage restrictions
+    }
+  }, [navSolidOnScroll]);
+  const [typeSpec, setTypeSpec] = useState<'legacy' | 'hig'>(() => {
+    if (typeof window === 'undefined') return 'hig';
+    const saved = window.localStorage.getItem('portfolio_type_spec');
+    return saved === 'legacy' ? 'legacy' : 'hig';
+  });
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.dataset.typeSpec = typeSpec;
+    try {
+      window.localStorage.setItem('portfolio_type_spec', typeSpec);
+    } catch {
+      // Ignore storage restrictions
+    }
+  }, [typeSpec]);
   const [avatarShape, setAvatarShape] = useState<'squircle' | 'circle'>('squircle');
   const [emailHovered, setEmailHovered] = useState(false);
   const [resumeHovered, setResumeHovered] = useState(false);
@@ -175,6 +210,7 @@ export function Navbar({
       return;
     }
     event.preventDefault();
+    playNavClick();
     setMobileOpen(false);
     setHoveredPath(null);
     setHoverPill((prev) => ({ ...prev, visible: false, glide: false }));
@@ -372,8 +408,69 @@ export function Navbar({
           </div>
         </div>
 
-        {/* Zone 3: Right Utility Actions (Say hi, Resume, Preferences) */}
+        {/* Zone 3: Right Utility Actions (Before/After Type Toggle, Say hi, Resume, Preferences) */}
         <div className="hidden shrink-0 items-center gap-1.5 md:flex">
+          <div
+            role="group"
+            aria-label="Navbar scroll surface"
+            data-variant-control=""
+            title="Switch scrolled navbar between Solid white and Glass translucent"
+            className="mr-0.5 inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] opacity-35 transition-opacity duration-200 hover:opacity-95"
+          >
+            {(
+              [
+                [true, 'Solid'],
+                [false, 'Glass'],
+              ] as const
+            ).map(([solid, label]) => (
+              <button
+                key={label}
+                type="button"
+                onClick={() => {
+                  playTick();
+                  setNavSolidOnScroll(solid);
+                }}
+                aria-pressed={navSolidOnScroll === solid}
+                className={`cursor-pointer rounded px-1.5 py-0.5 font-medium leading-none transition-colors ${
+                  navSolidOnScroll === solid
+                    ? 'text-[var(--apple-label-primary)] underline decoration-[var(--apple-label-tertiary)] underline-offset-2'
+                    : 'text-[var(--apple-label-tertiary)] hover:text-[var(--apple-label-secondary)]'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div
+            role="group"
+            aria-label="Typography specification comparison"
+            title="Compare Before (legacy) vs After (SF Pro HIG typography)"
+            className="mr-0.5 inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] opacity-40 transition-opacity duration-200 hover:opacity-95"
+          >
+            {(
+              [
+                ['legacy', 'Before'],
+                ['hig', 'After'],
+              ] as const
+            ).map(([mode, label]) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => {
+                  playTick();
+                  setTypeSpec(mode);
+                }}
+                aria-pressed={typeSpec === mode}
+                className={`cursor-pointer rounded px-1.5 py-0.5 font-medium leading-none transition-colors ${
+                  typeSpec === mode
+                    ? 'text-[var(--apple-label-primary)] underline decoration-[var(--apple-label-tertiary)] underline-offset-2'
+                    : 'text-[var(--apple-label-tertiary)] hover:text-[var(--apple-label-secondary)]'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <button
             type="button"
             onClick={handleCopyEmail}
@@ -477,9 +574,9 @@ export function Navbar({
             className="apple-btn-icon h-11 w-11 shrink-0 text-[var(--apple-label-primary)]"
           >
             {mobileOpen ? (
-              <X size={18} strokeWidth={1.75} aria-hidden="true" />
+              <X size={18} strokeWidth={1.75} trigger="none" aria-hidden="true" />
             ) : (
-              <Menu size={20} strokeWidth={1.75} aria-hidden="true" />
+              <Menu size={20} strokeWidth={1.75} trigger="none" aria-hidden="true" />
             )}
           </button>
         </div>
@@ -525,13 +622,13 @@ export function Navbar({
               <p className="type-footnote px-2 text-[var(--apple-label-secondary)]">
                 {SITE_CONFIG.availabilityShort}
               </p>
-              <a
-                href="/contact"
-                onClick={(e) => handleLinkClick(e, '/contact')}
+              <button
+                type="button"
+                onClick={handleCopyEmail}
                 className="apple-btn-primary mt-3 w-full"
               >
-                Get in touch
-              </a>
+                {emailCopied ? 'Email copied' : 'Say hi · Copy email'}
+              </button>
             </div>
           </motion.div>
         )}

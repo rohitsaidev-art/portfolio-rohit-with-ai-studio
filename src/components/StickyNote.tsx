@@ -966,21 +966,27 @@ export function StickyNote({
             pointerEvents: 'none',
             display: 'flex',
             flexDirection: 'column',
-            justifyContent: footer ? 'space-between' : cfg.verticalAlign,
-            gap: footer ? '10px' : undefined,
+            justifyContent:
+              footer && cfg.verticalAlign === 'center'
+                ? 'center'
+                : footer
+                  ? 'space-between'
+                  : cfg.verticalAlign,
+            gap: footer && cfg.verticalAlign === 'center' ? '22px' : footer ? '12px' : undefined,
           }}
         >
           <div
             style={{
-              flex: footer ? 1 : undefined,
+              flex: footer && cfg.verticalAlign !== 'center' ? 1 : undefined,
               minHeight: 0,
               display: 'flex',
               flexDirection: 'column',
-              justifyContent: footer
-                ? cfg.verticalAlign === 'flex-end'
-                  ? 'flex-start'
-                  : cfg.verticalAlign
-                : undefined,
+              justifyContent:
+                footer && cfg.verticalAlign !== 'center'
+                  ? cfg.verticalAlign === 'flex-end'
+                    ? 'flex-start'
+                    : cfg.verticalAlign
+                  : undefined,
               whiteSpace: 'pre-wrap',
               wordBreak: 'break-word',
               fontFamily: fontStackForSticky(cfg.fontPreset),
@@ -1004,9 +1010,8 @@ export function StickyNote({
             <div
               style={{
                 paddingRight:
-                  cfg.curlSide === 'right' ? '34px' : cfg.curlSide === 'both' ? '18px' : '0px',
-                paddingLeft:
-                  cfg.curlSide === 'left' ? '34px' : cfg.curlSide === 'both' ? '18px' : '0px',
+                  cfg.curlSide === 'right' ? '22px' : cfg.curlSide === 'both' ? '14px' : '0px',
+                paddingLeft: cfg.textAlign === 'left' ? '0px' : cfg.curlSide === 'left' ? '22px' : '0px',
                 paddingBottom: '4px',
               }}
             >

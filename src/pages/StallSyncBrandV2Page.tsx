@@ -27,7 +27,8 @@ import {
   AnimatedCopyIcon,
   AnimatedFileTextIcon,
 } from '../components/icons/AnimatedLucide';
-import { WaterWaveToc } from '../components/stallsync-v2/WaterWaveToc';
+import { WaterWaveToc, type LeftTocMode } from '../components/stallsync-v2/WaterWaveToc';
+import { V2CaseStudyToc } from '../components/V2CaseStudyToc';
 import { TestimonialShowcase } from '../components/stallsync-v2/TestimonialShowcase';
 import { CaseStudyShareBar } from '../components/CaseStudyShareBar';
 import { Lightbox, type LightboxImage } from '../components/Lightbox';
@@ -50,6 +51,9 @@ interface StallSyncBrandV2PageProps {
   tocVariant: TocVariant;
   onNavigate: (path: string) => void;
   onOpenResume?: () => void;
+  /** When rendered inside the isolated V2 portfolio shell (Geist + V2 TOC + liquid cursor) */
+  v2Mode?: boolean;
+  activeCursorZone?: string | null;
 }
 
 const ORDERED_V2_ASSETS: BrandVisualAsset[] = [
@@ -75,7 +79,8 @@ const ORDERED_V2_ASSETS: BrandVisualAsset[] = [
   STALLSYNC_V2_ASSETS.capCrown,
   STALLSYNC_V2_ASSETS.capHardware,
   STALLSYNC_V2_ASSETS.capInUse,
-  STALLSYNC_V2_ASSETS.businessCards,
+  STALLSYNC_V2_ASSETS.businessCardsAlt,
+  STALLSYNC_V2_ASSETS.toteBag,
   STALLSYNC_V2_ASSETS.campaignHost,
   STALLSYNC_V2_ASSETS.campaignVendor,
 ];
@@ -87,6 +92,8 @@ export function StallSyncBrandV2Page({
   tocVariant,
   onNavigate,
   onOpenResume,
+  v2Mode = false,
+  activeCursorZone = null,
 }: StallSyncBrandV2PageProps) {
   const [activeChapter, setActiveChapter] = useState<string>('overview');
   const [readingProgress, setReadingProgress] = useState<number>(0);
@@ -94,6 +101,26 @@ export function StallSyncBrandV2Page({
   const [glyphFrameIdx, setGlyphFrameIdx] = useState<number>(0);
   const [copiedEmail, setCopiedEmail] = useState<boolean>(false);
   const [lockupLayout, setLockupLayout] = useState<'stacked' | 'side-by-side'>('stacked');
+  const [colorLayout, setColorLayout] = useState<'v1' | 'v2'>('v2');
+  const [perplexityPinned, setPerplexityPinned] = useState<boolean>(false);
+  const [activeLeftTocMode, setActiveLeftTocMode] = useState<LeftTocMode>(() => {
+    try {
+      const saved = window.localStorage.getItem('stallsync_v2_toc_mode');
+      if (
+        saved === 'wave' ||
+        saved === 'scrubber' ||
+        saved === 'classic' ||
+        saved === 'perplexity'
+      ) {
+        return saved;
+      }
+    } catch {
+      // Ignore storage restrictions
+    }
+    return 'scrubber';
+  });
+  const isPerplexityMode = activeLeftTocMode === 'perplexity';
+  const isRailPinnedLayout = isPerplexityMode && perplexityPinned;
   const showHoverTags = false;
   const radiusPx = 6;
 
@@ -334,85 +361,126 @@ export function StallSyncBrandV2Page({
         </div>
       </nav>
 
-      {/* Eric Sin Editorial Grid: Compact Left Metadata + Sticky TOC Rail, Expanded Wide Visual Right Column */}
-      <div className="mx-auto max-w-[1440px] px-5 pt-3 sm:px-8 sm:pt-4 lg:grid lg:grid-cols-[176px_minmax(0,1fr)] lg:gap-10">
+      {/* Editorial Grid: Compact Left Metadata + Sticky TOC Rail, or Stretched Full-Width Case Study in Perplexity Mode */}
+      <div
+        className={`mx-auto max-w-[1440px] px-5 pt-3 sm:px-8 sm:pt-4 ${
+          isPerplexityMode
+            ? `lg:transition-[padding] lg:duration-300 lg:ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                isRailPinnedLayout ? 'lg:pl-[264px]' : 'lg:pl-[78px]'
+              }`
+            : 'lg:grid lg:grid-cols-[176px_minmax(0,1fr)] lg:gap-10'
+        }`}
+      >
         {/* Left Column: Vertical Role / Scope / Industry + Sticky TOC & Bottom CTAs */}
-        <aside className="relative z-30 mb-10 lg:mb-0 lg:flex lg:flex-col">
-          <dl className="grid grid-cols-3 gap-5 lg:grid-cols-1 lg:gap-6">
-            <div className="flex flex-col">
-              <dt className="text-[13px] font-normal leading-[20px] tracking-[0.005em] text-[#999999] dark:text-[#8e8e93]">
-                Role
-              </dt>
-              <dd className="text-[13px] font-normal leading-[20px] tracking-[0.005em] text-[var(--apple-label-primary)]">
-                {STALLSYNC_V2_META.role.map((line) => (
-                  <div key={line}>{line}</div>
-                ))}
-              </dd>
-            </div>
-            <div className="flex flex-col">
-              <dt className="text-[13px] font-normal leading-[20px] tracking-[0.005em] text-[#999999] dark:text-[#8e8e93]">
-                Scope
-              </dt>
-              <dd className="text-[13px] font-normal leading-[20px] tracking-[0.005em] text-[var(--apple-label-primary)]">
-                {STALLSYNC_V2_META.scope.map((line) => (
-                  <div key={line}>{line}</div>
-                ))}
-              </dd>
-            </div>
-            <div className="flex flex-col">
-              <dt className="text-[13px] font-normal leading-[20px] tracking-[0.005em] text-[#999999] dark:text-[#8e8e93]">
-                Industry
-              </dt>
-              <dd className="text-[13px] font-normal leading-[20px] tracking-[0.005em] text-[var(--apple-label-primary)]">
-                {STALLSYNC_V2_META.industry.map((line) => (
-                  <div key={line}>{line}</div>
-                ))}
-              </dd>
-            </div>
-          </dl>
+        <aside
+          className={`relative z-30 mb-10 lg:mb-0 ${
+            isPerplexityMode
+              ? 'lg:fixed lg:left-7 lg:top-1/2 lg:z-40 lg:mb-0 lg:-translate-y-1/2'
+              : 'lg:flex lg:flex-col'
+          }`}
+        >
+          {!isPerplexityMode && (
+            <dl className="grid grid-cols-3 gap-5 lg:grid-cols-1 lg:gap-6">
+              <div className="flex flex-col">
+                <dt className="text-[13px] font-medium leading-[20px] tracking-[0.005em] text-[#888888] dark:text-[#98989d]">
+                  Role
+                </dt>
+                <dd className="text-[13px] font-normal leading-[20px] tracking-[0.005em] text-[var(--apple-label-primary)]">
+                  {STALLSYNC_V2_META.role.map((line) => (
+                    <div key={line}>{line}</div>
+                  ))}
+                </dd>
+              </div>
+              <div className="flex flex-col">
+                <dt className="text-[13px] font-medium leading-[20px] tracking-[0.005em] text-[#888888] dark:text-[#98989d]">
+                  Scope
+                </dt>
+                <dd className="text-[13px] font-normal leading-[20px] tracking-[0.005em] text-[var(--apple-label-primary)]">
+                  {STALLSYNC_V2_META.scope.map((line) => (
+                    <div key={line}>{line}</div>
+                  ))}
+                </dd>
+              </div>
+              <div className="flex flex-col">
+                <dt className="text-[13px] font-medium leading-[20px] tracking-[0.005em] text-[#888888] dark:text-[#98989d]">
+                  Industry
+                </dt>
+                <dd className="text-[13px] font-normal leading-[20px] tracking-[0.005em] text-[var(--apple-label-primary)]">
+                  {STALLSYNC_V2_META.industry.map((line) => (
+                    <div key={line}>{line}</div>
+                  ))}
+                </dd>
+              </div>
+            </dl>
+          )}
 
-          {/* Sticky TOC at top + Quick CTAs pinned to bottom of left rail */}
-          <div className="hidden lg:sticky lg:top-24 lg:mt-12 lg:flex lg:h-[calc(100vh-7.5rem)] lg:flex-col lg:justify-between">
-            <WaterWaveToc
-              chapters={chapters}
-              activeChapter={activeChapter}
-              readingProgress={readingProgress}
-              tocVariant={tocVariant}
-              onSelectChapter={scrollToChapter}
-            />
-            <div className="mt-auto flex flex-col gap-0.5 pb-1">
-              <button
-                type="button"
-                onClick={handleCopyEmail}
-                aria-label="Copy contact email"
-                className="group/cta flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-[12px] font-medium text-[var(--apple-label-secondary)] transition-colors duration-200 hover:bg-[var(--apple-bg-secondary)] hover:text-[var(--apple-label-primary)]"
-              >
-                {copiedEmail ? (
-                  <Check
-                    className="h-3.5 w-3.5 shrink-0 text-[var(--apple-green)]"
-                    strokeWidth={2.2}
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <AnimatedCopyIcon className="h-3.5 w-3.5 shrink-0 opacity-75 transition-opacity group-hover/cta:opacity-100" />
-                )}
-                <span>{copiedEmail ? 'Email copied' : 'Copy email'}</span>
-              </button>
-              {onOpenResume && (
+          {/* Sticky TOC at top + Quick CTAs pinned to bottom of left rail (hidden in Perplexity mode) */}
+          <div
+            className={
+              v2Mode
+                ? 'hidden lg:sticky lg:top-20 lg:mt-8 lg:block'
+                : isPerplexityMode
+                  ? 'hidden lg:block'
+                  : 'hidden lg:sticky lg:top-14 lg:mt-6 lg:flex lg:h-[calc(100vh-4.5rem)] lg:flex-col lg:justify-between'
+            }
+          >
+            {v2Mode ? (
+              <V2CaseStudyToc
+                chapters={chapters}
+                activeChapter={activeChapter}
+                onSelectChapter={scrollToChapter}
+                cursorInZone={activeCursorZone === 'v2-toc'}
+              />
+            ) : (
+              <WaterWaveToc
+                chapters={chapters}
+                activeChapter={activeChapter}
+                readingProgress={readingProgress}
+                tocVariant={tocVariant}
+                onSelectChapter={scrollToChapter}
+                perplexityPinned={perplexityPinned}
+                onTogglePerplexityPin={() => setPerplexityPinned((prev) => !prev)}
+                onModeChange={(nextMode) => {
+                  setActiveLeftTocMode(nextMode);
+                  if (nextMode !== 'perplexity') setPerplexityPinned(false);
+                }}
+              />
+            )}
+            {!v2Mode && !isPerplexityMode && (
+              <div className="mt-auto flex flex-col gap-0.5 pb-1">
                 <button
                   type="button"
-                  onClick={() => {
-                    playTick();
-                    onOpenResume();
-                  }}
-                  aria-label="Open resume"
+                  onClick={handleCopyEmail}
+                  aria-label="Copy contact email"
                   className="group/cta flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-[12px] font-medium text-[var(--apple-label-secondary)] transition-colors duration-200 hover:bg-[var(--apple-bg-secondary)] hover:text-[var(--apple-label-primary)]"
                 >
-                  <AnimatedFileTextIcon className="h-3.5 w-3.5 shrink-0 opacity-75 transition-opacity group-hover/cta:opacity-100" />
-                  <span>Resume</span>
+                  {copiedEmail ? (
+                    <Check
+                      className="h-3.5 w-3.5 shrink-0 text-[var(--apple-green)]"
+                      strokeWidth={2.2}
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <AnimatedCopyIcon className="h-3.5 w-3.5 shrink-0 opacity-75 transition-opacity group-hover/cta:opacity-100" />
+                  )}
+                  <span>{copiedEmail ? 'Email copied' : 'Copy email'}</span>
                 </button>
-              )}
-            </div>
+                {onOpenResume && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playTick();
+                      onOpenResume();
+                    }}
+                    aria-label="Open resume"
+                    className="group/cta flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-[12px] font-medium text-[var(--apple-label-secondary)] transition-colors duration-200 hover:bg-[var(--apple-bg-secondary)] hover:text-[var(--apple-label-primary)]"
+                  >
+                    <AnimatedFileTextIcon className="h-3.5 w-3.5 shrink-0 opacity-75 transition-opacity group-hover/cta:opacity-100" />
+                    <span>Resume</span>
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </aside>
 
@@ -556,148 +624,186 @@ export function StallSyncBrandV2Page({
             </div>
           </section>
 
-          {/* 02 · LOGO & CONCEPT */}
+          {/* 02 · LOGO & CONCEPT (Concept Reveal -> Construction & Motion -> Rejected Studies -> Final Lockups) */}
           <section id="logo-system" className={chapterScrollMarginClass}>
-            <div className="mb-4 flex items-center justify-between gap-4">
-              <h2 className={HEADING_CLASS}>{STALLSYNC_V2_LOGO_SYSTEM.heading}</h2>
-              <div
-                role="group"
-                aria-label="Logo lockup presentation"
-                className="inline-flex items-center gap-1.5 text-[11px] text-[var(--apple-label-tertiary)] opacity-70 transition-opacity duration-200 hover:opacity-100"
-              >
-                {(
-                  [
-                    { id: 'stacked', label: 'Stacked' },
-                    { id: 'side-by-side', label: 'Side by side' },
-                  ] as const
-                ).map((mode, idx) => (
-                  <span key={mode.id} className="inline-flex items-center gap-1.5">
-                    {idx > 0 && <span aria-hidden="true" className="opacity-50">·</span>}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        playTick();
-                        setLockupLayout(mode.id);
-                      }}
-                      aria-pressed={lockupLayout === mode.id}
-                      className={`cursor-pointer transition-colors duration-150 focus-visible:outline-none focus-visible:underline ${
-                        lockupLayout === mode.id
-                          ? 'font-medium text-[var(--apple-label-primary)]'
-                          : 'hover:text-[var(--apple-label-secondary)]'
-                      }`}
-                    >
-                      {mode.label}
-                    </button>
-                  </span>
-                ))}
+            <div className="mb-6 grid grid-cols-1 gap-3 lg:grid-cols-12 lg:gap-10">
+              <div className="lg:col-span-4">
+                <h2 className={HEADING_CLASS}>{STALLSYNC_V2_LOGO_SYSTEM.heading}</h2>
+              </div>
+              <div className="lg:col-span-8">
+                <p className="max-w-[58ch] text-[14px] font-normal leading-[1.65] text-[var(--apple-label-secondary)]">
+                  {STALLSYNC_V2_LOGO_SYSTEM.conceptIntro}
+                </p>
               </div>
             </div>
 
-            <div className="space-y-3">
-              {lockupLayout === 'stacked' ? (
-                <div className="grid grid-cols-1 gap-3">
-                  <BrandRevealPlate
-                    asset={STALLSYNC_V2_ASSETS.lockupAlt}
-                    onInspect={() => inspectAsset(STALLSYNC_V2_ASSETS.lockupAlt.id)}
-                    likeProjectSlug={STALLSYNC_V2_META.slug}
-                    radiusPx={radiusPx}
-                    showHoverTags={showHoverTags}
-                    staggerIndex={0}
-                  />
-                  <BrandRevealPlate
-                    asset={STALLSYNC_V2_ASSETS.lockupPrimary}
-                    onInspect={() => inspectAsset(STALLSYNC_V2_ASSETS.lockupPrimary.id)}
-                    likeProjectSlug={STALLSYNC_V2_META.slug}
-                    radiusPx={radiusPx}
-                    showHoverTags={showHoverTags}
-                    staggerIndex={1}
-                  />
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div className="sm:h-[320px] lg:h-[380px]">
-                    <BrandRevealPlate
-                      asset={STALLSYNC_V2_ASSETS.lockupAlt}
-                      onInspect={() => inspectAsset(STALLSYNC_V2_ASSETS.lockupAlt.id)}
-                      likeProjectSlug={STALLSYNC_V2_META.slug}
-                      radiusPx={radiusPx}
-                      showHoverTags={showHoverTags}
-                      className="sm:h-full"
-                      aspectClassName="aspect-[5/3] sm:h-full sm:aspect-auto"
-                      imageClassName="block h-full w-full object-contain"
-                      staggerIndex={0}
-                    />
-                  </div>
-                  <div className="sm:h-[320px] lg:h-[380px]">
-                    <BrandRevealPlate
-                      asset={STALLSYNC_V2_ASSETS.lockupPrimary}
-                      onInspect={() => inspectAsset(STALLSYNC_V2_ASSETS.lockupPrimary.id)}
-                      likeProjectSlug={STALLSYNC_V2_META.slug}
-                      radiusPx={radiusPx}
-                      showHoverTags={showHoverTags}
-                      className="sm:h-full"
-                      aspectClassName="aspect-[5/3] sm:h-full sm:aspect-auto"
-                      imageClassName="block h-full w-full object-contain"
-                      staggerIndex={1}
-                    />
-                  </div>
-                </div>
-              )}
-
+            {/* 1. Concept Reveal First */}
+            <div className="py-4 sm:py-8 lg:py-10">
               <BrandRevealPlate
                 asset={STALLSYNC_V2_ASSETS.conceptReveal}
                 onInspect={() => inspectAsset(STALLSYNC_V2_ASSETS.conceptReveal.id)}
                 likeProjectSlug={STALLSYNC_V2_META.slug}
                 radiusPx={radiusPx}
                 showHoverTags={showHoverTags}
-                aspectClassName="aspect-[16/10] sm:aspect-[16/9]"
+                aspectClassName="aspect-[4/3] sm:aspect-[16/11] lg:aspect-[3/2]"
                 imageClassName="block h-full w-full object-contain"
                 clipReveal
                 staggerIndex={0}
               />
-
-              <BrandRevealPlate
-                asset={STALLSYNC_V2_ASSETS.lockupMatrix}
-                onInspect={() => inspectAsset(STALLSYNC_V2_ASSETS.lockupMatrix.id)}
-                likeProjectSlug={STALLSYNC_V2_META.slug}
-                radiusPx={radiusPx}
-                  showHoverTags={showHoverTags}
-                clipReveal
-                staggerIndex={1}
-              />
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <BrandRevealPlate
-                  asset={STALLSYNC_V2_ASSETS.logoGrid}
-                  onInspect={() => inspectAsset(STALLSYNC_V2_ASSETS.logoGrid.id)}
-                  likeProjectSlug={STALLSYNC_V2_META.slug}
-                  radiusPx={radiusPx}
-                  showHoverTags={showHoverTags}
-                  staggerIndex={0}
-                />
-                <BrandRevealPlate
-                  asset={STALLSYNC_V2_ASSETS.vectorMotionGif}
-                  onInspect={() => inspectAsset(STALLSYNC_V2_ASSETS.vectorMotionGif.id)}
-                  likeProjectSlug={STALLSYNC_V2_META.slug}
-                  radiusPx={radiusPx}
-                  showHoverTags={showHoverTags}
-                  staggerIndex={1}
-                />
-                <BrandRevealPlate
-                  asset={STALLSYNC_V2_ASSETS.lockupVertical}
-                  onInspect={() => inspectAsset(STALLSYNC_V2_ASSETS.lockupVertical.id)}
-                  likeProjectSlug={STALLSYNC_V2_META.slug}
-                  radiusPx={radiusPx}
-                  showHoverTags={showHoverTags}
-                  staggerIndex={2}
-                />
-              </div>
             </div>
 
-            <div className="mt-5">
+            {/* 2. Construction Grid & Vector Motion Study (2-up) */}
+            <div className="mt-8 grid grid-cols-1 gap-3 sm:mt-10 sm:grid-cols-2">
+              <BrandRevealPlate
+                asset={STALLSYNC_V2_ASSETS.logoGrid}
+                onInspect={() => inspectAsset(STALLSYNC_V2_ASSETS.logoGrid.id)}
+                likeProjectSlug={STALLSYNC_V2_META.slug}
+                radiusPx={radiusPx}
+                showHoverTags={showHoverTags}
+                staggerIndex={0}
+              />
+              <BrandRevealPlate
+                asset={STALLSYNC_V2_ASSETS.vectorMotionGif}
+                onInspect={() => inspectAsset(STALLSYNC_V2_ASSETS.vectorMotionGif.id)}
+                likeProjectSlug={STALLSYNC_V2_META.slug}
+                radiusPx={radiusPx}
+                showHoverTags={showHoverTags}
+                staggerIndex={1}
+              />
+            </div>
+
+            {/* 3. Rejected Logo Studies Slot */}
+            <div className="mt-8">
               <EditorialPlaceholderNote label="Rejected Logo Studies">
                 {STALLSYNC_V2_LOGO_SYSTEM.rejectedArchiveNote}
               </EditorialPlaceholderNote>
+            </div>
+
+            {/* 4. Final Lockups & Matrix */}
+            <div className="mt-12 sm:mt-16">
+              <div className="mb-5 grid grid-cols-1 items-baseline gap-3 lg:grid-cols-12 lg:gap-10">
+                <div className="flex items-center justify-between gap-4 lg:col-span-4">
+                  <h3 className={HEADING_CLASS}>Final Lockups</h3>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-4 lg:col-span-8">
+                  <p className="max-w-[52ch] text-[14px] font-normal leading-[1.65] text-[var(--apple-label-secondary)]">
+                    {STALLSYNC_V2_LOGO_SYSTEM.lockupsIntro}
+                  </p>
+                  <div
+                    role="group"
+                    aria-label="Logo lockup presentation"
+                    className="inline-flex items-center gap-1.5 text-[11px] text-[var(--apple-label-tertiary)] opacity-70 transition-opacity duration-200 hover:opacity-100"
+                  >
+                    {(
+                      [
+                        { id: 'stacked', label: 'Stacked' },
+                        { id: 'side-by-side', label: 'Side by side' },
+                      ] as const
+                    ).map((mode, idx) => (
+                      <span key={mode.id} className="inline-flex items-center gap-1.5">
+                        {idx > 0 && <span aria-hidden="true" className="opacity-50">·</span>}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playTick();
+                            setLockupLayout(mode.id);
+                          }}
+                          aria-pressed={lockupLayout === mode.id}
+                          className={`cursor-pointer transition-colors duration-150 focus-visible:outline-none focus-visible:underline ${
+                            lockupLayout === mode.id
+                              ? 'font-medium text-[var(--apple-label-primary)]'
+                              : 'hover:text-[var(--apple-label-secondary)]'
+                          }`}
+                        >
+                          {mode.label}
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                {lockupLayout === 'stacked' ? (
+                  <div className="grid grid-cols-1 gap-3">
+                    <BrandRevealPlate
+                      asset={STALLSYNC_V2_ASSETS.lockupAlt}
+                      onInspect={() => inspectAsset(STALLSYNC_V2_ASSETS.lockupAlt.id)}
+                      likeProjectSlug={STALLSYNC_V2_META.slug}
+                      radiusPx={radiusPx}
+                      showHoverTags={showHoverTags}
+                      staggerIndex={0}
+                    />
+                    <BrandRevealPlate
+                      asset={STALLSYNC_V2_ASSETS.lockupPrimary}
+                      onInspect={() => inspectAsset(STALLSYNC_V2_ASSETS.lockupPrimary.id)}
+                      likeProjectSlug={STALLSYNC_V2_META.slug}
+                      radiusPx={radiusPx}
+                      showHoverTags={showHoverTags}
+                      staggerIndex={1}
+                    />
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="sm:h-[320px] lg:h-[380px]">
+                      <BrandRevealPlate
+                        asset={STALLSYNC_V2_ASSETS.lockupAlt}
+                        onInspect={() => inspectAsset(STALLSYNC_V2_ASSETS.lockupAlt.id)}
+                        likeProjectSlug={STALLSYNC_V2_META.slug}
+                        radiusPx={radiusPx}
+                        showHoverTags={showHoverTags}
+                        className="sm:h-full"
+                        aspectClassName="aspect-[5/3] sm:h-full sm:aspect-auto"
+                        imageClassName="block h-full w-full object-contain"
+                        staggerIndex={0}
+                      />
+                    </div>
+                    <div className="sm:h-[320px] lg:h-[380px]">
+                      <BrandRevealPlate
+                        asset={STALLSYNC_V2_ASSETS.lockupPrimary}
+                        onInspect={() => inspectAsset(STALLSYNC_V2_ASSETS.lockupPrimary.id)}
+                        likeProjectSlug={STALLSYNC_V2_META.slug}
+                        radiusPx={radiusPx}
+                        showHoverTags={showHoverTags}
+                        className="sm:h-full"
+                        aspectClassName="aspect-[5/3] sm:h-full sm:aspect-auto"
+                        imageClassName="block h-full w-full object-contain"
+                        staggerIndex={1}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+                  <div className="sm:col-span-8">
+                    <BrandRevealPlate
+                      asset={STALLSYNC_V2_ASSETS.lockupMatrix}
+                      onInspect={() => inspectAsset(STALLSYNC_V2_ASSETS.lockupMatrix.id)}
+                      likeProjectSlug={STALLSYNC_V2_META.slug}
+                      radiusPx={radiusPx}
+                      showHoverTags={showHoverTags}
+                      className="sm:h-full"
+                      aspectClassName="aspect-[4800/2640] sm:h-full sm:aspect-auto"
+                      imageClassName="block h-full w-full object-cover"
+                      clipReveal
+                      staggerIndex={0}
+                    />
+                  </div>
+                  <div className="sm:col-span-4">
+                    <BrandRevealPlate
+                      asset={STALLSYNC_V2_ASSETS.lockupVertical}
+                      onInspect={() => inspectAsset(STALLSYNC_V2_ASSETS.lockupVertical.id)}
+                      likeProjectSlug={STALLSYNC_V2_META.slug}
+                      radiusPx={radiusPx}
+                      showHoverTags={showHoverTags}
+                      className="sm:h-full"
+                      aspectClassName="aspect-square sm:h-full sm:aspect-auto"
+                      imageClassName="block h-full w-full object-cover"
+                      staggerIndex={1}
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
           </section>
 
@@ -705,40 +811,135 @@ export function StallSyncBrandV2Page({
           <section id="identity" className={chapterScrollMarginClass}>
             {/* Color System */}
             <div>
-              <h2 className={`${HEADING_CLASS} mb-4`}>
-                {STALLSYNC_V2_IDENTITY.colorHeading}
-              </h2>
-
-              <div
-                className="grid grid-cols-1 gap-2 sm:grid-cols-12"
-                style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
-              >
-                {STALLSYNC_V2_PALETTE.map((swatch) => (
+              <div className="mb-5 grid grid-cols-1 gap-3 lg:grid-cols-12 lg:gap-10">
+                <div className="lg:col-span-4">
+                  <h2 className={HEADING_CLASS}>{STALLSYNC_V2_IDENTITY.colorHeading}</h2>
+                </div>
+                <div className="flex flex-wrap items-start justify-between gap-4 lg:col-span-8">
+                  <p className="max-w-[54ch] text-[14px] font-normal leading-[1.65] text-[var(--apple-label-secondary)]">
+                    {STALLSYNC_V2_IDENTITY.colorIntro}
+                  </p>
                   <div
-                    key={swatch.hex}
-                    style={{
-                      backgroundColor: swatch.hex,
-                      color: swatch.textColor,
-                      borderRadius: `${radiusPx}px`,
-                    }}
-                    className={`${swatch.colClass} ${swatch.heightClass} flex flex-col justify-between p-5 ring-1 ring-inset ring-black/[0.06]`}
+                    role="group"
+                    aria-label="Color palette presentation"
+                    className="inline-flex shrink-0 items-center gap-1.5 text-[11.5px] text-[var(--apple-label-tertiary)]"
                   >
-                    <p className="text-[15.5px] font-semibold tracking-[-0.015em]">
-                      {swatch.name}
-                    </p>
-                    <p className="text-[12px] font-medium tracking-[0.01em] opacity-85">
-                      {swatch.hex}
-                    </p>
+                    {(
+                      [
+                        { id: 'v1', label: 'V1' },
+                        { id: 'v2', label: 'V2' },
+                      ] as const
+                    ).map((mode, idx) => (
+                      <span key={mode.id} className="inline-flex items-center gap-1.5">
+                        {idx > 0 && <span aria-hidden="true">·</span>}
+                        <button
+                          type="button"
+                          onClick={() => setColorLayout(mode.id)}
+                          aria-pressed={colorLayout === mode.id}
+                          className={`cursor-pointer transition-colors ${
+                            colorLayout === mode.id
+                              ? 'font-medium text-[var(--apple-label-primary)]'
+                              : 'hover:text-[var(--apple-label-secondary)]'
+                          }`}
+                        >
+                          {mode.label}
+                        </button>
+                      </span>
+                    ))}
                   </div>
-                ))}
+                </div>
               </div>
+
+              {colorLayout === 'v1' ? (
+                <div
+                  className="grid grid-cols-2 gap-2 sm:grid-cols-12"
+                  style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+                >
+                  {STALLSYNC_V2_PALETTE.map((swatch) => (
+                    <div
+                      key={swatch.hex}
+                      style={{
+                        backgroundColor: swatch.hex,
+                        color: swatch.textColor,
+                        borderRadius: `${radiusPx}px`,
+                      }}
+                      className={`${swatch.colClass} ${swatch.heightClass} flex flex-col justify-between p-3.5 sm:p-5 ring-1 ring-inset ring-black/[0.06]`}
+                    >
+                      <p className="text-[14px] sm:text-[15.5px] font-semibold tracking-[-0.015em]">
+                        {swatch.name}
+                      </p>
+                      <p className="text-[11.5px] sm:text-[12px] font-medium tracking-[0.01em] opacity-85">
+                        {swatch.hex}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div
+                  className="grid grid-cols-1 overflow-hidden ring-1 ring-inset ring-black/[0.06] sm:grid-cols-12"
+                  style={{
+                    borderRadius: `${radiusPx}px`,
+                    fontFamily: "'Plus Jakarta Sans', sans-serif",
+                  }}
+                >
+                  {/* Left Anchor: Full-height Forest Green */}
+                  {[STALLSYNC_V2_PALETTE[0]].map((swatch) => (
+                    <div
+                      key={swatch.hex}
+                      style={{ backgroundColor: swatch.hex, color: swatch.textColor }}
+                      className="flex h-[120px] flex-col justify-end p-5 sm:col-span-5 sm:h-[460px] sm:p-7"
+                    >
+                      <div className="flex flex-col gap-0.5">
+                        <p className="text-[14px] font-medium leading-snug tracking-[-0.01em] sm:text-[15px]">
+                          {swatch.name}
+                        </p>
+                        <p className="text-[11.5px] font-normal tracking-[0.02em] opacity-65 sm:text-[12px]">
+                          {swatch.hex}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+
+                  {/* Right 2x2 Asymmetric Grid: Light Grounds on top, Accent Greens on bottom */}
+                  <div className="grid grid-cols-2 sm:col-span-7 sm:grid-cols-12">
+                    {[
+                      { swatch: STALLSYNC_V2_PALETTE[3], span: 'sm:col-span-7' },
+                      { swatch: STALLSYNC_V2_PALETTE[4], span: 'sm:col-span-5' },
+                      { swatch: STALLSYNC_V2_PALETTE[1], span: 'sm:col-span-7' },
+                      { swatch: STALLSYNC_V2_PALETTE[2], span: 'sm:col-span-5' },
+                    ].map(({ swatch, span }) => (
+                      <div
+                        key={swatch.hex}
+                        style={{ backgroundColor: swatch.hex, color: swatch.textColor }}
+                        className={`flex h-[108px] flex-col justify-end p-4 sm:h-[230px] sm:p-6 ${span}`}
+                      >
+                        <div className="flex flex-col gap-0.5">
+                          <p className="text-[13.5px] font-medium leading-snug tracking-[-0.01em] sm:text-[14.5px]">
+                            {swatch.name}
+                          </p>
+                          <p className="text-[11.5px] font-normal tracking-[0.02em] opacity-65 sm:text-[12px]">
+                            {swatch.hex}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Typography */}
             <div className="mt-16">
-              <h3 className={`${HEADING_CLASS} mb-4`}>
-                {STALLSYNC_V2_IDENTITY.typographyHeading}
-              </h3>
+              <div className="mb-5 grid grid-cols-1 gap-3 lg:grid-cols-12 lg:gap-10">
+                <div className="lg:col-span-4">
+                  <h3 className={HEADING_CLASS}>{STALLSYNC_V2_IDENTITY.typographyHeading}</h3>
+                </div>
+                <div className="lg:col-span-8">
+                  <p className="max-w-[58ch] text-[14px] font-normal leading-[1.65] text-[var(--apple-label-secondary)]">
+                    {STALLSYNC_V2_IDENTITY.typographyIntro}
+                  </p>
+                </div>
+              </div>
 
               <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-12">
                 <div className="flex flex-col gap-3 sm:col-span-5">
@@ -748,7 +949,7 @@ export function StallSyncBrandV2Page({
                     onInspect={() => inspectAsset(STALLSYNC_V2_ASSETS.typographyMotion.id)}
                     likeProjectSlug={STALLSYNC_V2_META.slug}
                     radiusPx={radiusPx}
-                  showHoverTags={showHoverTags}
+                    showHoverTags={showHoverTags}
                     staggerIndex={0}
                   />
                   <BrandRevealPlate
@@ -756,7 +957,7 @@ export function StallSyncBrandV2Page({
                     onInspect={() => inspectAsset(STALLSYNC_V2_ASSETS.lockupTagline.id)}
                     likeProjectSlug={STALLSYNC_V2_META.slug}
                     radiusPx={radiusPx}
-                  showHoverTags={showHoverTags}
+                    showHoverTags={showHoverTags}
                     staggerIndex={1}
                   />
                 </div>
@@ -767,7 +968,7 @@ export function StallSyncBrandV2Page({
                     onInspect={() => inspectAsset(STALLSYNC_V2_ASSETS.typographySpecimen.id)}
                     likeProjectSlug={STALLSYNC_V2_META.slug}
                     radiusPx={radiusPx}
-                  showHoverTags={showHoverTags}
+                    showHoverTags={showHoverTags}
                     className="sm:h-full"
                     aspectClassName="sm:h-full"
                     imageClassName="block h-auto w-full object-contain sm:h-full"
@@ -780,9 +981,16 @@ export function StallSyncBrandV2Page({
 
             {/* Brand Patterns */}
             <div className="mt-16">
-              <h3 className={`${HEADING_CLASS} mb-4`}>
-                {STALLSYNC_V2_IDENTITY.patternHeading}
-              </h3>
+              <div className="mb-5 grid grid-cols-1 gap-3 lg:grid-cols-12 lg:gap-10">
+                <div className="lg:col-span-4">
+                  <h3 className={HEADING_CLASS}>{STALLSYNC_V2_IDENTITY.patternHeading}</h3>
+                </div>
+                <div className="lg:col-span-8">
+                  <p className="max-w-[58ch] text-[14px] font-normal leading-[1.65] text-[var(--apple-label-secondary)]">
+                    {STALLSYNC_V2_IDENTITY.patternIntro}
+                  </p>
+                </div>
+              </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <BrandRevealPlate
@@ -811,10 +1019,19 @@ export function StallSyncBrandV2Page({
 
           {/* 04 · DIGITAL & FESTIVE */}
           <section id="digital" className={chapterScrollMarginClass}>
-            <h2 className={`${HEADING_CLASS} mb-4`}>{STALLSYNC_V2_DIGITAL.heading}</h2>
+            <div className="mb-5 grid grid-cols-1 gap-3 lg:grid-cols-12 lg:gap-10">
+              <div className="lg:col-span-4">
+                <h2 className={HEADING_CLASS}>{STALLSYNC_V2_DIGITAL.heading}</h2>
+              </div>
+              <div className="lg:col-span-8">
+                <p className="max-w-[58ch] text-[14px] font-normal leading-[1.65] text-[var(--apple-label-secondary)]">
+                  {STALLSYNC_V2_DIGITAL.intro}
+                </p>
+              </div>
+            </div>
 
-            <div className="space-y-3">
-              <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-12">
+            {/* Group 1: App Icon Pair (2-up) */}
+            <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-12">
                 <div className="sm:col-span-5">
                   <BrandRevealPlate
                     asset={STALLSYNC_V2_ASSETS.appIconTile}
@@ -843,7 +1060,8 @@ export function StallSyncBrandV2Page({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2">
+              {/* Group 2: Browser + Drawer + Lock-screen Bento (3-up, breathing margin) */}
+              <div className="mt-10 grid grid-cols-1 items-stretch gap-3 sm:mt-12 sm:grid-cols-2">
                 <div className="flex flex-col gap-3">
                   <BrandRevealPlate
                     asset={STALLSYNC_V2_ASSETS.browserFavicon}
@@ -878,10 +1096,9 @@ export function StallSyncBrandV2Page({
                   />
                 </div>
               </div>
-            </div>
 
             {/* Standalone Festive Icon Showcase */}
-            <div className="mt-16">
+            <div className="mt-14 sm:mt-16">
               <div className="mb-4 grid grid-cols-1 gap-3 lg:grid-cols-12 lg:gap-10">
                 <div className="lg:col-span-4">
                   <h3 className={HEADING_CLASS}>{STALLSYNC_V2_DIGITAL.festiveHeading}</h3>
@@ -905,71 +1122,99 @@ export function StallSyncBrandV2Page({
             </div>
           </section>
 
-          {/* 05 · PRINT & MERCH (All paired rows strictly equal-height) */}
+          {/* 05 · PRINT & MERCH */}
           <section id="physical" className={chapterScrollMarginClass}>
-            <h2 className={`${HEADING_CLASS} mb-4`}>{STALLSYNC_V2_PHYSICAL.heading}</h2>
+            <div className="mb-5 grid grid-cols-1 gap-3 lg:grid-cols-12 lg:gap-10">
+              <div className="lg:col-span-4">
+                <h2 className={HEADING_CLASS}>{STALLSYNC_V2_PHYSICAL.heading}</h2>
+              </div>
+              <div className="lg:col-span-8">
+                <p className="max-w-[58ch] text-[14px] font-normal leading-[1.65] text-[var(--apple-label-secondary)]">
+                  {STALLSYNC_V2_PHYSICAL.intro}
+                </p>
+              </div>
+            </div>
 
-            <div className="space-y-3">
-              <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-12">
-                <div className="sm:col-span-7 sm:h-[410px] lg:h-[460px]">
+            {/* Dedicated 3-image Cap Block: Equal-width columns, vertical maker portrait spanning 2 rows on left, tall multiple-caps plate on bottom right */}
+            <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2">
+              <div className="sm:h-[740px] lg:h-[852px]">
+                <BrandRevealPlate
+                  asset={STALLSYNC_V2_ASSETS.capInUse}
+                  onInspect={() => inspectAsset(STALLSYNC_V2_ASSETS.capInUse.id)}
+                  likeProjectSlug={STALLSYNC_V2_META.slug}
+                  radiusPx={radiusPx}
+                  showHoverTags={showHoverTags}
+                  className="sm:h-full"
+                  aspectClassName="aspect-[4/5] sm:h-full sm:aspect-auto"
+                  imageClassName="block h-full w-full object-cover object-top"
+                  clipReveal
+                  staggerIndex={0}
+                />
+              </div>
+              <div className="flex flex-col gap-3">
+                <div className="sm:h-[268px] lg:h-[312px]">
                   <BrandRevealPlate
                     asset={STALLSYNC_V2_ASSETS.capCrown}
                     onInspect={() => inspectAsset(STALLSYNC_V2_ASSETS.capCrown.id)}
                     likeProjectSlug={STALLSYNC_V2_META.slug}
                     radiusPx={radiusPx}
-                  showHoverTags={showHoverTags}
+                    showHoverTags={showHoverTags}
                     className="sm:h-full"
                     aspectClassName="aspect-[5/4] sm:h-full sm:aspect-auto"
                     imageClassName="block h-full w-full object-cover"
-                    clipReveal
-                    staggerIndex={0}
+                    staggerIndex={1}
                   />
                 </div>
-                <div className="sm:col-span-5 sm:h-[410px] lg:h-[460px]">
+                <div className="sm:h-[460px] lg:h-[528px]">
                   <BrandRevealPlate
                     asset={STALLSYNC_V2_ASSETS.capHardware}
                     onInspect={() => inspectAsset(STALLSYNC_V2_ASSETS.capHardware.id)}
                     likeProjectSlug={STALLSYNC_V2_META.slug}
                     radiusPx={radiusPx}
-                  showHoverTags={showHoverTags}
+                    showHoverTags={showHoverTags}
                     className="sm:h-full"
-                    aspectClassName="aspect-[4/4.3] sm:h-full sm:aspect-auto"
-                    imageClassName="block h-full w-full object-cover"
-                    staggerIndex={1}
+                    aspectClassName="aspect-[1903/2048] sm:h-full sm:aspect-auto"
+                    imageClassName="block h-full w-full object-cover object-center"
+                    staggerIndex={2}
                   />
                 </div>
               </div>
+            </div>
 
-              <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-12">
-                <div className="sm:col-span-5 sm:h-[410px] lg:h-[460px]">
-                  <BrandRevealPlate
-                    asset={STALLSYNC_V2_ASSETS.capInUse}
-                    onInspect={() => inspectAsset(STALLSYNC_V2_ASSETS.capInUse.id)}
-                    likeProjectSlug={STALLSYNC_V2_META.slug}
-                    radiusPx={radiusPx}
+            {/* Visiting Cards Flat-Lay + Market Canvas Tote (balanced 7/5 landscape+portrait row) */}
+            <div className="mt-10 grid grid-cols-1 items-stretch gap-3 sm:mt-14 sm:grid-cols-12">
+              <div className="sm:col-span-7 sm:h-[440px] lg:h-[540px]">
+                <BrandRevealPlate
+                  asset={STALLSYNC_V2_ASSETS.businessCardsAlt}
+                  onInspect={() => inspectAsset(STALLSYNC_V2_ASSETS.businessCardsAlt.id)}
+                  likeProjectSlug={STALLSYNC_V2_META.slug}
+                  radiusPx={radiusPx}
                   showHoverTags={showHoverTags}
-                    className="sm:h-full"
-                    aspectClassName="aspect-[4/4.5] sm:h-full sm:aspect-auto"
-                    imageClassName="block h-full w-full object-cover"
-                    staggerIndex={0}
-                  />
-                </div>
-                <div className="sm:col-span-7 sm:h-[410px] lg:h-[460px]">
-                  <BrandRevealPlate
-                    asset={STALLSYNC_V2_ASSETS.businessCards}
-                    onInspect={() => inspectAsset(STALLSYNC_V2_ASSETS.businessCards.id)}
-                    likeProjectSlug={STALLSYNC_V2_META.slug}
-                    radiusPx={radiusPx}
-                  showHoverTags={showHoverTags}
-                    className="sm:h-full"
-                    aspectClassName="aspect-[6/5] sm:h-full sm:aspect-auto"
-                    imageClassName="block h-full w-full object-cover"
-                    clipReveal
-                    staggerIndex={1}
-                  />
-                </div>
+                  className="sm:h-full"
+                  aspectClassName="aspect-[1958/1481] sm:h-full sm:aspect-auto"
+                  imageClassName="block h-full w-full object-cover"
+                  clipReveal
+                  staggerIndex={0}
+                />
               </div>
+              <div className="sm:col-span-5 sm:h-[440px] lg:h-[540px]">
+                <BrandRevealPlate
+                  asset={STALLSYNC_V2_ASSETS.toteBag}
+                  onInspect={() => inspectAsset(STALLSYNC_V2_ASSETS.toteBag.id)}
+                  likeProjectSlug={STALLSYNC_V2_META.slug}
+                  radiusPx={radiusPx}
+                  showHoverTags={showHoverTags}
+                  className="sm:h-full"
+                  aspectClassName="aspect-[1627/2240] sm:h-full sm:aspect-auto"
+                  imageClassName="block h-full w-full object-cover object-center"
+                  clipReveal
+                  staggerIndex={1}
+                />
+              </div>
+            </div>
 
+            {/* Campaign Photography & Vendor Outreach */}
+            <div className="mt-10 space-y-4 sm:mt-14">
               <CampaignCarousel
                 slides={[STALLSYNC_V2_ASSETS.campaignHost, STALLSYNC_V2_META.cover]}
                 onInspect={inspectAsset}

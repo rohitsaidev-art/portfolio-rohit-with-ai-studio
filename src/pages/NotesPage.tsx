@@ -128,8 +128,8 @@ export function NotesPage({ onNavigate }: NotesPageProps) {
         </div>
       </section>
 
-      {/* Community Flower Garden — Under Design Journal */}
-      <CommunityFlowerGarden />
+      {/* Community Flower Garden — Hidden for now (re-enable later from design system / REVIEW_BACKLOG.md) */}
+      {false && <CommunityFlowerGarden />}
     </div>
   );
 }

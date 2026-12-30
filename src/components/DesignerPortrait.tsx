@@ -1,4 +1,5 @@
 import { SITE_CONFIG } from '../data/site';
+import { playPortraitHover } from '../utils/soundEngine';
 
 export interface DesignerPortraitProps {
   className?: string;
@@ -16,6 +17,7 @@ export function DesignerPortrait({
 }: DesignerPortraitProps) {
   return (
     <div
+      onMouseEnter={() => playPortraitHover()}
       className={`group relative z-20 aspect-[3/4] overflow-hidden bg-[var(--apple-bg-secondary)] shadow-[0_10px_28px_-10px_rgba(0,0,0,0.14)] ring-1 ring-inset ring-black/[0.08] will-change-transform transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-[1.035] hover:rotate-[1.4deg] dark:shadow-[0_14px_32px_-10px_rgba(0,0,0,0.52)] dark:ring-white/[0.12] ${className}`}
     >
       <img

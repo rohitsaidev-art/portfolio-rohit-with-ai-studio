@@ -3,6 +3,8 @@ import { motion } from 'motion/react';
 import { ArrowUpRight } from 'lucide-react';
 import type { CaseStudyProject } from '../data/projects';
 import { EASE_APPLE, VIEWPORT_REVEAL } from '../utils/motion';
+import { useCardRadius } from '../utils/cardRadius';
+import { playCardClick } from '../utils/soundEngine';
 
 export type ProjectCardVariant = 'featured' | 'standard' | 'wide' | 'rail';
 export type ProjectCardDensity = 'compact' | 'comfortable';
@@ -69,6 +71,7 @@ export function ProjectCard({
   eagerImage = false,
 }: ProjectCardProps) {
   const [imageError, setImageError] = useState(false);
+  const [cardRadius] = useCardRadius();
   const dims = IMAGE_DIMENSIONS[project.slug] ?? { width: 1200, height: 896 };
 
   const handleClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
@@ -76,6 +79,7 @@ export function ProjectCard({
       return;
     }
     event.preventDefault();
+    playCardClick();
     onNavigate(`/work/${project.slug}`);
   };
 
@@ -101,7 +105,9 @@ export function ProjectCard({
           loading={eagerOverride || eagerImage || index < 3 ? 'eager' : 'lazy'}
           draggable={false}
           onError={() => setImageError(true)}
-          className="absolute inset-0 h-full w-full scale-[1.01] select-none object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.045]"
+          className={`absolute inset-0 h-full w-full scale-[1.01] select-none object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.045] ${
+            project.slug.startsWith('stallsync') ? 'object-[86%_30%]' : 'object-center'
+          }`}
         />
       ) : (
         <div className="absolute inset-0 bg-[var(--apple-bg-secondary)]" />
@@ -186,24 +192,24 @@ export function ProjectCard({
 
   const renderOutlinedChips = (small = false, flushTop = false) => (
     <div
+      style={{
+        gap: `calc(${small ? 8 : 10}px * var(--work-card-chip-scale, 1))`,
+      }}
       className={`flex flex-wrap items-center ${
-        flushTop
-          ? small
-            ? 'gap-2'
-            : 'gap-2.5'
-          : small
-            ? 'mt-4 gap-2'
-            : 'mt-5 gap-2.5'
+        flushTop ? '' : small ? 'mt-4' : 'mt-5'
       }`}
     >
       {chipLabels.map((label) => (
         <span
           key={label}
-          className={`inline-flex items-center whitespace-nowrap rounded-full border border-white/46 bg-transparent font-medium uppercase tracking-[0.075em] text-white/92 ${
-            small
-              ? 'px-3.5 py-[7px] text-[11.5px] leading-none'
-              : 'px-4 py-[8px] text-[12px] leading-none'
-          }`}
+          style={{
+            fontSize: `calc(${small ? 11.5 : 12}px * var(--work-card-chip-scale, 1))`,
+            paddingLeft: `calc(${small ? 14 : 16}px * var(--work-card-chip-scale, 1))`,
+            paddingRight: `calc(${small ? 14 : 16}px * var(--work-card-chip-scale, 1))`,
+            paddingTop: `calc(${small ? 7 : 8}px * var(--work-card-chip-scale, 1))`,
+            paddingBottom: `calc(${small ? 7 : 8}px * var(--work-card-chip-scale, 1))`,
+          }}
+          className="inline-flex items-center whitespace-nowrap rounded-full border border-white/46 bg-transparent font-medium uppercase leading-none tracking-[0.075em] text-white/92"
         >
           {label}
         </span>
@@ -310,9 +316,10 @@ export function ProjectCard({
       onClick={handleClick}
       aria-label={`Open ${project.title} case study`}
       data-card-version="v2"
+      style={{ borderRadius: `${cardRadius}px` }}
       className={`rail-project-card group relative flex w-full flex-col justify-between overflow-hidden bg-[var(--apple-bg-secondary)] shadow-none ring-1 ring-inset ring-white/[0.08] ${
-        cardClassName ? cardClassName : 'rounded-[22px]'
-      } ${mediaClassName ? mediaClassName : 'aspect-[4/4.2]'}`}
+        mediaClassName ? mediaClassName : 'aspect-[4/4.2]'
+      }`}
     >
       {renderBackdropMedia(false, 'v2')}
 
@@ -371,9 +378,10 @@ export function ProjectCard({
       onClick={handleClick}
       aria-label={`Open ${project.title} case study`}
       data-card-version="v1"
+      style={{ borderRadius: `${cardRadius}px` }}
       className={`rail-project-card group relative flex w-full flex-col justify-end overflow-hidden bg-[var(--apple-bg-secondary)] shadow-none ring-1 ring-inset ring-white/[0.08] ${
-        cardClassName ? cardClassName : 'rounded-[22px]'
-      } ${mediaClassName ? mediaClassName : 'aspect-[4/4.2]'}`}
+        mediaClassName ? mediaClassName : 'aspect-[4/4.2]'
+      }`}
     >
       {renderBackdropMedia(false, 'v1')}
       {renderArrowBadge(isCompact || !showcaseScale)}
